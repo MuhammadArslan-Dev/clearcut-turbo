@@ -137,7 +137,7 @@ describe("legacy /question/* URLs", () => {
     expect((await call("en", ["does-not-exist-99999999"])).status).toBe(404);
     stubBackend([{ id: 8, stage_id_b: "CTET_P1", chapter: { slug: "development-theories" }, translations: [] }]);
     expect((await call("en", ["8"])).status).toBe(404);
-    stubBackend([{ id: 8, stage_id_b: "UPTET_P1", chapter: { slug: "x" }, translations: [{}] }]);
+    stubBackend([{ id: 8, stage_id_b: "REET_L1", chapter: { slug: "x" }, translations: [{}] }]);
     expect((await call("en", ["8"])).status).toBe(404);
     expect((await call("en", ["no-id-here"])).status).toBe(404);
   });

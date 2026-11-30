@@ -52,8 +52,8 @@ describe("isAuthorized", () => {
 
 describe("revalidationTargets", () => {
   it("expires everything when no exams are named", () => {
-    expect(revalidationTargets({})).toEqual({ exams: ["ctet", "htet"], tags: ["qb"], all: true });
-    expect(revalidationTargets({ exams: [] })).toEqual({ exams: ["ctet", "htet"], tags: ["qb"], all: true });
+    expect(revalidationTargets({})).toEqual({ exams: ["ctet", "htet", "uptet"], tags: ["qb"], all: true });
+    expect(revalidationTargets({ exams: [] })).toEqual({ exams: ["ctet", "htet", "uptet"], tags: ["qb"], all: true });
   });
 
   it("expires only the named exams this app serves", () => {
