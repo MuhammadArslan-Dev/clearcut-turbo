@@ -6,6 +6,8 @@ import ResizerSpokePage from "@/components/ResizerSpokePage";
 import CategoryPage from "@/components/CategoryPage";
 import { getResizerExams, getResizerExamBySlug, getResizerCategories, getResizerCategoryBySlug, getExamFaqs, isPhotoLiveCapture } from "@/lib/resizerExams";
 import { getOfficialRequirements } from "@/lib/officialRequirements";
+import { coursePathFor } from "@/lib/examCrossLinks";
+import { ageCalculatorSlugFor } from "@/lib/teachingTemplate";
 import { getCategoryLabel } from "@/lib/dictionary";
 
 // Marathi mirror of ../../resizer/[slug]/page.tsx — same flat exam+category
@@ -48,9 +50,11 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   if (exam) {
     const faqs = getExamFaqs(exam.shortName, exam.photoSpec, exam.signatureSpec, "mr", { photoLive: isPhotoLiveCapture(exam) });
 
-    const [categories, officialRequirements] = await Promise.all([
+    // Marathi has no CC-159 template; only a configured course page (phase 136) adds the "More for" links.
+    const [categories, officialRequirements, ageCalculatorSlug] = await Promise.all([
       getResizerCategories(),
       getOfficialRequirements(exam.slug),
+      coursePathFor(exam.slug) ? ageCalculatorSlugFor(exam.slug) : undefined,
     ]);
     const category = categories.find((c) => c.label === exam.category);
 
@@ -66,7 +70,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           app={{ name: `${exam.shortName} फोटो आणि स्वाक्षरी रिसाइझर`, description: `${exam.shortName} (${exam.fullName}) अर्ज-फॉर्मच्या आवश्यकतांनुसार तुमचा फोटो किंवा स्वाक्षरी रिसाइझ आणि कंप्रेस करा. मोफत, खासगी, पूर्णपणे तुमच्या ब्राउझरमध्ये प्रक्रिया होते.` }}
           faqs={faqs}
         />
-        <ResizerSpokePage exam={exam} locale="mr" category={category} officialRequirements={officialRequirements} />
+        <ResizerSpokePage exam={exam} locale="mr" category={category} officialRequirements={officialRequirements} ageCalculatorSlug={ageCalculatorSlug} />
       </>
     );
   }

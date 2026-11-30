@@ -37,7 +37,13 @@ export function examStructureEntries(
     ...withLocales(origin, paths),
     ...questionPages.years,
     ...questionPages.subjects,
-    ...(posts.some((p) => p.hindi) ? withLocales(origin, blogListing) : englishOnly(origin, blogListing)),
+    // A blog listing with no posts is `noindex` (blogListingRobots), so it
+    // is not listed until the exam has one.
+    ...(posts.length === 0
+      ? []
+      : posts.some((p) => p.hindi)
+        ? withLocales(origin, blogListing)
+        : englishOnly(origin, blogListing)),
     ...posts.flatMap((p) => (p.hindi ? withLocales : englishOnly)(origin, [`/${exam}/blog/${p.slug}`], p.lastmod)),
   ];
 }

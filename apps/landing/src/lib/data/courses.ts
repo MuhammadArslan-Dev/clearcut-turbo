@@ -256,6 +256,16 @@ export const courses = [
   },
 ];
 
+/**
+ * `<exam>-v1` (and any `-v<N>`) course slugs are the short paid-traffic
+ * variants of the `<exam>` page (hero + pricing only). They stay reachable
+ * for ads but are `noindex, follow` and left out of the sitemap (phase 136).
+ * One rule for the page metadata and the sitemap.
+ */
+export function isCourseVariantSlug(slug: string): boolean {
+  return /-v\d+$/i.test(slug);
+}
+
 export function getCourse(slug: string) {
   return courses.find((c) => c.slug?.toLowerCase() === slug?.toLowerCase());
 }

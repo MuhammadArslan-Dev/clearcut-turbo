@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import CoursrMarketingPage from "@/components/pages/marketing/coursr-marketing-page";
+import ExamToolLinks from "@/components/shared/ExamToolLinks";
 import { generateSeoMetadata, SITE_URL } from "@/lib/seo/metadata";
 import JsonLd from "@clearcut/ui/json-ld";
 import { STATIC_EXAMS } from "@/lib/data/staticExams";
@@ -122,7 +123,10 @@ export default async function page({ params }: { params: Promise<{ slug: string;
     <>
       <JsonLd data={courseSchema} />
       <JsonLd data={breadcrumbSchema} />
-      <CoursrMarketingPage data={code} />
+      <CoursrMarketingPage
+        data={code}
+        moreLinks={<ExamToolLinks code={code} examName={name} locale={resolvedLocale} />}
+      />
     </>
   );
 }

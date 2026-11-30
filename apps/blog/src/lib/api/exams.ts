@@ -5,6 +5,7 @@
 // match the segment against each exam's exam_id / short_name flexibly.
 import "server-only";
 import { createFetchClient } from "@clearcut/api/fetch-client";
+import { matchExamSegment, type ExamIdentity } from "@/lib/blog/exam-segment";
 
 // Falls back to the known production CMS if the env var isn't set (e.g. a
 // deploy environment missing/misconfiguring the secret) — this used to
@@ -24,33 +25,30 @@ if (!process.env.NEXT_PUBLIC_PAYLOAD_URL) {
 // list changes rarely.
 const client = createFetchClient({ baseUrl: PAYLOAD_URL, defaultRevalidate: 86400 });
 
-// Normalize for comparison: lowercase, drop spaces/hyphens/underscores.
-const norm = (s: string) => s.toLowerCase().replace(/[\s\-_]/g, "");
+export type ExamLite = ExamIdentity;
 
-export interface ExamLite {
-  exam_id?: string;
-  short_name?: string;
-  name?: string;
+/**
+ * Resolve a URL exam segment to its exam record, or null when the CMS has no
+ * such exam. THROWS when the CMS cannot be read: the blog listing and post
+ * pages are ISR, and turning a CMS blip into "unknown exam" would cache a
+ * 404 (or a noindex) for a real exam for a day. A throw fails the render
+ * (5xx, never cached; the last good page keeps being served). Phase 136.
+ * Matching rule: lib/blog/exam-segment.ts.
+ */
+export async function resolveExamOrThrow(segment: string): Promise<ExamLite | null> {
+  if (!segment) return null;
+  const data = await client.fetchJson<{ docs?: ExamLite[] }>("/api/exams?limit=100&depth=0");
+  return matchExamSegment(data.docs ?? [], segment);
 }
 
 /**
- * Resolve a URL exam segment to its exam record, or null if unknown.
- * Match priority: exact exam_id → exact short_name → exam_id ending with the
- * segment (so "ctet" resolves "teaching_CTET").
+ * Resolve a URL exam segment to its exam record, or null if unknown — and
+ * also null when the CMS call fails (for callers that degrade gracefully,
+ * e.g. the sitemaps). Pages that 404 on "unknown" use resolveExamOrThrow.
  */
 export async function resolveExam(segment: string): Promise<ExamLite | null> {
-  if (!segment) return null;
   try {
-    const data = await client.fetchJson<{ docs?: ExamLite[] }>("/api/exams?limit=100&depth=0");
-    const exams = data.docs ?? [];
-    const seg = norm(segment);
-
-    return (
-      exams.find((e) => e.exam_id && norm(e.exam_id) === seg) ??
-      exams.find((e) => e.short_name && norm(e.short_name) === seg) ??
-      exams.find((e) => e.exam_id && norm(e.exam_id).endsWith(seg)) ??
-      null
-    );
+    return await resolveExamOrThrow(segment);
   } catch (error) {
     console.error(`Failed to resolve exam segment "${segment}":`, error);
     return null;

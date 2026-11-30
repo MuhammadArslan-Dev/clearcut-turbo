@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
 import sitemap from "./sitemap";
+import { CHECKED_ON } from "@/lib/data/htetInfo";
+import { isCourseVariantSlug } from "@/lib/data/courses";
+
+describe("isCourseVariantSlug", () => {
+  it("matches only the -v<N> paid-traffic variants", () => {
+    expect(isCourseVariantSlug("uptet-v1")).toBe(true);
+    expect(isCourseVariantSlug("HTET-V2")).toBe(true);
+    expect(isCourseVariantSlug("uptet")).toBe(false);
+    expect(isCourseVariantSlug("htet-level-1-prt")).toBe(false);
+    expect(isCourseVariantSlug("v1")).toBe(false);
+  });
+});
 
 const entries = sitemap();
 const byUrl = (url: string) => entries.find((e) => e.url === url);
@@ -45,6 +57,22 @@ describe("landing sitemap", () => {
       expect(same(languages.en), entry.url).toBe(same(entry.url));
       expect(same(languages["x-default"]), entry.url).toBe(same(entry.url));
     }
+  });
+
+  // Phase 136: genuine <lastmod> or none — only the HTET pages have one.
+  it("gives lastModified only to pages with a genuine content date", () => {
+    for (const entry of entries) {
+      if (entry.url.includes("/htet/")) {
+        expect(entry.lastModified, entry.url).toEqual(new Date(CHECKED_ON));
+      } else {
+        expect(entry.lastModified, entry.url).toBeUndefined();
+      }
+    }
+  });
+
+  it("leaves the paid-traffic -v1 course variants out", () => {
+    expect(entries.filter((e) => /-v\d+$/.test(e.url))).toEqual([]);
+    expect(byUrl("https://clearcutoff.in/teaching/uptet")).toBeDefined();
   });
 
   it("lists exam pages at their final /exam/<code>-preparation URLs, not the redirecting -2026 ones", () => {

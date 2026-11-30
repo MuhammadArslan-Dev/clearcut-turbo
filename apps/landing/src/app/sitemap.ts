@@ -1,17 +1,20 @@
 import { MetadataRoute } from "next";
-import { courses } from "@/lib/data/courses";
+import { courses, isCourseVariantSlug } from "@/lib/data/courses";
 import { hreflangAlternates } from "@/lib/seo/metadata";
 import type { Locale } from "@/lib/i18n/config";
 import { CHECKED_ON, HTET_PAGE_KEYS } from "@/lib/data/htetInfo";
 
-// Revalidate the sitemap once per day — prevents it from being regenerated on
-// every request, which would cause lastModified to change constantly.
 export const revalidate = 86400;
 
 const BASE_URL = "https://clearcutoff.in";
 
-// Bump this date whenever a significant content or structural change is deployed.
-const SITE_LAST_UPDATED = new Date("2026-05-26");
+// <lastmod> only where the data has a genuine timestamp for that page
+// (DEVELOPMENT_RULES §10: genuine or omitted, never a guess). The pages
+// below are static code with no per-page modification date, so they get
+// none; the old site-wide "2026-05-26" / "2024-01-01" values were made up
+// (phase 136). The HTET information pages keep CHECKED_ON — the date their
+// facts were last checked against the bulletin (lib/data/htetInfo.ts), which
+// the page itself shows and which changes only when their content does.
 
 // ─── Exam marketing page slugs (pre-rendered via generateStaticParams) ────────
 // The pages live at /exam/<code>-preparation; the old /exam/<code>-2026 URLs
@@ -30,15 +33,6 @@ const ENGLISH_ONLY: readonly Locale[] = ["en"];
 // The FAQ comes from the CMS, which has Hindi but no Marathi copy.
 const EN_HI: readonly Locale[] = ["en", "hi"];
 
-// ─── Exclude internal A/B test variants to prevent duplicate-content penalty ──
-const EXCLUDED_COURSE_SLUGS = new Set([
-  "htet-v1",
-  "ctet-v1",
-  "hptet-v1",
-  "uptet-v1",
-  "reet-v1",
-]);
-
 type SitemapEntry = MetadataRoute.Sitemap[number];
 
 function entry(
@@ -54,7 +48,7 @@ function entry(
   const hreflang = hreflangAlternates(path, languages);
   return {
     url,
-    lastModified: lastModified ?? SITE_LAST_UPDATED,
+    ...(lastModified ? { lastModified } : {}),
     changeFrequency,
     priority,
     ...(hreflang ? { alternates: { languages: hreflang } } : {}),
@@ -70,14 +64,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry("/android-app", 0.7, "monthly"),
     entry("/ios-app",     0.7, "monthly"),
     entry("/contact-us", 0.5, "monthly", undefined, ENGLISH_ONLY),
-    entry("/privacy-policy",       0.3, "yearly", new Date("2024-01-01"), ENGLISH_ONLY),
-    entry("/terms-and-conditions", 0.3, "yearly", new Date("2024-01-01"), ENGLISH_ONLY),
-    entry("/refund-policy",        0.3, "yearly", new Date("2024-01-01"), ENGLISH_ONLY),
+    entry("/privacy-policy",       0.3, "yearly", undefined, ENGLISH_ONLY),
+    entry("/terms-and-conditions", 0.3, "yearly", undefined, ENGLISH_ONLY),
+    entry("/refund-policy",        0.3, "yearly", undefined, ENGLISH_ONLY),
   ];
 
   // ── 2. Teaching / course pages ────────────────────────────────────────────
+  // Paid-traffic variants (`<exam>-v1`) are noindex and stay out.
   const courseEntries: MetadataRoute.Sitemap = courses
-    .filter((c) => !EXCLUDED_COURSE_SLUGS.has(c.slug))
+    .filter((c) => !isCourseVariantSlug(c.slug))
     .map((c) => entry(`/teaching/${c.slug}`, 0.8, "monthly"));
 
   // ── 3. Exam marketing landing pages ───────────────────────────────────────

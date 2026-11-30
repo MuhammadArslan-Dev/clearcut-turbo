@@ -23,6 +23,11 @@ declare const messages: {
     "faq": "FAQ",
     "tools": "Tools",
     "rights": "All rights reserved!"
+  },
+  "examToolLinks": {
+    "title": "More for {exam}",
+    "resizer": "{exam} photo & signature resizer",
+    "ageCalculator": "{exam} age limit calculator"
   }
 };
 export default messages;

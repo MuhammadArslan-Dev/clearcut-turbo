@@ -1,6 +1,7 @@
 import Header from "@/components/layout/headers/Header";
 import CoursePage from "@/components/pages/CoursePage";
-import { courses, getCourse } from "@/lib/data/courses";
+import type { Metadata } from "next";
+import { courses, getCourse, isCourseVariantSlug } from "@/lib/data/courses";
 import { getExamBySlug } from "@/lib/data/staticExams";
 import JsonLd from "@clearcut/ui/json-ld";
 import { generateSeoMetadata, SITE_URL } from "@/lib/seo/metadata";
@@ -87,8 +88,28 @@ function humanizeSlug(slug: string): string {
 //   }
 // }
 
-export async function generateMetadata({ params }: Props) {
-  const { slug, locale } = await params;
+/**
+ * Paid-traffic variants (`uptet-v1` …, see isCourseVariantSlug) keep working
+ * but are `noindex, follow`. Their canonical stays self-referencing and they
+ * declare no hreflang: noindex together with a canonical pointing at the
+ * `<exam>` page would send Google two contradicting signals ("drop this" vs
+ * "this is a duplicate of that"), and the variant is not a duplicate anyway
+ * (hero + pricing only, the main page has more sections). Phase 136.
+ */
+function variantMetadata(meta: Metadata): Metadata {
+  return {
+    ...meta,
+    robots: { index: false, follow: true },
+    alternates: { canonical: meta.alternates?.canonical },
+  };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const meta = await courseMetadata(await params);
+  return isCourseVariantSlug((await params).slug) ? variantMetadata(meta) : meta;
+}
+
+async function courseMetadata({ slug, locale }: { slug: string; locale: string }): Promise<Metadata> {
   const resolvedLocale = toLocale(locale);
   const copy = META_COPY[resolvedLocale];
   const exam = getExamBySlug(slug);
