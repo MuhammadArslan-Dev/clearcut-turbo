@@ -62,6 +62,12 @@ describe("examStructureEntries", () => {
     expect(urls.some((u) => u.startsWith(`${ORIGIN}/hi/ctet/blog`))).toBe(false);
   });
 
+  it("leaves out the blog listing (noindex) while the exam has no posts", () => {
+    const noPosts = locs(examStructureEntries(ORIGIN, fixtureIndex, [], { subjects: [], years: [] }));
+    expect(noPosts.some((u) => u.includes("/blog"))).toBe(false);
+    expect(noPosts).toContain(`${ORIGIN}/ctet`);
+  });
+
   it("skips the subject listing of a level with no chapters or no questions", () => {
     expect(urls).toContain(`${ORIGIN}/ctet/paper-1/subject`);
     expect(urls).not.toContain(`${ORIGIN}/ctet/paper-3/subject`);

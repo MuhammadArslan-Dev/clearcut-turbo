@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import Image from "next/image";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
@@ -352,7 +352,14 @@ function useCountdown(target: Date) {
   return left;
 }
 
-export default function CoursrMarketingPage({ data }: any) {
+export default function CoursrMarketingPage({
+  data,
+  moreLinks,
+}: {
+  data: string;
+  /** Optional server-rendered block (e.g. ExamToolLinks) shown at the end of the white column. */
+  moreLinks?: ReactNode;
+}) {
   const t = COPY[useLocale()];
   const goToStart = useGoToStart();
   // The Videos/Notes/PDFs/Tests pill looks like a tab. Tapping it opens the same
@@ -394,6 +401,7 @@ export default function CoursrMarketingPage({ data }: any) {
           eyebrow={false}
           dec={false}
         />
+        {moreLinks}
       </div>
 
       <div

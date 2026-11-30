@@ -5,8 +5,10 @@ import MainContainer from "@/components/main-container";
 import { getHindiPostSlugs, getPostsByExam } from "@/lib/api/posts";
 import { toCardPost } from "@/lib/blog/card-post";
 import { localeAlternates } from "@/lib/seo/locale-alternates";
-import { resolveExam, examLabelOf } from "@/lib/api/exams";
-import { unFormatSlug } from "@/utils/slugify";
+import { resolveExamOrThrow, examLabelOf } from "@/lib/api/exams";
+import { blogListingRobots, examBlogBreadcrumbs } from "@/lib/blog/exam-blog-seo";
+import { ALLOWED_EXAMS } from "@/lib/exams";
+import { notFound } from "next/navigation";
 import { siteConfig } from "@/lib/metadata";
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || siteConfig.url).replace(
@@ -34,12 +36,20 @@ export async function generateMetadata({
 }: Params): Promise<Metadata> {
   const { locale, examName } = await params;
   // Use the resolved exam name (e.g. "CTET") for the title rather than the raw
-  // URL segment (which would render "Ctet" for /ctet).
-  const exam = await resolveExam(examName);
-  const examLabel = examLabelOf(exam, unFormatSlug(examName));
+  // URL segment (which would render "Ctet" for /ctet). Unknown exam: the page
+  // below 404s, so no metadata is built for it. A CMS failure throws (never
+  // a cached 404 or noindex for a real exam).
+  const exam = await resolveExamOrThrow(examName);
+  if (!exam?.exam_id) return {};
+  const examLabel = examLabelOf(exam, examName);
   // /hi lists the posts' Hindi titles and excerpts — a real Hindi version only
-  // when at least one post has Hindi copy in the CMS.
-  const hindiPosts = await getHindiPostSlugs(exam?.exam_id ?? examName);
+  // when at least one post has Hindi copy in the CMS. The posts read is the
+  // same request the page makes (deduplicated by Next's fetch memo).
+  const [hindiPosts, posts] = await Promise.all([
+    getHindiPostSlugs(exam.exam_id, { strict: true }),
+    getPostsByExam(exam.exam_id, { locale, strict: true }),
+  ]);
+  const robots = blogListingRobots(posts.length);
   const { canonical: canonicalUrl, languages } = localeAlternates({
     siteUrl: SITE_URL,
     path: `/${examName}/blog`,
@@ -54,6 +64,7 @@ export async function generateMetadata({
   return {
     title: locale === "hi" ? `${examLabel} ब्लॉग – तैयारी गाइड और टिप्स` : `${examLabel} Blog – Exam Guides & Preparation Tips`,
     description,
+    ...(robots ? { robots } : {}),
     alternates: {
       canonical: canonicalUrl,
       ...(languages ? { languages } : {}),
@@ -78,19 +89,22 @@ export async function generateMetadata({
 export default async function ExamBlogListingPage({ params }: Params) {
   const { locale, examName } = await params;
   // The URL segment may be a short form ("ctet") rather than the exam_id
-  // ("teaching_CTET"); resolve it so the query matches. Fall back to the raw
-  // segment if unresolved (e.g. it already is the exam_id).
-  const exam = await resolveExam(examName);
-  const examId = exam?.exam_id ?? examName;
-  const posts = await getPostsByExam(examId, { locale });
-  const examLabel = examLabelOf(exam, unFormatSlug(examName));
+  // ("teaching_CTET"); resolve it so the query matches. A segment that names
+  // no CMS exam is a real 404 (it rendered an empty 200 "Foobar Blog" before
+  // — a soft 404, phase 136). Exams outside ALLOWED_EXAMS (no question bank)
+  // still have a blog here. CMS failures throw: 5xx, never a cached 404.
+  const exam = await resolveExamOrThrow(examName);
+  if (!exam?.exam_id) notFound();
+  const posts = await getPostsByExam(exam.exam_id, { locale, strict: true });
+  const examLabel = examLabelOf(exam, examName);
 
   const localePrefix = locale === "en" ? "" : `/${locale}`;
-  const breadcrumbItems = [
-    { name: "Home", url: `${localePrefix}/` },
-    { name: examLabel, url: `${localePrefix}/${examName}` },
-    { name: "Blog" },
-  ];
+  const breadcrumbItems = examBlogBreadcrumbs({
+    localePrefix,
+    examName,
+    examLabel,
+    hasExamHub: ALLOWED_EXAMS.includes(examName.toLowerCase()),
+  });
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",

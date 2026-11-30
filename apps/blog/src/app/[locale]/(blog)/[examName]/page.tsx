@@ -51,12 +51,10 @@ type Params = {
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
-  return [
-    { locale: "en", examName: "ctet" },
-    { locale: "hi", examName: "ctet" },
-    { locale: "en", examName: "htet" },
-    { locale: "hi", examName: "htet" },
-  ];
+  return ALLOWED_EXAMS.flatMap((examName) => [
+    { locale: "en", examName },
+    { locale: "hi", examName },
+  ]);
 }
 
 /* =========================================================

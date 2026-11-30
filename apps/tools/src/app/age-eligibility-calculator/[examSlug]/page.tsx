@@ -3,6 +3,7 @@ import { buildMetadata } from "@/lib/seo";
 import PageJsonLd from "@/components/PageJsonLd";
 import { notFound } from "next/navigation";
 import AgeEligibilityPage from "@/components/AgeEligibilityPage";
+import { ageCalculatorCrossLinks } from "@/lib/examCrossLinks";
 import { getAgeEligibilityExams, getAgeEligibilityExamBySlug } from "@/lib/ageEligibility";
 import { ageCalculatorMetaTitle } from "@/lib/ageCalculatorSeo";
 
@@ -42,7 +43,7 @@ export default async function Page({ params }: { params: Promise<{ examSlug: str
         app={{ name: `${exam.shortName} Age Eligibility Calculator`, description: `Calculate your exact age as on the ${exam.shortName} cutoff date and check category-wise (General/OBC/SC/ST/PwD) age eligibility instantly.` }}
         faqs={exam.faqs}
       />
-      <AgeEligibilityPage exam={exam} />
+      <AgeEligibilityPage exam={exam} crossLinks={await ageCalculatorCrossLinks(exam.slug)} />
     </>
   );
 }

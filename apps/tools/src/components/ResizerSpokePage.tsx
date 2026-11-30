@@ -15,6 +15,7 @@ import RelatedExams from "./RelatedExams";
 import OfficialRequirements from "./OfficialRequirements";
 import UploadProblems, { VerifiedSourcesNote } from "./UploadProblems";
 import TeachingLinks from "./TeachingLinks";
+import { coursePathFor } from "@/lib/examCrossLinks";
 import { showsUploadProblems, spokeFaqs, teachingSeo, usesTeachingTemplate, verifiedSources } from "@/lib/teachingTemplate";
 
 const DOC_LABEL_KEY = {
@@ -104,7 +105,7 @@ export default function ResizerSpokePage({
   exam: ResizerExamSpec;
   category?: ResizerCategory;
   officialRequirements?: ExamOfficialRequirements;
-  /** Teaching-template exams link to their age calculator when it exists (CC-159). */
+  /** Teaching-template exams (CC-159) and exams with a course page (phase 136) link to their age calculator when it exists. */
   ageCalculatorSlug?: string;
   locale?: Locale;
 }) {
@@ -121,6 +122,7 @@ export default function ResizerSpokePage({
   // FAQ, upload-problems section (verified specs only) and cross-links.
   const template = usesTeachingTemplate(exam, locale);
   const showProblems = showsUploadProblems(exam, locale);
+  const coursePath = coursePathFor(exam.slug);
   const specTable = <SpecTable documents={exam.documents} noMinimumDocs={exam.noMinimumDocs} locale={locale} />;
   const faqItems: AccordionItem[] = spokeFaqs(exam, locale).map(
     (faq, i) => ({
@@ -179,7 +181,10 @@ export default function ResizerSpokePage({
           />
         )}
 
-        {template && <TeachingLinks exam={exam} ageCalculatorSlug={ageCalculatorSlug} locale={locale} />}
+        {/* Template exams, plus exams with a configured course page (phase 136, every locale). */}
+        {(template || coursePath) && (
+          <TeachingLinks exam={exam} coursePath={coursePath} ageCalculatorSlug={ageCalculatorSlug} locale={locale} />
+        )}
 
         {/* With the upload-problems section on the page, the spec table is its spec box. */}
         {!showProblems && (

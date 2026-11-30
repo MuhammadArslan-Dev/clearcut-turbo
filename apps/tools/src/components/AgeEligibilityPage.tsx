@@ -4,6 +4,7 @@ import SiteHeader from "./SiteHeader";
 import ToolsFooter from "./SiteFooter";
 import FAQAccordion, { AccordionItem } from "./FAQAccordion";
 import AgeEligibilityCalculator from "./AgeEligibilityCalculator";
+import TeachingLinks from "./TeachingLinks";
 import type { AgeEligibilityExam } from "@/lib/ageEligibility";
 import type { Locale } from "@/lib/dictionary";
 import { getAgeCalcStrings } from "@/lib/ageCalculatorStrings";
@@ -20,7 +21,16 @@ function categoryTone(key: string): string {
   return CATEGORY_TONE[key] ?? CATEGORY_TONE.general;
 }
 
-export default function AgeEligibilityPage({ exam, locale = "en" }: { exam: AgeEligibilityExam; locale?: Locale }) {
+export default function AgeEligibilityPage({
+  exam,
+  locale = "en",
+  crossLinks,
+}: {
+  exam: AgeEligibilityExam;
+  locale?: Locale;
+  /** "More for {Exam}": course page + resizer, for exams in config/examCourseLinks.ts (phase 136). */
+  crossLinks?: { coursePath: string; resizerSlug: string };
+}) {
   const t = getAgeCalcStrings(locale);
   const faqItems: AccordionItem[] = exam.faqs.map((faq, index) => ({
     id: `faq-${index}`,
@@ -195,6 +205,15 @@ export default function AgeEligibilityPage({ exam, locale = "en" }: { exam: AgeE
             </Text>
           </div>
         </section>
+
+        {crossLinks && (
+          <TeachingLinks
+            exam={exam}
+            coursePath={crossLinks.coursePath}
+            resizerSlug={crossLinks.resizerSlug}
+            locale={locale}
+          />
+        )}
 
         {/* FAQ */}
         <section className="mt-16">

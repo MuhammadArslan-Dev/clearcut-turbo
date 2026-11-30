@@ -7,6 +7,7 @@ import CategoryPage from "@/components/CategoryPage";
 import { getResizerExams, getResizerExamBySlug, getResizerCategories, getResizerCategoryBySlug } from "@/lib/resizerExams";
 import { ageCalculatorSlugFor, spokeJsonLdFaqs, teachingSeo, usesTeachingTemplate } from "@/lib/teachingTemplate";
 import { getOfficialRequirements } from "@/lib/officialRequirements";
+import { coursePathFor } from "@/lib/examCrossLinks";
 import { getCategoryLabel } from "@/lib/dictionary";
 
 // Hindi mirror of ../../resizer/[slug]/page.tsx — same flat exam+category
@@ -57,7 +58,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     const [categories, officialRequirements, ageCalculatorSlug] = await Promise.all([
       getResizerCategories(),
       getOfficialRequirements(exam.slug),
-      usesTeachingTemplate(exam, "hi") ? ageCalculatorSlugFor(exam.slug) : undefined,
+      usesTeachingTemplate(exam, "hi") || coursePathFor(exam.slug) ? ageCalculatorSlugFor(exam.slug) : undefined,
     ]);
     const category = categories.find((c) => c.label === exam.category);
 

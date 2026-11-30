@@ -255,6 +255,7 @@ const DICTIONARY = {
       links: {
         title: (s: string) => `More for ${s}`,
         teachingPage: (s: string) => `${s} preparation, syllabus & mock tests`,
+        coursePage: (s: string) => `${s} preparation course`,
         ageCalculator: (s: string) => `${s} age limit calculator`,
       },
     },
@@ -579,6 +580,7 @@ const DICTIONARY = {
       links: {
         title: (s: string) => `${s} के लिए और`,
         teachingPage: (s: string) => `${s} की तैयारी, सिलेबस और मॉक टेस्ट`,
+        coursePage: (s: string) => `${s} तैयारी कोर्स`,
         ageCalculator: (s: string) => `${s} आयु सीमा कैलकुलेटर`,
       },
     },
@@ -903,6 +905,7 @@ const DICTIONARY = {
       links: {
         title: (s: string) => `${s} साठी अधिक`,
         teachingPage: (s: string) => `${s} तयारी, अभ्यासक्रम आणि मॉक टेस्ट`,
+        coursePage: (s: string) => `${s} तयारी कोर्स`,
         ageCalculator: (s: string) => `${s} वयोमर्यादा कॅल्क्युलेटर`,
       },
     },

@@ -33,6 +33,19 @@ interface GetPostBySlugOptions {
   // When set, also require the post's exam relationship to match this exam_id,
   // so a slug served under the wrong /{exam}/ URL resolves to null.
   examId?: string;
+  // Rethrow a CMS failure instead of returning null (see StrictOption).
+  strict?: boolean;
+}
+
+/**
+ * `strict: true` rethrows a CMS failure instead of degrading to the empty
+ * result. The ISR blog listing/post pages use it: an empty result there
+ * means a 404 or `noindex` that would be cached for a day, so a failure must
+ * fail the render (5xx, never cached) instead (phase 136). Sitemaps and
+ * the related-posts block keep the graceful default.
+ */
+interface StrictOption {
+  strict?: boolean;
 }
 
 /**
@@ -46,7 +59,7 @@ interface GetPostBySlugOptions {
  */
 export async function getPostBySlug(
   slug: string,
-  { locale, examId }: GetPostBySlugOptions = {},
+  { locale, examId, strict }: GetPostBySlugOptions = {},
 ): Promise<Post | null> {
   const params = new URLSearchParams();
   params.set('where[slug][equals]', slug);
@@ -63,6 +76,7 @@ export async function getPostBySlug(
     const data = await client.fetchJson<PayloadListResponse<Post>>(`/api/posts?${params.toString()}`);
     return data.docs?.[0] ?? null;
   } catch (error) {
+    if (strict) throw error;
     console.error(`Network or parsing error fetching post "${slug}":`, error);
     return null;
   }
@@ -76,7 +90,10 @@ export async function getPostBySlug(
  * an English one served under /hi. Empty set on CMS failure — the page then
  * declares no Hindi version rather than a possibly false one.
  */
-export async function getHindiPostSlugs(examId: string): Promise<Set<string>> {
+export async function getHindiPostSlugs(
+  examId: string,
+  { strict }: StrictOption = {},
+): Promise<Set<string>> {
   const params = new URLSearchParams();
   params.set('where[exam.exam_id][equals]', examId);
   params.set('locale', 'hi');
@@ -92,6 +109,7 @@ export async function getHindiPostSlugs(examId: string): Promise<Set<string>> {
     );
     return new Set((data.docs ?? []).filter((d) => d.title?.trim()).map((d) => d.slug));
   } catch (error) {
+    if (strict) throw error;
     console.error(`Network or parsing error fetching Hindi posts for exam "${examId}":`, error);
     return new Set();
   }
@@ -107,7 +125,7 @@ export async function getHindiPostSlugs(examId: string): Promise<Set<string>> {
  */
 export async function getPostsByExam(
   examId: string,
-  { locale, limit = 50 }: { locale?: string; limit?: number } = {},
+  { locale, limit = 50, strict }: { locale?: string; limit?: number } & StrictOption = {},
 ): Promise<Post[]> {
   const params = new URLSearchParams();
   params.set('where[exam.exam_id][equals]', examId);
@@ -120,6 +138,7 @@ export async function getPostsByExam(
     const data = await client.fetchJson<PayloadListResponse<Post>>(`/api/posts?${params.toString()}`);
     return data.docs ?? [];
   } catch (error) {
+    if (strict) throw error;
     console.error(`Network or parsing error fetching posts for exam "${examId}":`, error);
     return [];
   }

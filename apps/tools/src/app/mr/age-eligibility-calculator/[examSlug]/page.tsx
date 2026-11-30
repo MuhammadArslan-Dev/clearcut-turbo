@@ -3,6 +3,7 @@ import { buildMetadata } from "@/lib/seo";
 import PageJsonLd from "@/components/PageJsonLd";
 import { notFound } from "next/navigation";
 import AgeEligibilityPage from "@/components/AgeEligibilityPage";
+import { ageCalculatorCrossLinks } from "@/lib/examCrossLinks";
 import { getAgeEligibilityExams, getAgeEligibilityExamBySlug } from "@/lib/ageEligibility";
 import { getAgeCalcStrings } from "@/lib/ageCalculatorStrings";
 
@@ -45,7 +46,7 @@ export default async function Page({ params }: { params: Promise<{ examSlug: str
         app={{ name: `${exam.shortName} वय पात्रता कॅल्क्युलेटर`, description: `${exam.shortName} (${exam.fullName}) च्या कटऑफ तारखेनुसार तुमचे अचूक वय आणि श्रेणीनुसार (General/OBC/SC/ST/PwD) पात्रता तात्काळ तपासा.` }}
         faqs={exam.faqs}
       />
-      <AgeEligibilityPage exam={exam} locale="mr" />
+      <AgeEligibilityPage exam={exam} locale="mr" crossLinks={await ageCalculatorCrossLinks(exam.slug)} />
     </>
   );
 }

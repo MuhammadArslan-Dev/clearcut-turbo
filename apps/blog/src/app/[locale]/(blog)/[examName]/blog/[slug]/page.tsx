@@ -15,7 +15,9 @@ import { resolveMediaUrl } from "@/lib/blog/media";
 import { readingTime } from "@/lib/blog/reading-time";
 import { getHindiPostSlugs, getPostBySlug, getPostsByExam } from "@/lib/api/posts";
 import { localeAlternates } from "@/lib/seo/locale-alternates";
-import { resolveExamId } from "@/lib/api/exams";
+import { resolveExamOrThrow } from "@/lib/api/exams";
+import { examBlogBreadcrumbs } from "@/lib/blog/exam-blog-seo";
+import { ALLOWED_EXAMS } from "@/lib/exams";
 import { unFormatSlug } from "@/utils/slugify";
 import { seoDescription, seoTitle } from "@/lib/seo/seo-text";
 import { siteConfig } from "@/lib/metadata";
@@ -58,18 +60,23 @@ type Params = {
    resolve. Exam-mismatch hardening can tighten this in a later pass.
 ========================================================= */
 
+// `strict`: a CMS failure throws (5xx, never cached) instead of reading as
+// "no such post", which cached a 404 for a real post for a day (phase 136).
 async function loadPost(slug: string, locale: string, examId: string) {
   // Exam-scoped lookup first; fall back to a slug-only lookup so a valid
   // post still resolves if scoping misses.
-  const scoped = await getPostBySlug(slug, { locale, examId });
+  const scoped = await getPostBySlug(slug, { locale, examId, strict: true });
   if (scoped) return scoped;
-  return getPostBySlug(slug, { locale });
+  return getPostBySlug(slug, { locale, strict: true });
 }
 
-// The URL exam segment ("ctet") → the canonical exam_id ("teaching_CTET"),
-// or the raw segment if it doesn't resolve.
-async function examIdOf(examName: string) {
-  return (await resolveExamId(examName)) ?? examName;
+// The URL exam segment ("ctet") → the CMS exam, or null when the segment
+// names no exam (then the page 404s — before phase 136 an unknown segment
+// such as /foobar/blog/<real-slug> rendered that post under a made-up URL).
+// Throws on a CMS failure.
+async function examOf(examName: string) {
+  const exam = await resolveExamOrThrow(examName);
+  return exam?.exam_id ? { ...exam, exam_id: exam.exam_id } : null;
 }
 
 /* Cached (ISR), rendered on first visit, regenerated in the background at
@@ -89,13 +96,15 @@ export async function generateMetadata({
   params,
 }: Params): Promise<Metadata> {
   const { locale, examName, slug } = await params;
-  const examId = await examIdOf(examName);
+  const exam = await examOf(examName);
+  if (!exam) return { title: siteConfig.name };
+  const examId = exam.exam_id;
   // Both only need the exam id — fetch them together, not one after the other.
   // /hi is this post's Hindi version only when the CMS has Hindi copy for it;
   // otherwise /hi shows the English fallback and canonicalizes to English.
   const [post, hindiPosts] = await Promise.all([
     loadPost(slug, locale, examId),
-    getHindiPostSlugs(examId),
+    getHindiPostSlugs(examId, { strict: true }),
   ]);
 
   if (!post) {
@@ -153,7 +162,9 @@ export async function generateMetadata({
 
 export default async function BlogArticlePage({ params }: Params) {
   const { locale, examName, slug } = await params;
-  const examId = await examIdOf(examName);
+  const exam = await examOf(examName);
+  if (!exam) notFound();
+  const examId = exam.exam_id;
   // The post and its siblings both only need the exam id — fetch together.
   // Related shows the 3 newest posts other than this one, so the 4 newest
   // are enough (was 100 full posts, content included, for 3 cards).
@@ -237,12 +248,13 @@ export default async function BlogArticlePage({ params }: Params) {
   // long headline doesn't dominate the trail).
   const crumbTitle =
     post.title.length > 48 ? `${post.title.slice(0, 48).trimEnd()}…` : post.title;
-  const breadcrumbItems = [
-    { name: "Home", url: `${localePrefix}/` },
-    { name: examLabel, url: `${localePrefix}/${examName}` },
-    { name: "Blog", url: blogHref },
-    { name: crumbTitle },
-  ];
+  const breadcrumbItems = examBlogBreadcrumbs({
+    localePrefix,
+    examName,
+    examLabel,
+    hasExamHub: ALLOWED_EXAMS.includes(examName.toLowerCase()),
+    post: crumbTitle,
+  });
 
   return (
     <MainContainer padding="py-8" maxWidth="max-w-[1400px]" bgColor="bg-[#f8fafc]">
