@@ -4,7 +4,7 @@
 **Repos:** CM (apps/tools)
 **Branch:** `phase-127-htet-download-otp` — committed locally, not pushed, not merged, not deployed
 **Created / start date:** 2026-11-24
-**Status:** In Review — built, unit-tested, static build green, Playwright run; waiting for the user's review and a manual tools deploy
+**Status:** LIVE since 2026-11-30 (user approved; deployed with phase 136, see 136 §11). Real OTP verify and logged-in download still to be checked on production
 
 ---
 

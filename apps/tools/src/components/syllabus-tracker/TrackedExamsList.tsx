@@ -6,8 +6,7 @@ import type { Locale } from "@/lib/dictionary";
 import { getSyllabusStrings } from "@/lib/syllabusTrackerStrings";
 import { entryKey, getOverallProgress, progressFingerprint, TrackedExamEntry } from "@/lib/syllabusTracker";
 import ProgressRing from "./ProgressRing";
-import TipCard from "./TipCard";
-import { ExamLogo, LightbulbIcon, TONES } from "./trackerIcons";
+import { ExamLogo, TONES } from "./trackerIcons";
 
 const ChevronIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -68,7 +67,7 @@ export default function TrackedExamsList({
     );
   };
   // Same "one consistent tone, not a per-card cycle" convention as
-  // SubjectIcon/ChapterCard elsewhere in this app (see trackerIcons.tsx).
+  // SubjectIcon elsewhere in this app (see trackerIcons.tsx).
   const tone = TONES[0];
 
   // Multiple tracked entries can share one exam.id (one per paper/level) —
@@ -86,21 +85,13 @@ export default function TrackedExamsList({
 
   return (
     <div className="cc-step-in flex flex-col gap-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <Text as="h1" variant="heading-large" weight="semibold" color="gray-normal">
-            {t.myTrackedExamsTitle}
-          </Text>
-          <Text as="p" variant="body-medium" color="gray-muted" className="mt-1">
-            {t.myTrackedExamsSubtitle}
-          </Text>
-        </div>
-        <TipCard
-          icon={<LightbulbIcon />}
-          title={t.trackMultipleExamsTipTitle}
-          description={t.trackMultipleExamsTipDescription}
-          tone="soft"
-        />
+      <div>
+        <Text as="h2" variant="heading-small" weight="semibold" color="gray-normal">
+          {t.myTrackedExamsTitle}
+        </Text>
+        <Text as="p" variant="body-small" color="gray-muted" className="mt-1">
+          {t.myTrackedExamsSubtitle}
+        </Text>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

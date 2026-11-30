@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Text from "@clearcut/ui/text";
 import Skeleton from "@clearcut/ui/skeleton";
 import type { Locale } from "@/lib/dictionary";
+import { setSyllabusFocus } from "@/lib/syllabusFocus";
 import { getSyllabusStrings } from "@/lib/syllabusTrackerStrings";
 import {
   getAllTrackedExams,
@@ -34,12 +35,20 @@ import TrackedExamsList from "./TrackedExamsList";
 import Stepper from "./Stepper";
 import ConfirmDialog from "./ConfirmDialog";
 import AccountBar from "./AccountBar";
+import { PickerSkeleton } from "./PickerParts";
 import SavedTrackersSection from "./SavedTrackersSection";
 import type { SaveStatus } from "./SaveForFutureButton";
 
 // The login UI (OTP screens, axios, zustand...) is only fetched the first time
 // a visitor asks to save — the anonymous tracker never loads it.
 const ToolsAuthGate = dynamic(() => import("../ToolsAuthGate"), { ssr: false });
+
+const InfoIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </svg>
+);
 
 type Step = "loading" | "list" | "exam" | "level" | "dashboard";
 // A minimal exam shape good enough for the wizard steps below (id + display
@@ -191,9 +200,14 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
     const matched = allTracked.find((e) => {
       if (slugify(e.exam.shortName) !== examSlugFromUrl) return false;
       if (e.paper) {
+        // A URL that stops at the paper opens the tracker only when the paper
+        // IS the tracked level (HTET); for CTET it is the subject step, which
+        // is also where Back from the dashboard has to land.
         return (
           levelPathFromUrl[0] === levelSlug(e.paper) &&
-          (levelPathFromUrl.length <= 1 || levelPathFromUrl[levelPathFromUrl.length - 1] === levelSlug(e.level))
+          (levelPathFromUrl.length === 1
+            ? e.level.id === e.paper.id
+            : levelPathFromUrl[levelPathFromUrl.length - 1] === levelSlug(e.level))
         );
       }
       return levelPathFromUrl.length === 0 || levelPathFromUrl[levelPathFromUrl.length - 1] === levelSlug(e.level);
@@ -266,6 +280,9 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
   };
 
   const handleExamSelect = (selectedExam: SyllabusExam) => {
+    // The URL's exam slug is used up here — left set, going Back to the picker
+    // would select the same exam again.
+    setPendingExamSlug(undefined);
     setExam(selectedExam);
     setPaper(null);
     setAddPaperExcludeIds(undefined);
@@ -322,6 +339,15 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
     loadFullTracker(exam, rootSelection, selectedLevel);
   };
 
+  const backToPicker = () => {
+    setPendingLevelPath(undefined);
+    setExam(null);
+    setExamLevels(null);
+    setAddPaperExcludeIds(undefined);
+    setStep("exam");
+    replaceSyllabusUrl(locale);
+  };
+
   const handleLevelInvalidSlug = () => {
     setPendingLevelPath(undefined);
     if (exam) replaceSyllabusUrl(locale, slugify(exam.short_name));
@@ -349,10 +375,21 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
         }
 
         const existingExams = getAllTrackedExams();
+        // Choosing an already tracked exam/paper again (Back, then Continue)
+        // must not wipe what was ticked: carry it over by chapter id.
+        const previous = existingExams.find(
+          (e) => e.exam.id === forExam.id && (e.paper?.id ?? null) === (forPaper?.id ?? null),
+        );
+        if (previous) {
+          const ticked = new Map(Object.values(previous.subjects).flat().map((c) => [c.id, c]));
+          for (const subjectName of Object.keys(subjects)) {
+            subjects[subjectName] = subjects[subjectName].map((c) => ({ ...c, ...ticked.get(c.id), name: c.name }));
+          }
+        }
         const crossCompletions: Record<string, string> = {};
         for (const subjectName of Object.keys(subjects)) {
           const creditFrom = findCrossExamCompletion(existingExams, forExam.id, forPaper?.id ?? null, subjectName);
-          if (creditFrom) {
+          if (creditFrom && !previous) {
             subjects[subjectName] = subjects[subjectName].map((c) => ({ ...c, completed: true }));
             crossCompletions[subjectName] = creditFrom;
           }
@@ -369,8 +406,10 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
           paper: forPaper,
           level: { id: forLevel.id, name: forLevel.name, nameEn: forLevel.nameEn },
           subjects,
-          ...(Object.keys(crossCompletions).length ? { crossCompletions } : {}),
-          trackedAt: new Date().toISOString(),
+          ...(previous?.crossCompletions || Object.keys(crossCompletions).length
+            ? { crossCompletions: { ...previous?.crossCompletions, ...crossCompletions } }
+            : {}),
+          trackedAt: previous?.trackedAt ?? new Date().toISOString(),
         };
 
         upsertTrackedExam(next);
@@ -556,6 +595,20 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
     applyLoadedTracker(entry);
   };
 
+  // From the moment an exam is chosen (or named in the URL) only the step
+  // itself stays on screen. "loading" leaves what the inline script decided.
+  const focused = step === "level" || step === "dashboard" || Boolean(pendingExamSlug);
+  useLayoutEffect(() => {
+    if (step !== "loading") setSyllabusFocus(focused);
+  }, [step, focused]);
+  useEffect(() => () => setSyllabusFocus(false), []);
+
+  // A new step starts at its top, even if the card tapped was far down.
+  useEffect(() => {
+    const top = document.getElementById("syllabus-tracker-app")?.getBoundingClientRect().top ?? 0;
+    if (top < 0) window.scrollTo(0, 0);
+  }, [step, paper]);
+
   if (step === "loading") return <TrackerLoadingSkeleton />;
 
   const savedCopyOfCurrent = state ? savedEntries?.find((e) => entryKey(e) === entryKey(state)) : undefined;
@@ -569,8 +622,13 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
   const activeStepperKey = step === "exam" || step === "dashboard" ? step : step === "level" ? (hasPaperTier && !paper ? "paper" : "level") : "exam";
 
   return (
-    <div id="syllabus-tracker-app" className="max-w-[1080px] mx-auto px-3 pt-6 sm:py-6">
+    <div id="syllabus-tracker-app" className="max-w-[1080px] mx-auto px-4 pt-4 sm:pb-2 md:pt-6">
+      {(step === "exam" || step === "level") && (
+        <Stepper activeKey={activeStepperKey} hasPaper={hasPaperTier} compact={focused} locale={locale} />
+      )}
+
       <AccountBar
+        compact={focused}
         loggedIn={hasSession}
         showLoginPrompt={step === "list" || (step === "exam" && !exam && !pendingExamSlug)}
         onLogin={() => {
@@ -580,8 +638,6 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
         onLogout={handleLogout}
         locale={locale}
       />
-
-      {(step === "exam" || step === "level") && <Stepper activeKey={activeStepperKey} hasPaper={hasPaperTier} locale={locale} />}
 
       {step === "list" && (
         <>
@@ -632,20 +688,13 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
 
       {step === "level" && exam && (
         examLevels === null ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} variant="rectangular" width="100%" height={190} borderRadius={16} />
-            ))}
-          </div>
+          <PickerSkeleton tall />
         ) : hasPaperTier && !paper ? (
           <PaperPickerStep
             exam={exam}
             levels={examLevels ?? []}
             onSelect={handlePaperSelect}
-            onBack={() => {
-              setStep("exam");
-              replaceSyllabusUrl(locale);
-            }}
+            onBack={backToPicker}
             autoSelectSlug={pendingLevelPath?.[0]}
             onInvalidSlug={() => {
               setPendingLevelPath(undefined);
@@ -660,11 +709,11 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
             onSelect={handleLevelSelect}
             onBack={() => {
               if (paper) {
+                setPendingLevelPath(undefined);
                 setPaper(null);
                 replaceSyllabusUrl(locale, slugify(exam.short_name));
               } else {
-                setStep("exam");
-                replaceSyllabusUrl(locale);
+                backToPicker();
               }
             }}
             onPathChange={(path) => pushSyllabusUrl(locale, slugify(exam.short_name), ...path.map(levelSlug))}
@@ -673,8 +722,6 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
             excludeRootIds={addPaperExcludeIds}
             autoSelectPath={paper ? pendingLevelPath?.slice(1) : pendingLevelPath}
             onInvalidSlug={handleLevelInvalidSlug}
-            stepNumber={hasPaperTier ? 3 : 2}
-            stepTotal={hasPaperTier ? 4 : 3}
             locale={locale}
           />
         )
@@ -683,13 +730,10 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
       {step === "dashboard" && (
         <div className="cc-step-in">
           {loadingTracker || (!state && !trackerLoadError) ? (
-            <div className="flex flex-col gap-4">
-              <Skeleton variant="rectangular" width="100%" height={96} borderRadius={16} />
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} variant="rectangular" width="100%" height={180} borderRadius={16} />
-                ))}
-              </div>
+            <div className="flex min-h-screen flex-col gap-4">
+              <Skeleton variant="rectangular" width="100%" height={20} borderRadius={8} />
+              <Skeleton variant="rectangular" width="100%" height={110} borderRadius={12} />
+              <Skeleton variant="rectangular" width="100%" height={360} borderRadius={12} />
             </div>
           ) : trackerLoadError ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[var(--color-border-gray-subtle)] py-14 text-center">
@@ -703,10 +747,14 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
               >
                 {t.tryAgain}
               </button>
+              <button type="button" onClick={handleTrackDifferentExam} className="text-sm font-medium text-brand hover:underline">
+                {t.trackDifferentExam}
+              </button>
             </div>
           ) : (
             state && (
               <TrackerDashboard
+                key={entryKey(state)}
                 state={state}
                 onToggleChapter={handleToggleChapter}
                 onReset={() => setResetOpen(true)}
@@ -721,9 +769,15 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
       )}
 
       {!exam && !level && step === "exam" && state === null && !pendingExamSlug && (
-        <Text as="p" variant="body-small" color="gray-muted" className="mt-8 text-center">
-          {t.progressSavedNote}
-        </Text>
+        <div className="mt-3 flex items-center gap-3 rounded-xl bg-[var(--color-primary-subtle)] px-4 py-3 md:mt-4 md:px-6 md:py-5">
+          <span className="shrink-0 text-brand">
+            <InfoIcon />
+          </span>
+          <Text as="p" variant="body-small" color="gray-muted">
+            {/* **text** in the string = bold */}
+            {t.progressSavedNote.split("**").map((part, i) => (i % 2 ? <strong key={i} className="!font-medium text-text-gray-normal">{part}</strong> : part))}
+          </Text>
+        </div>
       )}
 
       <ConfirmDialog
@@ -789,21 +843,25 @@ export default function SyllabusTrackerApp({ locale = "en" }: { locale?: Locale 
  */
 function TrackerLoadingSkeleton() {
   return (
-    <div className="max-w-[1080px] mx-auto px-3 pt-6 sm:py-6" aria-hidden="true">
-      <Skeleton variant="rectangular" width="100%" height={36} borderRadius={12} className="mb-4" />
-      <div className="mb-8 h-[74px] sm:h-[78px]">
+    <div className="max-w-[1080px] mx-auto min-h-screen px-4 pt-4 sm:pb-2 md:pt-6" aria-hidden="true">
+      <div className="mb-4 h-[94px] md:mb-6 md:h-[96px]">
         <Skeleton variant="rectangular" width="100%" height="100%" borderRadius={16} />
       </div>
-      <div className="flex flex-col gap-5">
-        <div className="h-[178px] sm:h-[90px]">
+      <div className="mb-4 h-[44px] md:mb-6 md:h-[52px]">
+        <Skeleton variant="rectangular" width="100%" height="100%" borderRadius={12} />
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="h-[26px]">
+          <Skeleton variant="rectangular" width="100%" height="100%" borderRadius={8} />
+        </div>
+        <div className="h-[42px] sm:h-[108px]">
           <Skeleton variant="rectangular" width="100%" height="100%" borderRadius={16} />
         </div>
-        <div className="h-[91px] sm:h-[42px]">
-          <Skeleton variant="rectangular" width="100%" height="100%" borderRadius={12} />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} variant="rectangular" width="100%" height={130} borderRadius={16} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-0.5 sm:gap-4 md:gap-5">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className="h-[46px] sm:h-[112px]">
+              <Skeleton variant="rectangular" width="100%" height="100%" borderRadius={12} />
+            </div>
           ))}
         </div>
       </div>

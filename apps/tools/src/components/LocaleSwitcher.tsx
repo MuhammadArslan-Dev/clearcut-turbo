@@ -77,8 +77,11 @@ const CheckIcon = () => (
 export default function LocaleSwitcher({
   locale,
   tool = "resizer",
+  plain = false,
 }: {
   locale: Locale;
+  /** Borderless, larger button (split header). */
+  plain?: boolean;
   /** Which tool's route tree this switcher stays within. Defaults to "resizer" — every call site written before the age calculator existed relies on that default. */
   tool?: "resizer" | "age-eligibility-calculator" | "syllabus-tracker";
 }) {
@@ -157,7 +160,11 @@ export default function LocaleSwitcher({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-full border border-[var(--color-border-gray-subtle)] bg-white py-2 pl-3 pr-2.5 text-xs font-semibold text-text-gray-normal shadow-[0_1px_2px_rgba(0,0,0,0.03)] outline-none cursor-pointer transition-colors hover:border-brand focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/15"
+        className={
+          plain
+            ? "flex items-center gap-2 rounded-full py-2 pl-2 text-sm !font-medium text-text-gray-normal outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-brand/15"
+            : "flex items-center gap-1.5 rounded-full border border-[var(--color-border-gray-subtle)] bg-white py-2 pl-3 pr-2.5 text-xs font-semibold text-text-gray-normal shadow-[0_1px_2px_rgba(0,0,0,0.03)] outline-none cursor-pointer transition-colors hover:border-brand focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/15"
+        }
       >
         <span className="text-brand">
           <GlobeIcon />

@@ -6,7 +6,14 @@ import { getDict, Locale } from "@/lib/dictionary";
 // EN routes; Hindi pages don't link through this footer's own LinksList
 // (the policy/terms/refund/contact pages below are absolute, main-site URLs
 // regardless of locale).
-export default function ToolsFooter({ locale = "en" }: { locale?: Locale }) {
+export default function ToolsFooter({
+  locale = "en",
+  toolsLabel,
+}: {
+  locale?: Locale;
+  /** Adds a link to the tools hub (Syllabus Tracker design). */
+  toolsLabel?: string;
+}) {
   const t = getDict(locale).footer;
   return (
     <SiteFooter
@@ -26,7 +33,10 @@ export default function ToolsFooter({ locale = "en" }: { locale?: Locale }) {
       contactLabel={t.contact}
       // No self-link to Tools (this app already IS the tools pages); FAQ
       // lives on the main site, same reasoning as the four links above.
-      extraLinks={[{ href: "https://clearcutoff.in/faq", label: t.faq }]}
+      extraLinks={[
+        { href: "https://clearcutoff.in/faq", label: t.faq },
+        ...(toolsLabel ? [{ href: "https://clearcutoff.in/tools", label: toolsLabel }] : []),
+      ]}
     />
   );
 }

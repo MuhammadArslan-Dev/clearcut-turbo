@@ -133,3 +133,14 @@ Baseline 2026-11-30: every academy UPTET URL inspected is "unknown to Google"; `
 
 **Not verified:** anything on a deployed server; the backend fix and every after-fix number; browser/390 px rendering and reveal behaviour (read from code and server HTML); real phone; Search Console sitemap submission state (not readable with the tools used); CTET/HTET unanswered counts.
 
+
+## 11. Release (2026-11-30, user: ship what is done, hold the backend bug)
+- Merged and pushed: `872c0ad` (SEO fixes `5d2fc20`). UPTET allow list is NOT in main; it is on `phase-136-uptet-allowlist` (pushed, held for the client).
+- Before merge: tests pass blog / landing / tools; typecheck landing 0, tools 0, blog 26 (pre-existing); colours ok; landing and blog builds exit 0.
+- Landing: Coolify deploy `qirxyaa3bcxheu9cqz5eokps` finished 13:59 UTC. Live: pages 200, `/teaching/uptet-v1` noindex, sitemap 25 URLs / 2 lastmod / no -v1. Tool links show on fresh requests; Cloudflare still served cached en/hi `/exam/uptet-preparation` (24 h max-age, needs purge or wait).
+- Blog: NOT redeployed (manual, second Coolify; page would not render in the browser).
+- Tools: NOT deployed. A build from main would also ship phase 127 (OTP before every HTET download, still "In Review") plus phase 132 / 134 shared changes. Waiting for the user's decision.
+- **Tools deployed 2026-11-30** (user approved, OTP rule ON): Pages `https://06ac9838.clearcut-tools.pages.dev` from main `872c0ad` (previous production for rollback: `a38dc5eb`, commit `0a8b214`). Build: 658 sitemap URLs, production backend, no local hosts. Live: tool pages 200, UPTET resizer (en/hi) and age page carry the course link; 390 px, logged out: HTET en/hi Download opens the OTP dialog with 0 downloads, TNPSC downloads directly. No phone number submitted. Not tested live: real OTP send/verify, logged-in download, mr.
+- Blog (second Coolify, webhook auto-deploy): the `872c0ad` webhook deploy FAILED at the 1 h limit while downloading a 228 MB base image layer (slow server download, not a code error). Manual redeploy started 2026-11-30 about 16:10 UTC; **result not confirmed yet** (live check: `academy…/foobarxyz/blog` must return 404).
+- Cloudflare: the cached en/hi course pages refreshed by themselves; no purge needed.
+- **Blog LIVE** (manual redeploy finished, confirmed 2026-11-30 about 17:15 UTC): `/tet/blog` and `/foobarxyz/blog` 404, `/uptet/blog` and `/htet/blog` noindex, `/ctet`, `/htet`, `/ctet/blog`, sitemaps 200, `/uptet` 404 (allow list held).

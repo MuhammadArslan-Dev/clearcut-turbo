@@ -1,74 +1,82 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Text from "@clearcut/ui/text";
 import type { Locale } from "@/lib/dictionary";
 import { getSyllabusStrings } from "@/lib/syllabusTrackerStrings";
 import SubjectIcon from "./SubjectIcon";
+import { ChevronRightIcon } from "./trackerIcons";
 
-const ChevronRightIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-    <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
+/** Subject switcher: a slim list beside the chapters on desktop, a
+ * side-scrolling row of pills above them on smaller screens. */
 export default function SubjectSidebar({
   subjects,
   active,
   onSelect,
-  crossCompletedFrom,
   locale = "en",
 }: {
   subjects: { name: string; completed: number; total: number }[];
   active: string;
   onSelect: (subject: string) => void;
-  /** subject name -> shortName of the OTHER tracked exam it was already
-   * completed in, for subjects currently at 100% via cross-exam credit. */
-  crossCompletedFrom?: Record<string, string>;
   locale?: Locale;
 }) {
   const t = getSyllabusStrings(locale);
-  return (
-    <div className="rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white p-3">
-      <div className="px-1.5 pb-3 pt-1">
-        <Text as="h2" variant="body-large" weight="semibold" color="gray-normal">
-          {t.sectionsTitle}
-        </Text>
-        <Text as="p" variant="body-small" color="gray-muted">
-          {t.sectionsSubtitle}
-        </Text>
-      </div>
+  const rowRef = useRef<HTMLDivElement>(null);
 
-      <div className="flex flex-col gap-1">
+  // Keep the chosen pill fully in view; scrolls the row only, never the page.
+  useEffect(() => {
+    const row = rowRef.current;
+    const pill = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (!row || !pill) return;
+    const r = row.getBoundingClientRect();
+    const p = pill.getBoundingClientRect();
+    if (p.left < r.left) row.scrollLeft -= r.left - p.left + 16;
+    else if (p.right > r.right) row.scrollLeft += p.right - r.right + 16;
+  }, [active]);
+
+  return (
+    <div className="min-w-0 lg:rounded-xl lg:border lg:border-[var(--color-border-gray-subtle)]/60 lg:bg-white lg:p-2">
+      <Text as="h3" variant="body-large" weight="semibold" color="gray-normal" className="hidden px-2 pb-2 pt-1 lg:block">
+        {t.subjectsTitle}
+      </Text>
+
+      <div
+        ref={rowRef}
+        role="group"
+        aria-label={t.subjectsTitle}
+        className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0"
+      >
         {subjects.map((s, i) => {
           const isActive = s.name === active;
-          const crossSource = crossCompletedFrom?.[s.name];
+          const done = s.total > 0 && s.completed === s.total;
+          const countColor = done ? "!text-[var(--color-success-strong)]" : "";
           return (
             <button
               key={s.name}
               type="button"
+              aria-pressed={isActive}
               onClick={() => onSelect(s.name)}
-              className={`flex items-center gap-3 rounded-lg border-l-4 px-2.5 py-2 text-left transition-colors ${
+              className={`flex w-[128px] shrink-0 cursor-pointer flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left transition-colors lg:w-full lg:flex-row lg:items-center lg:justify-start lg:gap-3 lg:rounded-lg lg:border-0 lg:border-l-4 lg:px-2 ${
                 isActive
                   ? "border-brand bg-[var(--color-primary-subtle)]"
-                  : "border-transparent hover:bg-[var(--color-gray-bg-soft)]"
+                  : "border-[var(--color-border-gray-subtle)]/60 bg-white lg:border-transparent lg:hover:bg-[var(--color-gray-bg-soft)]"
               }`}
             >
-              <SubjectIcon name={s.name} index={i} size={32} />
-              <div className="min-w-0 flex-1">
-                <Text as="p" variant="body-medium" weight="semibold" color="gray-normal" className="truncate">
+              <span className="hidden lg:block">
+                <SubjectIcon name={s.name} index={i} size={32} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col justify-between gap-1 lg:gap-0">
+                <Text as="span" variant="body-small" weight="semibold" color="gray-normal" className="line-clamp-2 break-words">
                   {s.name}
                 </Text>
-                {crossSource ? (
-                  <Text as="p" variant="body-xsmall" weight="medium" className="!text-[var(--color-success-strong)]">
-                    {t.completedElsewhere(crossSource)}
-                  </Text>
-                ) : (
-                  <Text as="p" variant="body-small" color="gray-muted">
-                    {t.chaptersCount(s.completed, s.total)}
-                  </Text>
-                )}
-              </div>
-              <span className={isActive ? "text-brand" : "text-text-gray-muted"}>
+                <Text as="span" variant="body-small" color="gray-muted" className={`lg:hidden ${countColor}`}>
+                  {s.completed}/{s.total}
+                </Text>
+                <Text as="span" variant="body-small" color="gray-muted" className={`hidden lg:block ${countColor}`}>
+                  {t.chaptersCount(s.completed, s.total)}
+                </Text>
+              </span>
+              <span aria-hidden="true" className={`hidden lg:block ${isActive ? "text-brand" : "text-text-gray-muted"}`}>
                 <ChevronRightIcon />
               </span>
             </button>
