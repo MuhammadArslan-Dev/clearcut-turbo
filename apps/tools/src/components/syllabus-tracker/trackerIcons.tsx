@@ -23,13 +23,6 @@ export const BarChartIcon = () => (
   </svg>
 );
 
-export const DocumentIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M6 3h9l3 3v15H6z" />
-    <path d="M9 12h6M9 16h6" />
-  </svg>
-);
-
 export const SqrtIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M3 14l2 2 3-8h13" />
@@ -100,17 +93,20 @@ export function ExamLogo({
   logoUrl,
   examType,
   tone,
+  className = "h-11 w-11",
 }: {
   logoUrl?: string | null;
   examType?: string | null;
   tone: { bg: string; text: string };
+  /** Size of the circle. */
+  className?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const hasLogo = Boolean(logoUrl) && !failed;
 
   return (
     <div
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${hasLogo ? "border border-[var(--color-border-gray-subtle)] bg-white" : ""}`}
+      className={`flex ${className} shrink-0 items-center justify-center rounded-full ${hasLogo ? "border border-[var(--color-border-gray-subtle)] bg-white" : ""}`}
       style={hasLogo ? undefined : { background: tone.bg, color: tone.text }}
     >
       {hasLogo ? (
@@ -159,62 +155,11 @@ export const HomeIcon = () => (
   </svg>
 );
 
-export const LayersIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 3l9 5-9 5-9-5 9-5Z" />
-    <path d="M3 13l9 5 9-5" />
-  </svg>
-);
-
-export const ChatIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 11.5a7.5 7.5 0 0 1-11.6 6.3L4 19l1.3-4.2A7.5 7.5 0 1 1 21 11.5Z" />
-  </svg>
-);
-
-export const LightbulbIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.5.4.8.9.8 1.6h5.4c0-.7.3-1.2.8-1.6A6 6 0 0 0 12 3Z" />
-  </svg>
-);
-
-export const StarIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7L12 3Z" />
-  </svg>
-);
-
-export const LinkIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.5 1.5" />
-    <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.5-1.5" />
-  </svg>
-);
-
-export const EditSquareIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />
-    <path d="M18.4 2.6a2 2 0 1 1 2.8 2.8L12 14.6 8 15.6l1-4L18.4 2.6Z" />
-  </svg>
-);
-
 export const KebabIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
     <circle cx="12" cy="5" r="1.8" />
     <circle cx="12" cy="12" r="1.8" />
     <circle cx="12" cy="19" r="1.8" />
-  </svg>
-);
-
-export const TrashIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
-  </svg>
-);
-
-export const CheckIcon = ({ size = 12, strokeWidth = 3 }: { size?: number; strokeWidth?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -250,29 +195,26 @@ export function subjectIcon(subjectName: string): React.ReactNode {
   return match ? match[1]() : <BookIcon />;
 }
 
-/** Chapter-row icon. Every chapter card uses the same tone (TONES[0],
- * primary blue) regardless of which glyph shows — a mixed per-glyph tone
- * (lightbulb/star/edit-square breaking to gray/green) read as inconsistent
- * across the grid, per direct feedback. Which glyph shows at a given
- * position is still purely decorative, cycling by index — there's no
- * reliable way to categorize an arbitrary chapter title. The one exception
- * is "Pedagogy of X", an extremely common, unambiguous chapter-naming
- * convention across these teacher-eligibility exams (matches the graduation
- * cap already used for pedagogy elsewhere in this app) — not a guess at
- * arbitrary content. */
-const CHAPTER_ICONS: (() => React.ReactNode)[] = [
-  () => <BookIcon />,
-  () => <DocumentIcon />,
-  () => <EditSquareIcon />,
-  () => <LayersIcon />,
-  () => <ChatIcon />,
-  () => <LightbulbIcon />,
-  () => <StarIcon />,
-  () => <LinkIcon />,
-];
+export const BackIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 12H4M10 18l-6-6 6-6" />
+  </svg>
+);
 
-export function chapterIconAndTone(name: string, index: number) {
-  if (/pedagog/i.test(name)) return { Icon: CapIcon, tone: TONES[0] };
-  const Icon = CHAPTER_ICONS[index % CHAPTER_ICONS.length];
-  return { Icon, tone: TONES[0] };
-}
+export const ChevronRightIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 6l6 6-6 6" />
+  </svg>
+);
+
+export const ListIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+  </svg>
+);
+
+export const CheckIcon = ({ size = 12, strokeWidth = 3 }: { size?: number; strokeWidth?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);

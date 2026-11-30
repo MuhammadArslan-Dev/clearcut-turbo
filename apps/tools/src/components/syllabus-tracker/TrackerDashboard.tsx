@@ -2,18 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Text from "@clearcut/ui/text";
-import { Button } from "@clearcut/ui/button";
 import { getOverallProgress, TrackedExamEntry } from "@/lib/syllabusTracker";
 import type { Locale } from "@/lib/dictionary";
 import { getSyllabusStrings } from "@/lib/syllabusTrackerStrings";
-import ProgressRing from "./ProgressRing";
-import SubjectIcon from "./SubjectIcon";
 import SubjectSidebar from "./SubjectSidebar";
-import ChapterCard from "./ChapterCard";
+import MoreMenu from "./MoreMenu";
 import SaveForFutureButton, { SaveStatus } from "./SaveForFutureButton";
-import { CheckIcon, CapIcon } from "./trackerIcons";
-
-type ViewMode = "cards" | "list";
+import { SOFT_BORDER } from "./styles";
+import { BackIcon, CheckIcon } from "./trackerIcons";
 
 const SearchIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
@@ -22,26 +18,13 @@ const SearchIcon = () => (
   </svg>
 );
 
-const GridIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-    <rect x="3" y="3" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="2" />
-    <rect x="13" y="3" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="2" />
-    <rect x="3" y="13" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="2" />
-    <rect x="13" y="13" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="2" />
-  </svg>
-);
-
-const ListIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-
-const BackIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-    <path d="M15 19l-7-7 7-7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+/** "HTET Level 1 (PRT)", "CTET Paper 1 — English and Hindi". A paper that is
+ * also the tracked level (HTET) is named once. */
+function trackerTitle({ exam, paper, level }: TrackedExamEntry) {
+  if (level.id === "full-exam") return level.name.includes(exam.shortName) ? level.name : `${exam.shortName} ${level.name}`;
+  if (!paper) return `${exam.shortName} ${level.name}`;
+  return `${exam.shortName} ${paper.name}${paper.id === level.id ? "" : ` — ${level.name}`}`;
+}
 
 export default function TrackerDashboard({
   state,
@@ -66,7 +49,6 @@ export default function TrackerDashboard({
 
   const subjectNames = useMemo(() => Object.keys(state.subjects), [state.subjects]);
   const [activeSubject, setActiveSubject] = useState(subjectNames[0]);
-  const [view, setView] = useState<ViewMode>("cards");
   const [search, setSearch] = useState("");
 
   const subjectSummaries = subjectNames.map((name) => {
@@ -74,50 +56,54 @@ export default function TrackerDashboard({
     return { name, total: chapters.length, completed: chapters.filter((c) => c.completed).length };
   });
 
-  // A subject only ever displays its "completed already in X" credit while
-  // it's CURRENTLY fully complete — crossCompletions itself is never
-  // cleared once set (see propagateSubjectCompletion's own comment), so
-  // gating the badge here means unchecking a chapter naturally hides a
-  // stale credit instead of needing a separate cleanup pass.
-  const crossCompletedFrom: Record<string, string> = {};
-  for (const s of subjectSummaries) {
-    const sourceExam = state.crossCompletions?.[s.name];
-    if (sourceExam && s.total > 0 && s.completed === s.total) {
-      crossCompletedFrom[s.name] = sourceExam;
-    }
-  }
-
   const currentSubject = subjectNames.includes(activeSubject) ? activeSubject : subjectNames[0];
   const chapters = state.subjects[currentSubject] ?? [];
   const subjectCompleted = chapters.filter((c) => c.completed).length;
-  const subjectPercent = chapters.length === 0 ? 0 : Math.round((subjectCompleted / chapters.length) * 100);
-  const currentSubjectCrossCompletedFrom = crossCompletedFrom[currentSubject];
+  // A subject only displays its "completed already in X" credit while it's
+  // CURRENTLY fully complete — crossCompletions itself is never cleared once
+  // set (see propagateSubjectCompletion), so gating the line here means
+  // unchecking a chapter hides a stale credit without a cleanup pass.
+  const crossCompletedFrom =
+    chapters.length > 0 && subjectCompleted === chapters.length ? state.crossCompletions?.[currentSubject] : undefined;
 
-  const filtered = useMemo(
-    () => chapters.filter((c) => !search.trim() || c.name.toLowerCase().includes(search.trim().toLowerCase())),
-    [chapters, search],
-  );
+  const query = search.trim().toLowerCase();
+  const filtered = query ? chapters.filter((c) => c.name.toLowerCase().includes(query)) : chapters;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 pb-6 md:gap-4">
       <button
         type="button"
         onClick={onTrackDifferentExam}
-        className="flex w-fit items-center gap-1 text-sm font-medium text-brand hover:underline"
+        className="body-small flex w-fit items-center gap-1.5 py-1 !font-medium text-brand hover:underline"
       >
-        <BackIcon /> {t.trackDifferentExam}
+        <BackIcon /> {t.myExams}
       </button>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <Text as="h1" variant="heading-medium" weight="semibold" color="gray-normal">
-            {state.exam?.shortName}
-            {state.paper ? ` — ${state.paper.name}` : ""} — {state.level?.name}
+      {/* Progress card: one row from md up, stacked on phones. */}
+      <div className={`flex flex-col gap-3 rounded-xl ${SOFT_BORDER} bg-white p-4 md:flex-row md:items-center md:gap-6`}>
+        <div className="min-w-0 flex-1">
+          <Text as="h2" variant="heading-small" weight="semibold" color="gray-normal">
+            {trackerTitle(state)}
           </Text>
-          <Text as="p" variant="body-small" color="gray-muted">
-            {isComplete ? t.allChaptersMastered : t.chaptersMastered(overall.completed, overall.total)}
-          </Text>
-          <div className="mt-2 h-2 w-full max-w-xs rounded-full bg-[var(--color-gray-bg-soft)] overflow-hidden">
+          <div className="mt-0.5 flex items-end justify-between gap-3">
+            <Text
+              as="p"
+              variant="body-small"
+              color="gray-muted"
+              className={isComplete ? "!text-[var(--color-success-strong)]" : undefined}
+            >
+              {isComplete ? t.allChaptersMastered : t.chaptersDone(overall.completed, overall.total)}
+            </Text>
+            <span className="body-medium !font-semibold text-brand">{overall.percent}%</span>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuenow={overall.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={trackerTitle(state)}
+            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--color-gray-bg-soft)]"
+          >
             <div
               className={`h-full rounded-full transition-all duration-500 ${isComplete ? "bg-[var(--color-success)]" : "bg-brand"}`}
               style={{ width: `${overall.percent}%` }}
@@ -125,80 +111,50 @@ export default function TrackerDashboard({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ProgressRing percent={overall.percent} complete={isComplete} size={48} stroke={4} />
+        <div className="flex items-start gap-3">
           <SaveForFutureButton status={saveStatus} onSave={onSave} locale={locale} />
-          <Button variant="outlined" color="gray" size="sm" onClick={onReset}>
-            {t.resetLabel}
-          </Button>
+          <MoreMenu label={t.moreOptions} items={[{ label: t.resetLabel, danger: true, onSelect: onReset }]} />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4 items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-4">
         <SubjectSidebar
           subjects={subjectSummaries}
           active={currentSubject}
-          onSelect={setActiveSubject}
-          crossCompletedFrom={crossCompletedFrom}
+          onSelect={(name) => {
+            setActiveSubject(name);
+            setSearch("");
+          }}
           locale={locale}
         />
 
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3 rounded-2xl border border-[var(--color-border-gray-subtle)] bg-[var(--color-primary-subtle)]/40 p-4">
-            <SubjectIcon name={currentSubject ?? ""} index={subjectNames.indexOf(currentSubject)} size={40} background="white" iconScale={1.4} />
-            <div className="flex-1">
-              <Text as="h2" variant="body-large" weight="semibold" color="gray-normal">
-                {currentSubject}
+        <div className={`flex min-w-0 flex-col gap-3 lg:rounded-xl lg:border lg:border-[var(--color-border-gray-subtle)]/60 lg:bg-white lg:p-4`}>
+          <div>
+            <Text as="h3" variant="body-large" weight="semibold" color="gray-normal">
+              {currentSubject}
+            </Text>
+            <Text as="p" variant="body-small" color="gray-muted">
+              {t.subjectProgress(subjectCompleted, chapters.length)}
+            </Text>
+            {crossCompletedFrom && (
+              <Text as="p" variant="body-small" weight="medium" className="!text-[var(--color-success-strong)]">
+                {t.completedElsewhere(crossCompletedFrom)}
               </Text>
-              <Text as="p" variant="body-small" color="gray-muted">
-                {t.chaptersMastered(subjectCompleted, chapters.length)}
-              </Text>
-              {currentSubjectCrossCompletedFrom && (
-                <Text as="p" variant="body-xsmall" weight="medium" className="mt-0.5 !text-[var(--color-success-strong)]">
-                  {t.completedElsewhere(currentSubjectCrossCompletedFrom)}
-                </Text>
-              )}
-              <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/70 overflow-hidden">
-                <div className="h-full rounded-full bg-brand transition-all duration-300" style={{ width: `${subjectPercent}%` }} />
-              </div>
-            </div>
-            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-brand">{subjectPercent}%</span>
+            )}
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-gray-muted">
-                <SearchIcon />
-              </span>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t.searchChaptersPlaceholder}
-                className="w-full rounded-xl border border-[var(--color-border-gray-subtle)] py-2.5 pl-10 pr-3 text-sm outline-none focus:border-brand"
-              />
-            </div>
-
-            <div className="flex items-center rounded-full border border-[var(--color-border-gray-subtle)] p-0.5">
-              <button
-                type="button"
-                onClick={() => setView("cards")}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                  view === "cards" ? "bg-brand text-white" : "text-text-gray-muted hover:bg-[var(--color-gray-bg-soft)]"
-                }`}
-              >
-                <GridIcon /> {t.viewCards}
-              </button>
-              <button
-                type="button"
-                onClick={() => setView("list")}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                  view === "list" ? "bg-brand text-white" : "text-text-gray-muted hover:bg-[var(--color-gray-bg-soft)]"
-                }`}
-              >
-                <ListIcon /> {t.viewList}
-              </button>
-            </div>
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-gray-muted">
+              <SearchIcon />
+            </span>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t.searchChaptersPlaceholder}
+              aria-label={t.searchChaptersPlaceholder}
+              className={`w-full rounded-xl ${SOFT_BORDER} bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:border-brand`}
+            />
           </div>
 
           {filtered.length === 0 ? (
@@ -207,50 +163,30 @@ export default function TrackerDashboard({
                 {t.noChaptersMatch(search.trim())}
               </Text>
             </div>
-          ) : view === "cards" ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {filtered.map((chapter) => (
-                <ChapterCard
-                  key={chapter.id}
-                  chapter={chapter}
-                  index={chapters.findIndex((c) => c.id === chapter.id)}
-                  onToggle={() => onToggleChapter(currentSubject, chapter.id)}
-                />
-              ))}
-            </div>
           ) : (
-            <div className="flex flex-col divide-y divide-[var(--color-border-gray-subtle)] rounded-xl border border-[var(--color-border-gray-subtle)] bg-white">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
               {filtered.map((chapter) => (
                 <button
                   key={chapter.id}
                   type="button"
+                  role="checkbox"
+                  aria-checked={chapter.completed}
                   onClick={() => onToggleChapter(currentSubject, chapter.id)}
-                  aria-pressed={chapter.completed}
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--color-gray-bg-soft)]"
+                  className={`flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-xl ${SOFT_BORDER} bg-white px-4 py-2 text-left transition-colors hover:border-brand`}
                 >
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                    aria-hidden="true"
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${
                       chapter.completed ? "border-brand bg-brand text-white" : "border-[var(--color-border-gray-subtle)] text-transparent"
                     }`}
                   >
-                    <CheckIcon size={11} />
+                    <CheckIcon size={13} />
                   </span>
-                  <Text as="span" variant="body-small" color="gray-normal" className="flex-1">
+                  <Text as="span" variant="body-medium" color="gray-normal" className="min-w-0 flex-1 break-words">
                     {chapter.name}
                   </Text>
                 </button>
               ))}
-            </div>
-          )}
-
-          {overall.completed === 0 && (
-            <div className="flex items-center justify-center gap-2 pt-2 text-center">
-              <span className="text-text-gray-muted">
-                <CapIcon />
-              </span>
-              <Text as="p" variant="body-small" color="gray-muted">
-                {t.selectChaptersHint}
-              </Text>
             </div>
           )}
         </div>

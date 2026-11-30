@@ -3,50 +3,17 @@
 import { useEffect, useMemo, useState } from "react";
 import Text from "@clearcut/ui/text";
 import Skeleton from "@clearcut/ui/skeleton";
-import { Chip } from "@clearcut/ui/chip";
+import Button from "@clearcut/ui/button";
 import { fetchSyllabusExams, SyllabusExam } from "@/lib/api/syllabusApi";
 import { slugify } from "@/lib/syllabusTrackerUrl";
 import type { Locale } from "@/lib/dictionary";
 import { getSyllabusStrings } from "@/lib/syllabusTrackerStrings";
-import StepEyebrow from "./StepEyebrow";
-import TipCard from "./TipCard";
-import { CapIcon, ExamLogo } from "./trackerIcons";
-
-const SearchIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-    <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
-    <path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-
-const FilterIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-    <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
+import { ExamLogo } from "./trackerIcons";
+import { SOFT_BORDER } from "./styles";
 
 const ChevronIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
     <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-const DocIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-    <path d="M6 3h9l3 3v15H6z" />
-    <path d="M9 12h6M9 16h6" />
-  </svg>
-);
-
-const PlusIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-  </svg>
-);
-
-const ExternalLinkIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-    <path d="M14 5h5v5M19 5l-9 9M8 5H5v14h14v-3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -90,7 +57,6 @@ export default function ExamPickerStep({
   const [exams, setExams] = useState<SyllabusExam[] | null>(null);
   const [error, setError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
-  const [search, setSearch] = useState("");
   const [stateFilter, setStateFilter] = useState(ALL_STATES);
 
   useEffect(() => {
@@ -123,70 +89,47 @@ export default function ExamPickerStep({
 
   const states = useMemo(() => {
     if (!exams) return [];
-    return Array.from(new Set(exams.map((e) => e.state))).sort();
-  }, [exams]);
+    // Only states that still have a card to show ("Add More Exam" hides tracked exams).
+    const selectable = exams.filter((e) => !excludeExamIds?.includes(e.id));
+    return Array.from(new Set(selectable.map((e) => e.state))).sort();
+  }, [exams, excludeExamIds]);
 
   const filtered = useMemo(() => {
     if (!exams) return [];
-    const q = search.trim().toLowerCase();
-    return exams.filter((e) => {
-      if (excludeExamIds?.includes(e.id)) return false;
-      const matchesSearch = !q || e.short_name.toLowerCase().includes(q) || e.name.toLowerCase().includes(q);
-      const matchesState = stateFilter === ALL_STATES || e.state === stateFilter;
-      return matchesSearch && matchesState;
-    });
-  }, [exams, search, stateFilter, excludeExamIds]);
+    return exams.filter(
+      (e) => !excludeExamIds?.includes(e.id) && (stateFilter === ALL_STATES || e.state === stateFilter),
+    );
+  }, [exams, stateFilter, excludeExamIds]);
 
   return (
-    <div className="cc-step-in flex flex-col gap-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <StepEyebrow step={1} locale={locale} />
-          <Text as="h1" variant="heading-large" weight="semibold" color="gray-normal">
-            {t.chooseExamTitle}
-          </Text>
-          <Text as="p" variant="body-medium" color="gray-muted" className="mt-1">
-            {t.chooseExamSubtitle}
-          </Text>
-        </div>
-        <TipCard
-          icon={<CapIcon />}
-          title={t.examTipTitle}
-          description={t.examTipDescription}
-        />
-      </div>
+    <div className="cc-step-in flex flex-col gap-3">
+      <Text as="h2" variant="heading-small" weight="semibold" color="gray-normal">
+        {t.chooseExamTitle}
+      </Text>
 
-      {exams && exams.length > 0 && (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-gray-muted">
-              <SearchIcon />
-            </span>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t.searchExamsPlaceholder}
-              className="w-full rounded-xl border border-[var(--color-border-gray-subtle)] bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:border-brand"
-            />
-          </div>
-          <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand">
-              <FilterIcon />
-            </span>
-            <select
-              value={stateFilter}
-              onChange={(e) => setStateFilter(e.target.value)}
-              className="appearance-none rounded-xl border border-[var(--color-border-gray-subtle)] bg-white py-2.5 pl-9 pr-8 text-sm font-medium text-text-gray-normal outline-none focus:border-brand"
-            >
-              <option value={ALL_STATES}>{t.allStates}</option>
-              {states.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
+      {exams && exams.length > 0 && !autoSelectSlug && (
+        /* One swipeable row on phones, wrapping from sm up. */
+        <div role="group" aria-label={t.stateFilterLabel} className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:gap-3 sm:px-0 sm:pb-0">
+          {[ALL_STATES, ...states].map((s) => {
+            const selected = stateFilter === s;
+            return (
+              <Button
+                key={s}
+                type="button"
+                variant={selected ? "solid" : "outlined"}
+                color={selected ? "primary" : "gray"}
+                rounded="50px"
+                borderWidth="1px"
+                aria-pressed={selected}
+                onClick={() => setStateFilter(s)}
+                className={`shrink-0 border min-h-[38px] px-4 !font-medium md:min-h-[48px] md:px-6 ${
+                  selected ? "border-transparent" : "bg-white border-[var(--color-border-gray-subtle)]/60 text-text-gray-normal"
+                }`}
+              >
+                {s === ALL_STATES ? t.allStates : s}
+              </Button>
+            );
+          })}
         </div>
       )}
 
@@ -204,9 +147,12 @@ export default function ExamPickerStep({
           </button>
         </div>
       ) : !exams || isResolvingSlug ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} variant="rectangular" width="100%" height={130} borderRadius={16} />
+        // A deep link keeps the footer below the fold while it resolves.
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-0.5 sm:gap-4 md:gap-5 ${autoSelectSlug ? "min-h-screen content-start" : ""}`}>
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className="h-[46px] sm:h-[112px]">
+              <Skeleton variant="rectangular" width="100%" height="100%" borderRadius={12} />
+            </div>
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -219,7 +165,7 @@ export default function ExamPickerStep({
           </Text>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-0.5 sm:gap-4 md:gap-5">
           {filtered.map((exam, i) => {
             const tone = TONES[i % TONES.length];
             return (
@@ -228,67 +174,30 @@ export default function ExamPickerStep({
                 type="button"
                 onClick={() => onSelect(exam)}
                 style={{ animationDelay: `${i * 30}ms` }}
-                className="cc-step-in group relative flex cursor-pointer flex-col gap-3 rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white p-4 text-left shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-200 hover:border-brand hover:shadow-[0_10px_28px_rgba(0,0,0,0.08)] hover:-translate-y-1 active:translate-y-0"
+                className={`cc-step-in group flex min-h-[46px] cursor-pointer items-center gap-4 rounded-lg ${SOFT_BORDER} bg-white px-3 py-1 text-left sm:min-h-[112px] sm:rounded-2xl sm:px-4 sm:py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-200 hover:border-brand hover:shadow-[0_4px_18px_rgba(0,0,0,0.06)] active:translate-y-0`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <ExamLogo logoUrl={exam.logo_url} examType={exam.exam_type} tone={tone} />
-                    <div>
-                      <Text as="p" variant="body-medium" weight="semibold" color="gray-normal" className="group-hover:text-brand transition-colors">
-                        {exam.short_name}
-                      </Text>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <Chip size="sm" className="bg-[var(--color-gray-bg-soft)]" labelClassName="text-[var(--color-gray-strong)]">
-                          {exam.state}
-                        </Chip>
-                        <Chip size="sm" className="bg-[var(--color-primary-subtle)]" labelClassName="text-[var(--color-primary-strong)]">
-                          {exam.exam_type}
-                        </Chip>
-                      </div>
-                    </div>
-                  </div>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-border-gray-subtle)] text-brand transition-colors group-hover:border-brand group-hover:bg-brand group-hover:text-white">
-                    <ChevronIcon />
-                  </span>
-                </div>
-
-                <div className="flex items-start justify-between gap-2">
-                  <Text as="p" variant="body-small" color="gray-muted" className="line-clamp-2">
-                    {exam.name}
+                <ExamLogo logoUrl={exam.logo_url} examType={exam.exam_type} tone={tone} className="h-8 w-8 sm:h-12 sm:w-12" />
+                <span className="min-w-0 flex-1">
+                  <Text as="span" variant="body-medium" weight="semibold" color="gray-normal" className="block !leading-tight group-hover:text-brand transition-colors">
+                    {exam.short_name}
                   </Text>
-                  <span className="mt-0.5 shrink-0 text-text-gray-muted">
-                    <DocIcon />
-                  </span>
-                </div>
+                  <Text as="span" variant="body-small" color="gray-muted" className="block !leading-tight">
+                    {exam.state}
+                  </Text>
+                </span>
+                <span className="shrink-0 text-text-gray-normal">
+                  <ChevronIcon />
+                </span>
               </button>
             );
           })}
-
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ animationDelay: `${filtered.length * 30}ms` }}
-            className="cc-step-in flex flex-col gap-2 rounded-2xl border border-dashed border-[var(--color-border-gray-subtle)] bg-white p-4 transition-colors hover:border-brand"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-subtle)] text-brand">
-                <PlusIcon />
-              </div>
-              <div>
-                <Text as="p" variant="body-medium" weight="semibold" color="gray-normal">
-                  {t.cantFindExam}
-                </Text>
-                <Text as="p" variant="body-small" color="gray-muted">
-                  {t.cantFindExamHint}
-                </Text>
-              </div>
-            </div>
-            <span className="mt-1 flex w-fit items-center gap-1.5 rounded-full border border-[var(--color-border-gray-subtle)] px-3 py-1.5 text-xs font-semibold text-brand">
-              {t.requestExam} <ExternalLinkIcon />
-            </span>
-          </a>
         </div>
+      )}
+
+      {exams && !error && !autoSelectSlug && (
+        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="body-medium mx-auto py-1 text-center !font-medium text-brand hover:underline md:py-3">
+          {t.cantFindExam} {t.requestExam}
+        </a>
       )}
     </div>
   );

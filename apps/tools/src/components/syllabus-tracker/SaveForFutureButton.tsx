@@ -21,24 +21,31 @@ export default function SaveForFutureButton({
 }) {
   const t = getSyllabusStrings(locale);
 
-  if (status === "saved") {
-    return (
-      <Button variant="soft" color="success" size="sm" disabled>
-        ✓ {t.savedToAccount}
-      </Button>
-    );
-  }
-
+  // The button keeps its place in every state; an error appears under it.
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-1 flex-col gap-1 md:min-w-[180px] md:flex-none">
+      {status === "saved" ? (
+        <Button variant="soft" color="success" fullWidth disabled className="min-h-[40px]">
+          ✓ {t.savedToAccount}
+        </Button>
+      ) : (
+        <Button
+          variant="solid"
+          color="primary"
+          fullWidth
+          className="min-h-[40px]"
+          loading={status === "saving"}
+          disabled={status === "saving"}
+          onClick={onSave}
+        >
+          {status === "saving" ? t.saving : t.saveForFuture}
+        </Button>
+      )}
       {status === "error" && (
-        <span role="alert" className="text-xs text-[var(--color-danger)]">
+        <span role="alert" className="body-small text-center text-[var(--color-danger)]">
           {t.saveFailed}
         </span>
       )}
-      <Button variant="solid" color="primary" size="sm" loading={status === "saving"} disabled={status === "saving"} onClick={onSave}>
-        {status === "saving" ? t.saving : t.saveForFuture}
-      </Button>
     </div>
   );
 }

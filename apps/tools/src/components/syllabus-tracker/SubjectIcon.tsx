@@ -6,7 +6,7 @@ import { subjectIcon, TONES } from "./trackerIcons";
  * against a small, known subject vocabulary (see trackerIcons.tsx). Every
  * badge uses the same tone (TONES[0]) regardless of the subject's position
  * in its list — a per-subject cycling tone read as inconsistent across the
- * sidebar, per direct feedback (same reasoning as ChapterCard's tone fix). */
+ * sidebar, per direct feedback. */
 export default function SubjectIcon({
   name,
   index = 0,

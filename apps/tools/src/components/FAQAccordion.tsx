@@ -11,6 +11,8 @@ export type AccordionItem = {
 type Props = {
   items: AccordionItem[];
   defaultOpenId?: string;
+  /** Full-width single box with tight divided rows, instead of separate cards. */
+  compact?: boolean;
 };
 
 // No client component needed — the whole open/close/exclusive-group
@@ -20,24 +22,34 @@ type Props = {
 // component driving open state + the expand/collapse animation through
 // framer-motion (useState, AnimatePresence, a layout-measuring effect) for
 // behavior the browser already provides for free.
-export default function Accordion({ items, defaultOpenId }: Props) {
+export default function Accordion({ items, defaultOpenId, compact }: Props) {
   const groupName = React.useId();
 
   return (
-    <div className="flex flex-col gap-3 max-w-[900px] mx-auto w-full">
+    <div
+      className={
+        compact
+          ? "flex w-full flex-col divide-y divide-[var(--color-border-gray-subtle)]/60 rounded-xl border border-[var(--color-border-gray-subtle)]/60 bg-white md:rounded-2xl"
+          : "flex flex-col gap-3 max-w-[900px] mx-auto w-full"
+      }
+    >
       {items.map((item) => (
         <details
           key={item.id}
           id={item.id}
           name={groupName}
           open={item.id === defaultOpenId}
-          className="group rounded-xl border-2 border-gray-200 open:border-brand px-5 py-4 bg-white transition-colors duration-200"
+          className={
+            compact
+              ? "group px-4 py-2 md:px-9 md:py-3"
+              : "group rounded-xl border-2 border-gray-200 open:border-brand px-5 py-4 bg-white transition-colors duration-200"
+          }
         >
           {/* HEADER — native disclosure triangle removed, replaced by the
               chevron icon below, rotated purely via the `group-open:` CSS
               variant (no JS animation driver). */}
           <summary className="list-none [&::-webkit-details-marker]:hidden w-full flex items-center justify-between gap-4 cursor-pointer">
-            <Text as="p" variant="heading-small" weight="semibold">
+            <Text as="p" variant={compact ? "body-medium" : "heading-small"} weight={compact ? "medium" : "semibold"}>
               {item.title}
             </Text>
 

@@ -4,6 +4,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import SyllabusTrackerApp from "@/components/syllabus-tracker/SyllabusTrackerApp";
 import SyllabusAbout from "@/components/SyllabusAbout";
+import SyllabusIntro from "@/components/SyllabusIntro";
 import PageJsonLd from "@/components/PageJsonLd";
 import { getSyllabusStrings } from "@/lib/syllabusTrackerStrings";
 
@@ -47,13 +48,15 @@ export default function Page() {
         path="/syllabus-tracker"
         trail={[{ name: "Syllabus Tracker", path: "/syllabus-tracker" }]}
         app={{ name: "Syllabus Tracker", description: t.metaDescription, category: "EducationalApplication" }}
+        faqs={t.faqs}
       />
-      <SiteHeader tool="syllabus-tracker" />
+      <SiteHeader tool="syllabus-tracker" layout="split" />
       <main className="min-h-[70vh] bg-[var(--color-background-gray-subtle)]">
+        <SyllabusIntro locale="en" />
         <SyllabusTrackerApp locale="en" />
+        <SyllabusAbout locale="en" />
       </main>
-      <SyllabusAbout locale="en" />
-      <SiteFooter locale="en" />
+      <SiteFooter locale="en" toolsLabel={t.crumbTools} />
     </>
   );
 }
