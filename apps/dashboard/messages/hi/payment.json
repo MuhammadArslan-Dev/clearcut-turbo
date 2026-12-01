@@ -93,5 +93,32 @@
     "gaveUpTitle": "हम अभी आपका पेमेंट कन्फर्म नहीं कर पाए",
     "gaveUpBody": "अगर पैसे कट गए हैं तो आपका कोर्स अपने आप चालू हो जाएगा। दोबारा पे करने से पहले जांच लें।",
     "close": "बंद करें"
+  },
+
+  "design": {
+    "headlineDays": "{exam} परीक्षा: {days, plural, one {{days} दिन} other {{days} दिन}} बाकी",
+    "headlineToday": "{exam} परीक्षा आज है",
+    "predictedScore": "आपका अनुमानित स्कोर",
+    "marksToGo": "{marks, plural, one {{marks} अंक} other {{marks} अंक}} और चाहिए",
+    "aboveCutoff": "कटऑफ़ से +{marks} ऊपर",
+    "atCutoff": "कटऑफ़ पर",
+    "notScoredYet": "अभी स्कोर नहीं",
+    "youTag": "आप: {score}",
+    "whatYouGet": "आपको क्या मिलेगा",
+    "getMocks": "फ़ुल मॉक टेस्ट",
+    "getChapterTests": "चैप्टर और टॉपिक टेस्ट",
+    "getVideos": "वीडियो लेसन और नोट्स",
+    "getNotes": "नोट्स और स्टडी मटीरियल",
+    "getLevels": "सभी लेवल: {levels}",
+    "getLevelSingle": "पूरा सिलेबस: {level}",
+    "plan1Month": "1 महीना",
+    "planAutopay": "1 महीना ऑटोपे",
+    "plan12Months": "12 महीने",
+    "sub1Month": "एक बार भुगतान। ऑटो-रिन्यूअल नहीं",
+    "subAutopay": "हर महीने {price} कटेंगे। कभी भी कैंसिल करें",
+    "sub12Months": "एक बार भुगतान। अगली परीक्षा भी कवर",
+    "recommended": "सुझाया गया",
+    "needHelp": "मदद चाहिए? WhatsApp पर बात करें",
+    "back": "वापस जाएँ"
   }
 }

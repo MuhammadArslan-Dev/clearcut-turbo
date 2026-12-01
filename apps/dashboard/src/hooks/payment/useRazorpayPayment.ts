@@ -39,7 +39,7 @@ import { useUpiWaiting } from "@/hooks/payment/useUpiWaiting";
 import type { UpiWaitingSheetProps } from "@/components/features/payment/UpiWaitingSheet";
 import { isUpiWaitingWatchEnabled } from "@/lib/experiments/upiWaitingFlag";
 import { useLocale } from "next-intl";
-import { inAppBrowserKind, payPlanLabel, trackPaymentEvent } from "@/lib/analytics/paymentFunnel";
+import { inAppBrowserKind, payPlanLabel, trackPaymentEvent, type PayContext } from "@/lib/analytics/paymentFunnel";
 import { useAuth } from "@/providers/AuthProvider";
 import { sentryApiClient } from "@/lib/sentry/sentry-api-client";
 import { logger } from "@sentry/nextjs";
@@ -86,6 +86,11 @@ type UseRazorpayPaymentProps = {
    * another instance of this hook on the same page already does.
    */
   returnCheck?: boolean;
+  /**
+   * Extra properties for this hook's payment events (phase 140: `payment_design`, `meter_state`).
+   * Optional; omitted = the events are exactly as before. Never sent to the backend or the return URL.
+   */
+  analyticsProps?: Pick<PayContext, "payment_design" | "meter_state">;
 };
 
 /**
@@ -120,6 +125,7 @@ export function useRazorpayPayment({
   orderSource,
   onAutopayActive,
   returnCheck = true,
+  analyticsProps,
 }: UseRazorpayPaymentProps) {
   const locale = useLocale();
   const invalidateQuery = useInvalidateQuery(MY_COURSES_KEY);
@@ -298,6 +304,8 @@ export function useRazorpayPayment({
       in_app_browser: inAppBrowserKind(),
       // CC-196: from the free-credits lock screen only (empty otherwise).
       ...parseCreditsCheckoutContext((k) => returnParams?.[k]),
+      // Phase 140: present only when the caller passes it (the payment page).
+      ...analyticsProps,
     };
 
     // The checkout never opened (script, order or Razorpay failed): one Payment Outcome so the funnel shows the loss

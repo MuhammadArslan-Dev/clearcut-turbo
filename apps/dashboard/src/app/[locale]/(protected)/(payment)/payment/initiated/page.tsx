@@ -79,6 +79,13 @@ import { parseCreditsCheckoutContext } from "@/lib/freeCredits/checkoutContext";
 import { invalidateAfterPayment } from "@/lib/payment/invalidateAfterPayment";
 import { waitForMandate } from "@/lib/payment/waitForMandate";
 import { useQueryClient } from "@tanstack/react-query";
+import PaymentDesignGate from "@/components/features/payment/design/PaymentDesignGate";
+import PaymentDesignNew from "@/components/features/payment/design/PaymentDesignNew";
+import { PAYMENT_DESIGN_NEW, meterState, type MeterState, type PaymentDesign } from "@/lib/payment/paymentDesign";
+import { cachedCourseMeter } from "@/hooks/course/useCoursesCutoffMeter";
+import { PROGRESS_CAPABILITIES_KEY } from "@/components/features/preparation/hooks/useProgressCapabilities";
+import type { ProgressCapabilities } from "@/lib/dashboard/progressV2";
+import type { PayContext } from "@/lib/analytics/paymentFunnel";
 import Image from "next/image";
 import { useRouter } from "@/i18n/navigation";
 import React, { useCallback, useEffect, useMemo } from "react";
@@ -187,6 +194,24 @@ export default function InitiatedPage() {
   const { allCourses = [] } = useMyActiveCourses();
 
   const queryClient = useQueryClient();
+
+  // Phase 140 (A/B test of this page's design). `design` is null until PaymentDesignGate has settled, which only happens
+  // on the loaded page; events before that (Purchase Intent Initiated) are sent exactly as before.
+  const [design, setDesign] = React.useState<PaymentDesign | null>(null);
+  // The new design loads the Cutoff Meter and reports its bucket here.
+  const [newDesignMeterState, setNewDesignMeterState] = React.useState<MeterState>("unknown");
+  // `payment_design` + `meter_state` on this page's payment events. In the current design the meter is read from what the
+  // dashboard already cached (capabilities + the Learn page's meter batch): no request is added to the control arm.
+  const designProps = (): Pick<PayContext, "payment_design" | "meter_state"> => {
+    if (!design) return {};
+    if (design === PAYMENT_DESIGN_NEW) return { payment_design: design, meter_state: newDesignMeterState };
+    const caps = queryClient.getQueryData<ProgressCapabilities>(PROGRESS_CAPABILITIES_KEY);
+    return {
+      payment_design: design,
+      meter_state: meterState(caps?.cutoff_meter, caps?.cutoff_meter === false ? undefined : cachedCourseMeter(queryClient, courseId)?.meter),
+    };
+  };
+
   const datacourse = allCourses?.find((c) => c?.group_code === courseId);
   const data = datacourse?.exam;
 
@@ -274,6 +299,7 @@ export default function InitiatedPage() {
             language: locale,
             in_app_browser: inAppBrowserKind(),
             ...creditsCtx,
+            ...designProps(),
           });
         }
       }
@@ -300,7 +326,9 @@ export default function InitiatedPage() {
         return variant;
       });
     },
-    [pricing, data, courseName, source, locale],
+    // design / newDesignMeterState: read by designProps() for Plan Switched.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pricing, data, courseName, source, locale, design, newDesignMeterState],
   );
 
   const { levels: levelsRaw = [], loading: levelsLoading } = useLevels(
@@ -461,6 +489,8 @@ export default function InitiatedPage() {
       // CC-196: only present when opened from the free-credits lock screen.
       ...creditsCtx,
     },
+    // Phase 140: on the hook's own events only (never in the return URL above).
+    analyticsProps: design ? designProps() : undefined,
   });
 
   // One-time fallback after an autopay attempt (CC-168). The payment hook above
@@ -576,6 +606,7 @@ export default function InitiatedPage() {
     language: locale,
     in_app_browser: inAppBrowserKind(),
     ...creditsCtx,
+    ...designProps(),
   });
 
   // CC-70: poll the subscription behind the waiting sheet. Mandate approved ->
@@ -1057,7 +1088,8 @@ export default function InitiatedPage() {
       // (dismiss / success redirect / failure redirect) end it.
       if (!checkoutOpened) setSubscriptionLoading(false);
     }
-  }, [courseId, data?.short_name, data?.id, source, authUser, router, selectedPrice]);
+    // design / newDesignMeterState: phase 140 props on the autopay events (payFunnelProps -> designProps()).
+  }, [courseId, data?.short_name, data?.id, source, authUser, router, selectedPrice, design, newDesignMeterState]);
 
   const handlePayClick = useCallback(() => {
     // One checkout at a time: a second quick tap used to create a second
@@ -1101,8 +1133,9 @@ export default function InitiatedPage() {
 
   /* ---------------------------------- page skeleton ---------------------------------- */
 
-  if (isPageLoading) {
-    return (
+  // Also shown (phase 140) for the instant between the loaded page and the design flag's answer, so nobody sees one
+  // design and then the other.
+  const pageSkeleton = (
       <div className="bg-[#f1f5fa] min-h-dvh w-full flex justify-center items-center sm:px-4 lg:items-start lg:py-8">
         {/* Same frame, same four blocks and the same heights as the loaded page
             below, so the content replaces the skeleton in place instead of the
@@ -1142,10 +1175,58 @@ export default function InitiatedPage() {
           </div>
         </div>
       </div>
-    );
-  }
+  );
 
-  return (
+  if (isPageLoading) return pageSkeleton;
+
+  // The page's sheets, the same in both designs (same order and DOM as before in the current design's footer).
+  const sheets = (
+    <>
+            {autopayFallbackSheet}
+            <UpiWaitingSheet {...upiWaiting} />
+            <UpiWaitingSheet
+              isOpen={autopayWait.isWaiting}
+              kind="autopay"
+              startedAt={autopayWait.waiting?.startedAt ?? 0}
+              slow={autopayWait.waiting?.slow ?? false}
+              gaveUp={autopayWait.waiting?.gaveUp ?? false}
+              onRetry={() => {
+                autopayWait.stop();
+                handlePayClick();
+              }}
+              onPayOnce={() => {
+                autopayWait.stop();
+                clearAutopayAttempt();
+                // Treatment arm: the fallback sheet opens its own one-time checkout.
+                // Otherwise (holdout / no experiment) the offer is only counted and
+                // the one-time plan is selected here, ready for the Pay button.
+                void offerFallbackRef.current("dismissed");
+                if (fallbackArm !== "on") handleSelectVariant("1month-onetime");
+              }}
+              onClose={() => {
+                markAutopayWaitClosed();
+                autopayWait.stop();
+                void offerFallbackRef.current("dismissed");
+              }}
+            />
+            <ContinueFreeSheet
+              isOpen={continueFreeOpen}
+              onAnswer={handleContinueFreeAnswer}
+              showOneTimeOption={selectVariant === "1month"}
+              onClose={() => {
+                // Dismissed: the student stays here (CC-63).
+                trackPaymentEvent("Continue Free Clicked", {
+                  ...payFunnelProps(),
+                  reason: "closed",
+                  trigger: continueFreeTriggerRef.current,
+                });
+                setContinueFreeOpen(false);
+              }}
+            />
+    </>
+  );
+
+  const currentDesign = (
     <div className="bg-[#f1f5fa] min-h-dvh w-full flex justify-center items-center sm:px-4 lg:items-start lg:py-8">
       {/* Below lg this stays the original single flex column. From lg it
           becomes the design's two-column layout: the hero spans both, the
@@ -1403,51 +1484,54 @@ export default function InitiatedPage() {
                 {modalT("continueFree")}
               </button>
             </div>
-            {autopayFallbackSheet}
-            <UpiWaitingSheet {...upiWaiting} />
-            <UpiWaitingSheet
-              isOpen={autopayWait.isWaiting}
-              kind="autopay"
-              startedAt={autopayWait.waiting?.startedAt ?? 0}
-              slow={autopayWait.waiting?.slow ?? false}
-              gaveUp={autopayWait.waiting?.gaveUp ?? false}
-              onRetry={() => {
-                autopayWait.stop();
-                handlePayClick();
-              }}
-              onPayOnce={() => {
-                autopayWait.stop();
-                clearAutopayAttempt();
-                // Treatment arm: the fallback sheet opens its own one-time checkout.
-                // Otherwise (holdout / no experiment) the offer is only counted and
-                // the one-time plan is selected here, ready for the Pay button.
-                void offerFallbackRef.current("dismissed");
-                if (fallbackArm !== "on") handleSelectVariant("1month-onetime");
-              }}
-              onClose={() => {
-                markAutopayWaitClosed();
-                autopayWait.stop();
-                void offerFallbackRef.current("dismissed");
-              }}
-            />
-            <ContinueFreeSheet
-              isOpen={continueFreeOpen}
-              onAnswer={handleContinueFreeAnswer}
-              showOneTimeOption={selectVariant === "1month"}
-              onClose={() => {
-                // Dismissed: the student stays here (CC-63).
-                trackPaymentEvent("Continue Free Clicked", {
-                  ...payFunnelProps(),
-                  reason: "closed",
-                  trigger: continueFreeTriggerRef.current,
-                });
-                setContinueFreeOpen(false);
-              }}
-            />
+            {sheets}
           </div>
         </div>
 
       </div>
     </div>
+  );
+
+  // Phase 140: mounted only here, on the loaded page — that is where the design flag is read and `$exposure` is sent.
+  // Keyed by the learner (the flag hashes on user_id): another login on this browser is assigned afresh.
+  return (
+    <PaymentDesignGate key={authUser?.uuid ?? ""} onSettled={setDesign}>
+      {({ design: shownDesign, ready }) =>
+        !ready ? (
+          pageSkeleton
+        ) : shownDesign === PAYMENT_DESIGN_NEW ? (
+          <PaymentDesignNew
+            courseId={courseId}
+            examShortName={data?.short_name ?? ""}
+            examLogo={examLogo}
+            examMetadata={data?.metadata}
+            fallbackHeadline={modalT(paymentHeadlineKey(datacourse?.status === "expired" ? "plan_ended" : source), { exam: examTitle })}
+            levelNames={papers.map((p) => p.name)}
+            levelsLoading={levelsLoading}
+            prices={{
+              onetime: getPriceForVariant("1month-onetime", pricing, data?.short_name),
+              autopay: getPriceForVariant("1month", pricing, data?.short_name),
+              year: getPriceForVariant("1year", pricing, data?.short_name),
+            }}
+            selected={selectVariant}
+            onSelect={handleSelectVariant}
+            selectedPrice={selectedPrice}
+            onPay={handlePayClick}
+            paying={loading || subscriptionLoading}
+            payError={payError}
+            onBack={leavePaymentPage}
+            onContinueFree={() => {
+              continueFreeTriggerRef.current = "link";
+              setContinueFreeOpen(true);
+            }}
+            helpUrl={supportWhatsAppUrl(modalT("continueFreePaymentHelp", { course: data?.short_name ?? "" }))}
+            onMeterState={setNewDesignMeterState}
+            sheets={sheets}
+          />
+        ) : (
+          currentDesign
+        )
+      }
+    </PaymentDesignGate>
   );
 }

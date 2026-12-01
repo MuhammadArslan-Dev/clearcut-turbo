@@ -93,5 +93,32 @@
     "gaveUpTitle": "आम्ही अद्याप तुमचे पेमेंट निश्चित करू शकलो नाही",
     "gaveUpBody": "पैसे कापले गेले असतील तर तुमचा कोर्स आपोआप सुरू होईल. पुन्हा पे करण्यापूर्वी तपासा.",
     "close": "बंद करा"
+  },
+
+  "design": {
+    "headlineDays": "{exam} परीक्षा: {days, plural, one {{days} दिवस} other {{days} दिवस}} बाकी",
+    "headlineToday": "{exam} परीक्षा आज आहे",
+    "predictedScore": "तुमचा अंदाजित स्कोअर",
+    "marksToGo": "अजून {marks, plural, one {{marks} गुण} other {{marks} गुण}} हवे",
+    "aboveCutoff": "कटऑफपेक्षा +{marks} जास्त",
+    "atCutoff": "कटऑफवर",
+    "notScoredYet": "अजून स्कोअर नाही",
+    "youTag": "तुम्ही: {score}",
+    "whatYouGet": "तुम्हाला काय मिळेल",
+    "getMocks": "फुल मॉक टेस्ट",
+    "getChapterTests": "चॅप्टर आणि टॉपिक टेस्ट",
+    "getVideos": "व्हिडिओ लेसन आणि नोट्स",
+    "getNotes": "नोट्स आणि स्टडी मटेरियल",
+    "getLevels": "सर्व लेव्हल: {levels}",
+    "getLevelSingle": "संपूर्ण अभ्यासक्रम: {level}",
+    "plan1Month": "1 महिना",
+    "planAutopay": "1 महिना ऑटोपे",
+    "plan12Months": "12 महिने",
+    "sub1Month": "एकदाच पेमेंट. ऑटो-रिन्यूअल नाही",
+    "subAutopay": "दर महिन्याला {price} कापले जातील. कधीही रद्द करा",
+    "sub12Months": "एकदाच पेमेंट. पुढची परीक्षाही कव्हर",
+    "recommended": "शिफारस केलेला",
+    "needHelp": "मदत हवी आहे? WhatsApp वर बोला",
+    "back": "मागे जा"
   }
 }

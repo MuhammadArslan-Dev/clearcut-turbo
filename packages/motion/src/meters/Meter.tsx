@@ -87,6 +87,20 @@ export interface MeterProps {
   fluid?: boolean;
   /** don't render the floating "❄ Cooling" chip (the app shows cooling in its own pill). */
   hideCoolChip?: boolean;
+  /*
+   * Phase 140 (payment page score card). All optional and off by default, so every existing
+   * screen renders exactly as before. Bar variant only.
+   */
+  /** don't render the bar's number + zone pill row (the app shows the score itself). */
+  hideHeader?: boolean;
+  /** don't render the mascot riding the fill. */
+  hideRider?: boolean;
+  /** don't render the lock icon while locked. */
+  hideLock?: boolean;
+  /** keep the zone colours while locked / cooling (no grey track, no greyscale): the cutoff stays readable. */
+  keepColours?: boolean;
+  /** a brand-blue needle with a round point at the score and a small tag above it (e.g. "You: 64"). Never shown while locked. */
+  needle?: { label: string };
 }
 
 const LOCK_SVG = (
@@ -101,7 +115,7 @@ const LOCK_SVG = (
 let deltaSeq = 0;
 
 export const Meter = forwardRef<MeterHandle, MeterProps>(function Meter(
-  { variant = "gauge", size = "lg", lang = "en", scale = DEFAULT_SCALE, locked: lockedProp = false, value, band: bandProp, cooling: coolingProp = false, className, hidePill = false, caption, cutoffLabel, pill: pillProp, coolLabel, fluid = false, hideCoolChip = false },
+  { variant = "gauge", size = "lg", lang = "en", scale = DEFAULT_SCALE, locked: lockedProp = false, value, band: bandProp, cooling: coolingProp = false, className, hidePill = false, caption, cutoffLabel, pill: pillProp, coolLabel, fluid = false, hideCoolChip = false, hideHeader = false, hideRider = false, hideLock = false, keepColours = false, needle },
   ref,
 ) {
   const k = useMeterK();
@@ -291,9 +305,11 @@ export const Meter = forwardRef<MeterHandle, MeterProps>(function Meter(
   };
   const cutLabel = cutoffLabel ?? `${tr({ en: "Cutoff ", hi: "कटऑफ़ " }, lang)}${cutoff}`;
   const coolText = coolLabel ?? `❄ ${tr({ en: "Cooling", hi: "ठंडा पड़ रहा" }, lang)}`;
-  const lockEl = (locked || lockBreaking) && <span className={[styles.lock, lockBreaking && styles.break].filter(Boolean).join(" ")}>{LOCK_SVG}</span>;
+  const lockEl = !hideLock && (locked || lockBreaking) && <span className={[styles.lock, lockBreaking && styles.break].filter(Boolean).join(" ")}>{LOCK_SVG}</span>;
 
-  const rootCls = [styles.scope, styles.meter, locked && styles.locked, cooling && styles.cooling, className]
+  // keepColours: the locked / cooling root classes are what grey the track out, so they are left off;
+  // the fill share is already 0 while locked and the rider / needle are not rendered then.
+  const rootCls = [styles.scope, styles.meter, locked && !keepColours && styles.locked, cooling && !keepColours && styles.cooling, className]
     .filter(Boolean)
     .join(" ");
 
@@ -379,7 +395,11 @@ export const Meter = forwardRef<MeterHandle, MeterProps>(function Meter(
   } else {
     const [mood, acc] = riderPose(zone);
     body = (
-      <div className={[styles.barm, size === "sm" && styles.sm].filter(Boolean).join(" ")} style={fluid ? { width: "100%" } : undefined}>
+      <div
+        className={[styles.barm, size === "sm" && styles.sm, hideHeader && styles.bare].filter(Boolean).join(" ")}
+        style={fluid ? { width: "100%" } : undefined}
+      >
+        {!hideHeader && (
         <div className={styles.bartop}>
           <div className={styles.num}>
             <b>{numText}</b>
@@ -389,6 +409,7 @@ export const Meter = forwardRef<MeterHandle, MeterProps>(function Meter(
             {pill.text}
           </span>
         </div>
+        )}
         <div className={styles.track}>
           {segs.map(([a, b, z]) => {
             const f = segFill(a, b);
@@ -417,9 +438,20 @@ export const Meter = forwardRef<MeterHandle, MeterProps>(function Meter(
             <span>{cutLabel}</span>
           </i>
           {/* The mascot rides the end of the fill (kept: only the gauge's white knob was to go). */}
-          <div className={styles.rider} style={{ left: `${pct}%` }}>
-            <Nib mood={mood} accessory={acc} key={`${mood}-${acc}`} />
-          </div>
+          {!hideRider && !(keepColours && locked) && (
+            <div className={styles.rider} style={{ left: `${pct}%` }}>
+              <Nib mood={mood} accessory={acc} key={`${mood}-${acc}`} />
+            </div>
+          )}
+          {needle && !locked && (
+            <div
+              className={[styles.needle, pct < 12 && styles.needleStart, pct > 88 && styles.needleEnd].filter(Boolean).join(" ")}
+              style={{ left: `${pct}%` }}
+            >
+              <span className={styles.needleTag}>{needle.label}</span>
+              <span className={styles.needleKnob} />
+            </div>
+          )}
           {lockEl}
         </div>
         <div className={styles.scale}>

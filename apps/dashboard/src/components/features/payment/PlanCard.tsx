@@ -32,6 +32,8 @@ export interface PlanCardProps {
   /** Grey line under the price, e.g. "One-time payment • No auto-renewal". */
   subtitle?: string;
   badge?: PlanBadge;
+  /** Between the duration and the price in the title. Default "•" (unchanged); phase 140 uses "-". */
+  separator?: string;
   selected: boolean;
   onSelect: () => void;
   className?: string;
@@ -51,6 +53,7 @@ export default function PlanCard({
   strikePrice,
   subtitle,
   badge,
+  separator = "•",
   selected,
   onSelect,
   className,
@@ -114,7 +117,7 @@ export default function PlanCard({
             )}
 
             <p className="heading-medium !font-semibold text-surface-gray-normal">
-              {durationLabel} • {price}
+              {durationLabel} {separator} {price}
               {strikePrice && (
                 <>
                   {" "}
