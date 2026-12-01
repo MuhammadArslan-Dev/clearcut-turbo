@@ -72,6 +72,8 @@ The user approved a new design for `/payment/initiated` (ChatGPT mockups, final 
 | 2026-12-01 | Struck-through prices on the new design | **Yes: ₹139 with ₹499, ₹99 AutoPay with ₹499, ₹699 12 months with ₹1999** (user; replaces the brief's "no struck prices"). Display only, `NEW_DESIGN_STRIKE_*`; control/MainPaywall keep ₹499/₹299/₹999 |
 | 2026-12-01 | Line under the meter ("Cooled by 5 · one test restores it", range, early estimate) | **Removed** — only the never-tested "Take any test…" hint stays (user) |
 | 2026-12-01 | "Recommended" badge | **On the top edge of the ₹99 AutoPay card (ribbon), solid brand blue**; moved from the ₹139 card, which stays preselected (user) |
+| 2026-12-01 | "What you get" tests | **One line "Topic, Chapter and Full Length Tests"** replaces "Full mock tests" and "Chapter & topic tests" (user) |
+| 2026-12-01 | Go-live | **User approved: test, merge to main, publish the GrowthBook draft and switch the experiment on** |
 | 2026-12-01 | Desktop | Both columns start and end together, one card style, fits 1536x738 / 1440x900 without scrolling (user) |
 | 2026-12-01 | Countdown headline | **Only 0–90 days ahead (90 included)**, else the existing headline (user). `COUNTDOWN_MAX_DAYS = 90` |
 | 2026-12-01 | Countdown headline format | **"HTET Exam: 25 days to go"** ("1 day to go"; exam day = "HTET Exam is today"); hi "HTET परीक्षा: 25 दिन बाकी", mr "HTET परीक्षा: 25 दिवस बाकी" (user) |

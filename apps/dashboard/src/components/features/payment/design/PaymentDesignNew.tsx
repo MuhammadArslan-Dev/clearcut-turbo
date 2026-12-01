@@ -9,7 +9,7 @@ import Image from "next/image";
 import clsx from "clsx";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileText, Layers, PlayCircle } from "lucide-react";
+import { FileText, PlayCircle } from "lucide-react";
 import { Card } from "@clearcut/ui/card";
 import Skeleton from "@clearcut/ui/skeleton";
 import { Meter } from "@clearcut/motion/meters/meter";
@@ -245,8 +245,7 @@ export default function PaymentDesignNew({
         : null;
 
   const benefits: { key: string; text: ReactNode; icon: ReactNode }[] = [
-    { key: "mocks", text: t("getMocks"), icon: <FileText size={20} color="var(--color-brand)" aria-hidden="true" /> },
-    { key: "chapter", text: t("getChapterTests"), icon: <Layers size={20} color="var(--color-brand)" aria-hidden="true" /> },
+    { key: "tests", text: t("getTests"), icon: <FileText size={20} color="var(--color-brand)" aria-hidden="true" /> },
     {
       key: "videos",
       text: examHasVideoLessons(examShortName) ? t("getVideos") : t("getNotes"),
