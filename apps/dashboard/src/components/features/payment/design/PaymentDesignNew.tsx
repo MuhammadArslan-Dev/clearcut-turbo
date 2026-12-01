@@ -317,7 +317,6 @@ export default function PaymentDesignNew({
                 price={`₹${prices.onetime}`}
                 strikePrice={`₹${NEW_DESIGN_STRIKE_1MONTH_PRICE}`}
                 subtitle={t("sub1Month")}
-                badge={{ label: t("recommended"), placement: "ribbon", tone: "info" }}
                 selected={selected === "1month-onetime"}
                 onSelect={() => onSelect("1month-onetime")}
               />
@@ -327,6 +326,7 @@ export default function PaymentDesignNew({
                 price={`₹${prices.autopay}`}
                 strikePrice={`₹${NEW_DESIGN_STRIKE_AUTOPAY_PRICE}`}
                 subtitle={t("subAutopay", { price: `₹${prices.autopay}` })}
+                badge={{ label: t("recommended"), placement: "ribbon", tone: "info" }}
                 selected={selected === "1month"}
                 onSelect={() => onSelect("1month")}
               />
