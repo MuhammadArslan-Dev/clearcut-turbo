@@ -15,7 +15,10 @@ import { useTopbarScrollHide } from "@/hooks/useTopbarScrollHide";
 import { useTestListDataStore } from "@/components/features/test-series/store/useTestListDataStore";
 import PaywallFloatingWidget from "@/components/features/PayWalls/PaywallFloatingWidget";
 import { ListIcon } from "@/components/ui/icons";
-import { useTopbarVisibilityStore } from "@/store/dashboard/useTopbarVisibilityStore";
+import {
+  bottomReveal,
+  useTopbarVisibilityStore,
+} from "@/store/dashboard/useTopbarVisibilityStore";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import FreeCreditsInfoBar from "@/components/features/free-credits/FreeCreditsInfoBar";
@@ -79,7 +82,7 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
   const mainRef = useRef<HTMLElement | null>(null);
   const isMobile = useIsMobile();
   // Bottom switch more than half revealed → Index button shows only its icon.
-  const indexCompact = useTopbarVisibilityStore((st) => st.progress > 0.5);
+  const indexCompact = useTopbarVisibilityStore((st) => bottomReveal(st) > 0.5);
   useTopbarScrollHide(mainRef, isMobile, TOPBAR_MAX_HIDE_OFFSET);
 
   const activeModal = useMemo(
@@ -122,7 +125,7 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
           the bottom, so mobile users get the same access. */}
       <div
         className="md:hidden fixed bottom-0 left-0 right-0 z-50 space-y-2 px-2"
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
+        style={{ paddingBottom: "calc(var(--safe-area-bottom) + 12px)" }}
       >
         <div className="flex justify-center items-center gap-2 w-full">
           {/* Course/Test Series switch — lives in Topbar's title row, which

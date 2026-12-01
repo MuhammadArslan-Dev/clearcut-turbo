@@ -25,7 +25,7 @@ export default function TargetShell({ children }: { children: ReactNode }) {
       </main>
       <div
         className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-2"
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
+        style={{ paddingBottom: "calc(var(--safe-area-bottom) + 12px)" }}
       >
         <div className="flex justify-center items-center w-full">
           <BottomPageSwitchReveal />

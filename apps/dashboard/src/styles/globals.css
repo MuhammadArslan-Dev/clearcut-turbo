@@ -25,6 +25,13 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* Bottom system inset for floating bars. Use this, not env() directly. */
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* The native app already pads the WebView above the system bar (NativeAppFlag). */
+html[data-native-app] {
+  --safe-area-bottom: 0px;
 }
 
 @theme static {
