@@ -24,7 +24,6 @@ import SetupFirstGate from "@/components/features/setup-first/SetupFirstGate";
 import SetupBanner from "@/components/features/setup-first/SetupBanner";
 import { useSetupFirst } from "@/components/features/setup-first/useSetupFirstStore";
 import { needsFirstSetup } from "@/components/features/setup-first/setupFirstValue";
-import { useAuth } from "@/providers/AuthProvider";
 
 // Both render nothing until their own store says they're open (see each
 // component's own `if (!isOpen) return null`), so splitting them into their
@@ -95,16 +94,13 @@ export default function LearnPage() {
   const hideWidgetsOnMobile = onAddExamSlide ? "hidden md:block" : "";
   const hideWidgetsRowOnMobile = onAddExamSlide ? "hidden md:flex" : "";
 
-  // Phase 122 ("finish setup" variant, user decision 2026-11-21): until the learner has picked a level, the Learn page
-  // shows only the banner, My Courses and Daily Test, like the prototype. Also hidden while the variant is not known yet
-  // (milliseconds, eligible learners only), so the widgets never flash; in control they then appear below, shifting nothing above.
-  const setupFirst = useSetupFirst();
-  const { user } = useAuth();
-  // The gate sets eligibility one render after the courses land: cover that render too, so a variant learner never sees the
-  // widgets flash. (Not hidden while the course list loads, so a configured learner sees exactly today's page.)
-  const eligibleNow = !!user?.uuid && needsFirstSetup(courses?.courses ?? []);
-  const hideForSetup =
-    setupFirst.treatment || setupFirst.pending || (eligibleNow && !setupFirst.eligible);
+  // Phase 122 ("finish setup", user decision 2026-11-21; for everyone since the A/B test ended 2026-12-01): until the
+  // learner has picked a level, the Learn page shows only the banner, My Courses and Daily Test, like the prototype.
+  const setupActive = useSetupFirst();
+  // The course list is copied into `allCourses` (which the gate reads) one render after it lands: cover that render too,
+  // so the widgets never flash. (Not hidden while the course list loads, so a configured learner sees the full page.)
+  const eligibleNow = needsFirstSetup(courses?.courses ?? []);
+  const hideForSetup = setupActive || eligibleNow;
 
   const exam = useMemo(() => displayCourse?.exam, [displayCourse]);
 
@@ -144,8 +140,8 @@ export default function LearnPage() {
           <MainContainer maxWidth="max-w-[900px]" padding="pb-[114px] md:pb-0">
             <div className="flex flex-col gap-2 md:gap-4">
               <HomeGreeting />
-              {/* Phase 122: "finish setup" experiment (no level in any enrolment yet). Gate renders nothing; the banner
-                  only shows in the variant after the Select Paper sheet was closed without saving. */}
+              {/* Phase 122: "finish setup" (no level in any enrolment yet). Gate renders nothing; the banner shows once the
+                  Select Paper sheet was closed without saving. */}
               <SetupFirstGate courses={allCourses as (ExamEnrollmentWithExam | null)[]} activeCourse={activeCourse} />
               <SetupBanner exam={activeCourse?.exam} enrolmentUuid={activeCourse?.uuid} />
 

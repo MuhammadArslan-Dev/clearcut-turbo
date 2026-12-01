@@ -38,8 +38,8 @@ export interface OnboardingEventPayloads {
     up_preferred_app_language: string;
   };
 
-  // Phase 122: fired by the Select Paper / Select Subjects sheet (buy-sigle-course-modal) in BOTH variants of
-  // `dash_all_setup_first_202611`: Started = the sheet opened, Completed = one step done (paper picked / subjects picked).
+  // Phase 122: fired by the Select Paper / Select Subjects sheet (buy-sigle-course-modal) for every learner:
+  // Started = the sheet opened, Completed = one step done (paper picked / subjects picked).
   'Exam Details Selection Started': SetupEventContext & {
     step_number: number;
     step_name: string;
@@ -63,12 +63,10 @@ export interface OnboardingEventPayloads {
   };
 }
 
-/** Phase 122: context on every setup-sheet event. `experiment_*` only for a learner who is in the experiment. */
+/** Phase 122: context on every setup-sheet event. */
 export type SetupEventContext = {
   exam_name: string;
   setup_source: string;
-  /** true while no enrolment of the learner has a level yet (the experiment's population). */
+  /** true while no enrolment of the learner has a level yet (the learners who get the "finish setup" flow). */
   first_setup: boolean;
-  experiment_flag?: string;
-  experiment_variant?: string;
 };

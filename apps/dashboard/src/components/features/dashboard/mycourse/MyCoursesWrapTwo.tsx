@@ -99,8 +99,8 @@ function CourseSlideCard({
   onStatusClick?: () => void;
   hideBuyOnMobile?: boolean;
   part?: "all" | "buy";
-  /** Phase 122: the "finish setup" variant props (checklist, badge, CTA text) or the pending flag. */
-  setup?: Pick<MyCOurseCardProps, "setupSlot" | "headerBadge" | "continueText" | "setupPending">;
+  /** Phase 122: the "finish setup" props (checklist, badge, CTA text). */
+  setup?: Pick<MyCOurseCardProps, "setupSlot" | "headerBadge" | "continueText">;
 }) {
   return (
     <MyCourseCard
@@ -164,14 +164,12 @@ export default function MyCoursesWrapTwo({
   const t = useTranslations();
   const { isOpen, mode, open: openPaywall } = usePaywallsStore();
 
-  // Phase 122: "finish setup" experiment. Only a learner with no level in any enrolment is eligible; for everyone else
-  // (and in control) this is undefined and the card renders exactly as before.
-  const setupFirst = useSetupFirst();
+  // Phase 122: "finish setup". Only for a learner with no level in any enrolment; for everyone else this is undefined
+  // and the card renders as before.
+  const setupActive = useSetupFirst();
   const drafts = useSetupFirstStore((s) => s.drafts);
   const setupFor = (course?: ExamEnrollmentWithExam | null) => {
-    if (!course || course.stage_id || !setupFirst.eligible) return undefined;
-    if (setupFirst.pending) return { setupPending: true };
-    if (!setupFirst.treatment) return undefined;
+    if (!course || course.stage_id || !setupActive) return undefined;
     const draft = course.exam?.id != null ? drafts[String(course.exam.id)] : undefined;
     return {
       setupSlot: <SetupChecklist examName={course.exam?.short_name ?? ""} draft={draft} />,

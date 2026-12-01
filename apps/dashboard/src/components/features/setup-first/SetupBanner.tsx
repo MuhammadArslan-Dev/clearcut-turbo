@@ -1,6 +1,6 @@
 "use client";
 
-// Phase 122 (variant only): a slim reminder on the Learn page after the learner closed the Select Paper sheet without
+// Phase 122: a slim reminder on the Learn page after the learner closed the Select Paper sheet without
 // saving: on this page view, or on any later visit once the sheet has been shown to them (it opens by itself only once per
 // enrolment, so after that the banner is the reminder). Gone once the setup is saved (no longer eligible) or while the sheet is open.
 import { useTranslations } from "next-intl";
@@ -11,13 +11,13 @@ import { wasAutoOpened } from "./SetupFirstGate";
 
 export default function SetupBanner({ exam, enrolmentUuid }: { exam?: Exam | null; enrolmentUuid?: string | null }) {
   const t = useTranslations("myCourses.setup");
-  const { treatment } = useSetupFirst();
+  const setupActive = useSetupFirst();
   const dismissed = useSetupFirstStore((s) => s.dismissed);
   const draft = useSetupFirstStore((s) => (exam?.id != null ? s.drafts[String(exam.id)] : undefined));
   const sheetOpen = useCourseStore((s) => s.isOpen);
 
   const shownBefore = !!enrolmentUuid && typeof window !== "undefined" && wasAutoOpened(enrolmentUuid);
-  if (!treatment || !(dismissed || shownBefore) || sheetOpen || !exam) return null;
+  if (!setupActive || !(dismissed || shownBefore) || sheetOpen || !exam) return null;
 
   return (
     <div
