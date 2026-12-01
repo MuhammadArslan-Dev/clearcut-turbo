@@ -39,64 +39,6 @@ const COPY: Record<
   },
 };
 
-const COMPACT_COPY: Record<Locale, { title: string; lead: string; ctaTop: string; ctaBottom: string }> = {
-  en: {
-    title: "Take your exam prep with you.",
-    lead: "Free mock tests, live classes and study material, on your phone.",
-    ctaTop: "Get it on",
-    ctaBottom: "Google Play",
-  },
-  hi: {
-    title: "एग्जाम की तैयारी अब आपकी जेब में।",
-    lead: "फ्री मॉक टेस्ट, लाइव क्लासेज़ और स्टडी मटेरियल, अपने फोन पर।",
-    ctaTop: "यहाँ से पाएं",
-    ctaBottom: "Google Play",
-  },
-  mr: {
-    title: "परीक्षेची तयारी आता तुमच्या खिशात.",
-    lead: "मोफत मॉक टेस्ट, लाइव्ह क्लासेस आणि अभ्यास साहित्य, तुमच्या फोनवर.",
-    ctaTop: "येथून मिळवा",
-    ctaBottom: "Google Play",
-  },
-};
-
-/** Static (no scroll animation): a small card that is visible as soon as it is in the page. */
-function CompactCard({ copy }: { copy: (typeof COMPACT_COPY)[Locale] }) {
-  return (
-    <div className="max-w-[1080px] mx-auto px-4 pt-5 pb-4 md:py-7">
-      <div className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3 rounded-2xl border border-[var(--color-border-gray-subtle)]/60 bg-white p-4 md:grid-cols-[auto_1fr_auto] md:gap-x-10 md:px-10 md:py-2">
-        <div aria-hidden="true" className="flex h-[118px] w-[70px] flex-col items-center justify-center gap-1 rounded-xl border-[3px] border-text-gray-normal md:h-[158px] md:w-[96px]">
-          <MainAppLogo variant="icon" width={16} />
-          <span className="body-small text-center !font-semibold !leading-tight text-text-gray-normal">
-            <span className="block text-brand">Clear</span>
-            <span className="block">Cutoff</span>
-          </span>
-        </div>
-        <div>
-          <Text as="h2" variant="heading-small" weight="semibold" color="gray-normal">
-            {copy.title}
-          </Text>
-          <Text as="p" variant="body-small" color="gray-muted" className="mt-1">
-            {copy.lead}
-          </Text>
-        </div>
-        <a
-          href={ANDROID_STORE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="col-span-2 inline-flex items-center gap-3 justify-self-center rounded-xl bg-brand px-6 py-2.5 text-white md:col-span-1 md:py-4"
-        >
-          <PlayStoreIcon />
-          <span className="flex flex-col leading-tight">
-            <span className="text-xs">{copy.ctaTop}</span>
-            <span className="body-medium !font-semibold">{copy.ctaBottom}</span>
-          </span>
-        </a>
-      </div>
-    </div>
-  );
-}
-
 function PlayStoreIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="shrink-0">
@@ -170,16 +112,8 @@ function PhoneMockup() {
  * — unlike dashboard's AppDownloadWidget — this is a plain Play Store link,
  * not a deep-link/install-probe flow.
  */
-export default function AppDownloadWidget({
-  locale = "en",
-  variant = "banner",
-}: {
-  locale?: Locale;
-  /** "compact" = the small white card (Syllabus Tracker); default = the blue banner. */
-  variant?: "banner" | "compact";
-}) {
+export default function AppDownloadWidget({ locale = "en" }: { locale?: Locale }) {
   const t = COPY[locale] ?? COPY.en;
-  if (variant === "compact") return <CompactCard copy={COMPACT_COPY[locale] ?? COMPACT_COPY.en} />;
 
   return (
     <motion.div

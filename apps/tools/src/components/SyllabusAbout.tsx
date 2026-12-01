@@ -59,7 +59,7 @@ export default function SyllabusAbout({ locale = "en" }: { locale?: Locale }) {
           { href: "/", tool: "age-eligibility-calculator", label: t.moreAge },
         ]}
       />
-      <AppDownloadWidget locale={locale} variant="compact" />
+      <AppDownloadWidget locale={locale} />
     </div>
   );
 }

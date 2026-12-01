@@ -41,6 +41,8 @@ Total 220 English pages (658 sitemap URLs with hi and mr).
 - Titles/descriptions by search intent ("compressor", size + KB, "age limit"); FAQ and breadcrumb schema; all links in HTML.
 - Verified data first. Roll out on low-traffic exams, compare 4–6 weeks of Search Console data, TNPSC last.
 
+**App download banner (user, 2026-12-01):** keep the existing blue `AppDownloadWidget` on every page; ignore the white banner drawn in the mockups.
+
 ## 5. Decision log
 | Date | Question | Answer (who) |
 |---|---|---|
@@ -79,3 +81,8 @@ Supersedes the "Differences from the mockup" line in section 10 (user, same day)
 Fixed while testing: Back looping on deep links, re-choosing a tracked paper wiping its ticks, CTET Back from the tracker staying on the tracker, empty state chips, duplicate React key.
 Passed (Playwright, en/hi/mr, 390 + 1366): wizard to tracker (CTET, HTET, REET), double taps, retry +1, tick persistence, cross-exam credit, add paper/level, menu keyboard, save states and load with the local test login, resizer/age pages same metrics as live, CLS under 0.1 (dev and exported build). typecheck, 70 tests, colour guard, build, seo:check pass. Lint not run (no ESLint config in apps/tools).
 Not verified: real Android / iPhone, FB/IG in-app browser, screen reader, Cloudflare Pages deploy, production backend login or save, live analytics.
+
+## 13. Release (2026-12-01, user: "live karo")
+- Merged and pushed `4c32f6b`; Tools Pages deploy `https://5b790102.clearcut-tools.pages.dev` (rollback: `06ac9838`, commit `872c0ad`). First upload stalled overnight (PC asleep); second upload finished.
+- Live, fresh browser, en 390 + 1366, hi and mr 390: picker -> HTET levels -> tracker, tick a chapter, reload keeps it; one h1, no horizontal overflow, no page errors; all 4 level rows on the first screen. Resizer, age and tools pages answer 200.
+- Not verified live: login / Save for Future, tracked-list with saved account data, real phone, FB/IG browser.
