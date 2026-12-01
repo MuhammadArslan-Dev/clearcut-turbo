@@ -35,6 +35,13 @@ export const ORIGINAL_AUTOPAY_PRICE = 299;
 export const ORIGINAL_1MONTH_PRICE = 499;
 export const ORIGINAL_1YEAR_PRICE = 999;
 
+// Phase 140 (user decision 2026-12-01): struck-through reference prices on the NEW payment design only
+// (GrowthBook `dash_all_payment_design_202612`, arm "new_design"). Display only, never charged or sent.
+// The current design and MainPaywall keep the ORIGINAL_* values above.
+export const NEW_DESIGN_STRIKE_1MONTH_PRICE = 499;
+export const NEW_DESIGN_STRIKE_AUTOPAY_PRICE = 499;
+export const NEW_DESIGN_STRIKE_1YEAR_PRICE = 1999;
+
 // `_examShortName` is accepted (and ignored) so every call site keeps working
 // if an exam-specific price ever comes back; nothing varies by exam today.
 export function getSubscriptionPlanId(_examShortName?: string): number {

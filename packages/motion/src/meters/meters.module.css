@@ -157,6 +157,20 @@
 .meter.locked .fillb, .meter.locked .rider, .meter.locked .bandb { opacity: 0; }
 .meter.locked .z { background: var(--grey-s) !important; }
 
+/* ---------- App additions (phase 140, payment page score card; all opt-in through Meter props) ---------- */
+/* `needle`: brand-blue line with a round point at the score, a small tag above. Rides like the rider. */
+/* `hideHeader`: room for the needle's tag above the track (kept while locked, so nothing moves), larger cutoff label. */
+.bare { padding-top: 30px; }
+.bare .cmark { top: -6px; bottom: -6px; width: 2px; }
+.bare .cmark span { font-size: 12px; margin-top: 4px; font-style: normal; }
+.bare .scale { font-size: 11px; }
+.needle { position: absolute; top: -6px; bottom: -6px; left: 0; width: 0; z-index: 2; pointer-events: none; transition: left calc(var(--k, 1) * 1150ms) var(--spring); }
+.needle::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; border-radius: 2px; background: var(--brand); }
+.needleKnob { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 3px #fff; }
+.needleTag { position: absolute; bottom: 100%; left: 0; transform: translateX(-50%); margin-bottom: 5px; padding: 4px 8px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.needleStart .needleTag { transform: translateX(-12px); }
+.needleEnd .needleTag { transform: translateX(calc(-100% + 12px)); }
+
 /* ---------- Floating bits ---------- */
 .delta { position: absolute; left: 50%; top: 38%; transform: translateX(-50%); font-weight: 800; font-size: 16px; padding: 4px 10px; border-radius: 999px; animation: floaty calc(var(--k, 1) * 1600ms) var(--out) forwards; pointer-events: none; z-index: 4; white-space: nowrap; }
 .delta.up { background: var(--green-s); color: var(--green-ink); }

@@ -94,5 +94,31 @@
     "gaveUpTitle": "We couldn't confirm your payment yet",
     "gaveUpBody": "If money was deducted, your course will activate on its own. Please check before paying again.",
     "close": "Close"
+  },
+
+  "design": {
+    "headlineDays": "{exam} Exam: {days, plural, one {{days} day} other {{days} days}} to go",
+    "headlineToday": "{exam} Exam is today",
+    "predictedScore": "Your predicted score",
+    "marksToGo": "{marks, plural, one {{marks} mark} other {{marks} marks}} to go",
+    "aboveCutoff": "+{marks} above cutoff",
+    "atCutoff": "At the cutoff",
+    "notScoredYet": "No score yet",
+    "youTag": "You: {score}",
+    "whatYouGet": "What you get",
+    "getTests": "Topic, Chapter and Full Length Tests",
+    "getVideos": "Video lessons & notes",
+    "getNotes": "Notes & study material",
+    "getLevels": "All levels: {levels}",
+    "getLevelSingle": "Full syllabus: {level}",
+    "plan1Month": "1 Month",
+    "planAutopay": "1 Month AutoPay",
+    "plan12Months": "12 Months",
+    "sub1Month": "Pay once. No auto-renewal",
+    "subAutopay": "{price} charged every month. Cancel anytime",
+    "sub12Months": "Pay once. Covers your next exam too",
+    "recommended": "Recommended",
+    "needHelp": "Need help? Chat on WhatsApp",
+    "back": "Go back"
   }
 }

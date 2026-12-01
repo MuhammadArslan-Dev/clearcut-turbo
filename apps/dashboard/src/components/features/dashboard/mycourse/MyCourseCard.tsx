@@ -13,7 +13,8 @@ import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import React, { useEffect, useMemo, useRef } from "react";
 import { getPriceForVariant } from "@/lib/payment/examPriceOverrides";
-import { unlockMinQuestions, type CutoffMeterSummary } from "@/lib/dashboard/cutoffMeter";
+import type { CutoffMeterSummary } from "@/lib/dashboard/cutoffMeter";
+import { meterReading } from "@/lib/dashboard/meterReading";
 import { meterPill } from "@/lib/dashboard/meterPill";
 import { trackMeterClicked, type MeterCtx } from "@/lib/analytics/cutoffMeter";
 import { useMeterTracking } from "@/hooks/course/useMeterTracking";
@@ -38,13 +39,9 @@ function CutoffMeterPanel({ meter, track }: { meter: CutoffMeterSummary; track: 
   const ref = useRef<MeterHandle>(null);
   // Phase 108: Unlocked / Score Updated / Zone Changed.
   useMeterTracking(meter, { surface: "learn_card", ...track });
-  const locked = meter.locked || meter.meter === null;
-  const cooling = !locked && !!meter.cooling?.active;
-  const value = Math.round(meter.display_meter ?? meter.meter ?? 0);
-  const gap = meter.display_gap ?? meter.gap ?? 0;
-  const pass = Math.round(meter.pass_mark);
-  // Unlock rule: any test with this many questions (backend config).
-  const toUnlock = unlockMinQuestions(meter);
+  // One derivation shared with the payment page's score card (phase 140): lib/dashboard/meterReading.ts.
+  // Unlock rule (toUnlock): any test with this many questions (backend config).
+  const { locked, cooling, value, gap, pass, toUnlock } = meterReading(meter);
   const change =
     !locked && !cooling && meter.change ? Math.round(meter.change) : 0;
 

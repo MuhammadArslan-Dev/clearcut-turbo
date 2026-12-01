@@ -1,4 +1,5 @@
 import { apiFetch } from "../api/client";
+import { DEFAULT_UNLOCK_QUESTIONS } from "./meterReading";
 
 /** One course's meter, as the My Courses card needs it (BE `CutoffMeterController::summary`). */
 export interface CutoffMeterSummary {
@@ -172,7 +173,7 @@ export async function sendLegacyTopicAnswers(payload: {
 
 /** Questions a single test needs to unlock the meter (backend config; 5 when an older backend omits it). */
 export function unlockMinQuestions(m: Pick<CutoffMeterSummary, "unlock_min_test_questions">): number {
-  return m.unlock_min_test_questions ?? 5;
+  return m.unlock_min_test_questions ?? DEFAULT_UNLOCK_QUESTIONS;
 }
 
 /** Fire-and-forget: the student tapped a plan row / the Start CTA (`nba_log.clicked_at`). */

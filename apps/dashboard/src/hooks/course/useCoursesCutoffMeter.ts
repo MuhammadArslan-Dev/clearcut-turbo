@@ -1,10 +1,30 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { getCoursesCutoffMeter, type CutoffMeterSummary } from "@/lib/dashboard/cutoffMeter";
 
 export const COURSES_CUTOFF_METER_KEY = (courseIds: string[]) => ["courses-cutoff-meter", courseIds];
+
+/**
+ * One course's meter from ANY cached `courses-cutoff-meter` entry (e.g. the Learn page's batch of every
+ * card), newest first. Reads the cache only: never sends a request (phase 140 payment page).
+ */
+export function cachedCourseMeter(
+  queryClient: QueryClient,
+  courseId: string | number | null | undefined,
+): { meter: CutoffMeterSummary; updatedAt: number } | undefined {
+  if (!courseId) return undefined;
+  const id = String(courseId);
+  let best: { meter: CutoffMeterSummary; updatedAt: number } | undefined;
+  for (const query of queryClient.getQueryCache().findAll({ queryKey: ["courses-cutoff-meter"] })) {
+    const meter = (query.state.data as Record<string, CutoffMeterSummary> | undefined)?.[id];
+    if (meter && (!best || query.state.dataUpdatedAt > best.updatedAt)) {
+      best = { meter, updatedAt: query.state.dataUpdatedAt };
+    }
+  }
+  return best;
+}
 
 /**
  * One request for every My Courses card's Cutoff Meter (phase 98).

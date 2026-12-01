@@ -27,6 +27,17 @@ export type PayContext = {
   credits_used?: number;
   /** CC-196: "treatment" (credit mode) - the A/B cohort, analysed in Amplitude. */
   free_credits_variant?: string;
+  /**
+   * Phase 140 (GrowthBook `dash_all_payment_design_202612`): the payment page design this event came
+   * from, "current" or "new_design". Set on /payment/initiated only. The A/B split itself is the
+   * `exp_<flag>` user property; this makes a single event readable without the user property.
+   */
+  payment_design?: string;
+  /**
+   * Phase 140: the learner's Cutoff Meter on that page, "locked" | "below" | "near" | "above" | "off" |
+   * "unknown" (lib/payment/paymentDesign.ts `meterState`). Never causes a request in the current design.
+   */
+  meter_state?: string;
 };
 
 export function trackPaymentEvent<TName extends AnalyticsEventName>(
