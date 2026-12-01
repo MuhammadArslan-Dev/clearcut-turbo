@@ -75,15 +75,14 @@ trackEvent("Onboarding Completed", {
   up_preferred_app_language: "string",
 });
 
-// Phase 122: the Select Paper / Subjects sheet (both variants of dash_all_setup_first_202611).
+// Phase 122: the Select Paper / Subjects sheet ("finish setup"; the A/B test dash_all_setup_first_202611 ended 2026-12-01,
+// so these no longer carry experiment_flag / experiment_variant).
 trackEvent("Exam Details Selection Started", {
   step_number: 1,
   step_name: "paper_selection",
   exam_name: "HTET",
   setup_source: "auto_open", // auto_open | course_card | daily_test | banner | resume_bar | other
   first_setup: true,
-  experiment_flag: "dash_all_setup_first_202611", // only for a learner in the experiment
-  experiment_variant: "setup_first", // control | setup_first
 });
 
 trackEvent("Exam Details Selection Completed", {

@@ -51,9 +51,9 @@ export default function DailyTestWidget({
   const questions = todays?.total_questions;
   const minutes = questions != null ? Math.round((questions * SECONDS_PER_QUESTION) / 60) : null;
 
-  // Phase 122: "finish setup" variant (only for a learner with no level in any enrolment).
-  const setupFirst = useSetupFirst();
-  const setupLocked = setupFirst.treatment && !course?.stage_id;
+  // Phase 122: "finish setup" (only for a learner with no level in any enrolment).
+  const setupActive = useSetupFirst();
+  const setupLocked = setupActive && !course?.stage_id;
 
   const handleOpen = useCallback(async () => {
     if (!courseId) return;
@@ -102,7 +102,7 @@ export default function DailyTestWidget({
           <p className="body-medium text-surface-gray-muted">{t("widget.setupLocked")}</p>
         </div>
       ) : (
-      <div className={clsx("grid grid-cols-3 divide-x divide-gray-200 rounded-lg bg-white py-6", setupFirst.pending && "invisible")}>
+      <div className="grid grid-cols-3 divide-x divide-gray-200 rounded-lg bg-white py-6">
         <StatCell icon={<FileText size={28} />} value={questions != null ? String(questions) : "-"} label={t("widget.questions")} />
         <StatCell
           icon={<Clock size={28} />}
@@ -120,7 +120,7 @@ export default function DailyTestWidget({
         <FeatureChip icon={<Brain size={20} className="text-purple-500" />} text={t("widget.chipConsistency")} />
       </div>
 
-      <div className={clsx("flex flex-col gap-3", setupFirst.pending && "invisible")}>
+      <div className="flex flex-col gap-3">
         <MainButton
           fullWidth
           variant="solid"

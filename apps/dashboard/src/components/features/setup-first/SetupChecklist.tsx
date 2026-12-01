@@ -1,6 +1,6 @@
 "use client";
 
-// Phase 122 (variant only): replaces the "?/150 Locked" meter / progress bars inside the My Courses card while the learner
+// Phase 122: replaces the "?/150 Locked" meter / progress bars inside the My Courses card while the learner
 // has no level yet: Exam done · Paper · Subject. Same tokens as the card (success / brand / muted), no new colours.
 import clsx from "clsx";
 import { useTranslations } from "next-intl";

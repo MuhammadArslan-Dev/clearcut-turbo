@@ -4,7 +4,7 @@
 **Repos:** CM (apps/dashboard) · GrowthBook (flag + draft rule) · no backend change
 **Branch:** `feature/122-setup-first-dashboard-experiment` — merged to main 2026-11-21 (user go-ahead)
 **Created / start date:** 2026-11-21
-**Status:** In Review — LIVE: GrowthBook experiment exp_19g6dmwq4pl9y running since 2026-11-21 ~13:15 IST (50/50 control/setup_first, hash user_id, production ON); results review ~2026-11-28
+**Status:** In Review — experiment ENDED 2026-12-01: `setup_first` won and is made permanent for every eligible learner on branch `phase-122-setup-first-rollout` (pushed, not merged). After the deploy: retire the flag in GrowthBook (§9). Was LIVE as GrowthBook experiment exp_19g6dmwq4pl9y from 2026-11-21 ~13:15 IST (50/50 control/setup_first, hash user_id).
 
 ---
 
@@ -136,6 +136,14 @@ After onboarding, the learner is enrolled with **no paper/level** (`stage_id = n
   Kept as is: `New Exam Added.source` stays `my_courses_dropdown` (old property, existing charts); `setup_source` is the new one.
 - 2026-11-21: baseline Playwright run attempted. It stopped because the dashboard dev server is not running on localhost (the backend answers, and the testLogin route exists). Nothing was created in the DB.
 
+- 2026-12-01: **Experiment ended, `setup_first` made permanent** (user: "remove dash_all_setup_first_202611, take the new code live"). Branch `phase-122-setup-first-rollout` from origin/main.
+  - Who gets it: exactly the old experiment population (`needsFirstSetup`: no enrolment has a level, Learn page only, sheet opened from the Learn page). Learners with a level anywhere and every other caller of the Select Paper sheet (payment layout, `CoursesList`, change paper) are unchanged.
+  - Removed: the control arm, the GrowthBook read (`useExperimentValue`) and therefore `$exposure`, `SETUP_FIRST_FLAG` / `_CONTROL` / `_VARIANT`, `isSetupFirst`, the "pending" state that hid the card / Daily Test / ResumeBar text while waiting for the flag (`MyCourseCard.setupPending` prop removed), the store's `ready` / `value` / `setAnswer`, `setupExperimentProps()`, the dev override localStorage `cc-setup-first-variant`, the per-user keyed evaluator, the `user.uuid` condition that only existed for bucketing, and the flag tests.
+  - Kept: checklist card, badge, banner, Daily Test lock, ResumeBar "Finish setup", auto-open once per enrolment (`cc-setup-first-auto:<uuid>`), kept paper (`cc-setup-first-draft:<examId>`), all sheet changes; all en/hi/mr copy is still used (no dead keys).
+  - `SetupFirstGate` sets eligibility in a layout effect (before paint), so the normal card never flashes before the setup card now that there is no pending state; LearnPage still hides the widgets in the render before the course list is copied into `allCourses`.
+  - `useSetupFirst()` now returns a boolean (on/off).
+  - **Amplitude:** events unchanged (`Exam Details Selection Started` / `Completed`, `Setup Sheet Closed`, `New Exam Added` with `setup_source`, `first_setup`, `time_since_enrolment_s`). They no longer carry `experiment_flag` / `experiment_variant`. No new `$exposure` with `flag_key = dash_all_setup_first_202611`; the user property `exp_dash_all_setup_first_202611` stays on learners who were exposed (frozen at their last arm, nothing clears it). For post-rollout charts filter on `first_setup = true` instead of the experiment property.
+
 ## 5. Decision log
 | Date | Question | Answer (who) |
 |---|---|---|
@@ -147,6 +155,7 @@ After onboarding, the learner is enrolled with **no paper/level** (`stage_id = n
 | 2026-11-21 | 🛑 D5 Eligibility: only `status = trial` with no paper (recommended), or also paid/expired enrolments with no paper? | open |
 | 2026-11-21 | 🛑 D6 Automated tests: Vitest unit tests for the pure logic + scripted Playwright (MCP, Sonnet) runs (recommended, no new dependency), or add `@playwright/test` e2e specs to the repo (new dev dependency + CI change)? | open |
 | 2026-11-21 | 🛑 D7 Duration/stop rule: 14 days (recommended) and the primary metric = exposed learners with `New Exam Added` within 24 h. See the sample-size note in §6. | open |
+| 2026-12-01 | End the A/B test? | Yes: `setup_first` wins, permanent for every eligible learner; remove the experiment code (user) |
 
 ## 6. Blockers / risks
 - Baseline blocked: start the dashboard dev server (`pnpm --filter dashboard dev`) and share the port.
@@ -187,5 +196,15 @@ None planned (GrowthBook + `@clearcut/experiments` already in place; D6 would ad
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1)
 - [ ] **Not verified:** (filled after implementation)
 
+### Rollout verification (2026-12-01, branch `phase-122-setup-first-rollout`)
+- tsc (dashboard): 92 errors before and after, identical per file (only line shifts in `MyCourseCard.tsx`); none in the touched files except the pre-existing `MyCourseCard.tsx` TS2345.
+- eslint on the touched files: 24 problems (7 errors, 17 warnings) before and after, all pre-existing.
+- Vitest dashboard: 18 files, 130 tests pass (`setupFirstValue.test.ts` now covers `needsFirstSetup` only).
+- `pnpm check:colors`: no new hardcoded colours. `pnpm turbo run build --filter=dashboard`: green.
+- Browser (Playwright, existing session's stored login copied to the production build on port 3021 because the dev server on 3020 was answering 500 "Jest worker" and could not be restarted from this session; analytics/Sentry/GrowthBook hosts blocked):
+  - normal learner (REET Paper 2 + HTET L2, both configured), en + hi, 390 + 1440: normal course cards, meter, Daily Test stats, widgets; no setup UI.
+  - setup-needed state via a **browser-only response rewrite** (`/my-active-courses` with `stage_id: null`; no DB write): sheet auto-opens once; "Do it later" closes it; checklist + "Setup incomplete" badge + "Select Paper · about 1 min"; Daily Test locked + "Finish setup to start"; banner; desktop ResumeBar "Finish setup"; widgets hidden; reload keeps the banner and does not auto-open; en + hi at 390 and 1440, no horizontal overflow. 0 POST `/v1/exam/selectedexam` (no pay or save button tapped).
+- **Not verified:** a real save from the setup state (would write to the DB), Marathi, the first-paint no-flash on a slow phone, the outgoing Amplitude payloads (ingestion blocked and not decoded this time), production after deploy.
+
 ## 9. Next steps
-User: start the dashboard dev server, review this plan, answer D1–D7. Then: run the baseline, implement steps 3–7, verify, and stop before merge/push and before starting the experiment in GrowthBook.
+Main/user: review and merge `phase-122-setup-first-rollout` into main (auto-deploys the dashboard). After the deploy is live (check the live JS no longer contains `dash_all_setup_first_202611`): in GrowthBook open experiment `exp_19g6dmwq4pl9y` → **Stop Experiment**, result **Won**, winner `setup_first`, and choose **no** temporary rollout (the code no longer reads the flag); then open feature `dash_all_setup_first_202611` → switch **production OFF** → **Archive**. The order cannot affect learners because nothing reads the flag any more.

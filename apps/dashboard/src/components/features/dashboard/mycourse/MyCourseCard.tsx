@@ -207,15 +207,13 @@ export interface MyCOurseCardProps {
   enrollment?: ExamEnrollmentWithExam | null;
   paperName?: string | null;
 
-  // ── Phase 122 ("finish setup" experiment, variant only; all optional, omitted = card unchanged) ──
+  // ── Phase 122 ("finish setup", learner with no level yet; all optional, omitted = card unchanged) ──
   /** Replaces the meter / progress bars with this (the setup checklist). */
   setupSlot?: React.ReactNode;
   /** Replaces the Edit button in the header (the "Setup incomplete" badge). */
   headerBadge?: React.ReactNode;
   /** Replaces the continue button text; the button then opens a sheet, so no spinner is shown. */
   continueText?: React.ReactNode;
-  /** Variant not known yet: keep the card's layout but hide the parts that differ (no control-then-variant flash). */
-  setupPending?: boolean;
 }
 
 export default function MyCourseCard({
@@ -249,7 +247,6 @@ export default function MyCourseCard({
   setupSlot,
   headerBadge,
   continueText,
-  setupPending = false,
 }: MyCOurseCardProps) {
   const t = useTranslations();
   const [continueLoading, setContinueLoading] = React.useState(false);
@@ -424,7 +421,7 @@ export default function MyCourseCard({
           {headerBadge ? (
             headerBadge
           ) : editClick && (
-            <div className={clsx("shrink-0", setupPending && "invisible")}>
+            <div className="shrink-0">
               <Button
                 onClick={() => editClick?.()}
                 size="sm"
@@ -445,7 +442,7 @@ export default function MyCourseCard({
         {/* ── Cutoff Meter panel; legacy bars only while the meter is unavailable (D1/D2) ── */}
         {setupSlot ? (
           setupSlot
-        ) : meterLoading || setupPending ? (
+        ) : meterLoading ? (
           <CutoffMeterPanelSkeleton />
         ) : meter ? (
           <CutoffMeterPanel
@@ -457,7 +454,7 @@ export default function MyCourseCard({
         <div
           className={clsx(
             "flex flex-col gap-2",
-            (meter || meterLoading || setupSlot || setupPending) && "hidden",
+            (meter || meterLoading || setupSlot) && "hidden",
           )}
         >
           {topics && (
@@ -519,7 +516,7 @@ export default function MyCourseCard({
         <div className="mt-auto flex flex-col gap-3 py-1">
           <FreeCreditLearnRow part="note" exam={examShortName} course={enrollment} paid={badge === "active"} />
           {continueClick && (
-            <div className={clsx(setupPending && "invisible")}>
+            <div>
               <MainButton
                 className="mx-auto max-w-[320px] md:mx-0 md:max-w-none"
                 loading={continueLoading}

@@ -1,14 +1,14 @@
 "use client";
 
-// Phase 122: shared state of the "finish setup" experiment on the Learn page. Written by <SetupFirstGate> (eligibility +
-// GrowthBook answer) and by the Select Paper sheet (closed / kept choice); read by the card, Daily Test, banner, ResumeBar
-// and the sheet. Nothing here is persisted except the "auto-opened once" mark (see SetupFirstGate).
+// Phase 122: shared state of the "finish setup" Learn page (the winning arm of the retired A/B test
+// `dash_all_setup_first_202611`, now shown to every learner with no level in any enrolment). Written by <SetupFirstGate>
+// (eligibility) and by the Select Paper sheet (closed / kept choice); read by the card, Daily Test, banner, ResumeBar and
+// the sheet. Persisted: only the "auto-opened once" mark (see SetupFirstGate) and the kept paper (below).
 import { create } from "zustand";
 import type { Exam } from "@/types/Exam";
 import { useCourseStore } from "@/store/course/useCourseStore";
-import { SETUP_FIRST_FLAG, isSetupFirst } from "./setupFirstValue";
 
-/** Where the Select Paper sheet was opened from. Sent on the setup events in both variants. */
+/** Where the Select Paper sheet was opened from. Sent on the setup events. */
 export type SetupSource =
   | "auto_open"
   | "course_card"
@@ -17,16 +17,12 @@ export type SetupSource =
   | "resume_bar"
   | "other";
 
-/** A paper (and the subjects under it) picked in the sheet but not saved yet; kept per exam id in the variant. */
+/** A paper (and the subjects under it) picked in the sheet but not saved yet; kept per exam id. */
 export type SetupDraft = { paperId: number | string; paperName: string; pathIds: Array<number | string>; paperHasSubjects: boolean };
 
 type SetupFirstState = {
-  /** No enrolment of this learner has a level yet (needsFirstSetup). */
+  /** No enrolment of this learner has a level yet (needsFirstSetup): the "finish setup" UI is on. */
   eligible: boolean;
-  /** GrowthBook answered for this page view (always true for a learner who is not eligible). */
-  ready: boolean;
-  /** The variant value from GrowthBook (control when unknown / any failure). */
-  value: string | null;
   /** The learner closed the sheet ("Do it later" / X / backdrop) at least once on this page view. */
   dismissed: boolean;
   /** created_at of the course the sheet is for, for time_since_enrolment_s. */
@@ -35,7 +31,6 @@ type SetupFirstState = {
   source: SetupSource | null;
   drafts: Record<string, SetupDraft>;
   setEligibility: (eligible: boolean, enrolledAt?: string | number | null) => void;
-  setAnswer: (value: string) => void;
   setDismissed: (dismissed: boolean) => void;
   setDraft: (examId: number | string, draft: SetupDraft | null) => void;
   reset: () => void;
@@ -63,14 +58,11 @@ function writeStoredDraft(examId: number | string, draft: SetupDraft | null): vo
   }
 }
 
-const initial = { eligible: false, ready: true, value: null, dismissed: false, enrolledAt: null, source: null, drafts: {} };
+const initial = { eligible: false, dismissed: false, enrolledAt: null, source: null, drafts: {} };
 
 export const useSetupFirstStore = create<SetupFirstState>((set) => ({
   ...initial,
-  // Becoming eligible = waiting for GrowthBook (ready false) until the gate's evaluator answers.
-  setEligibility: (eligible, enrolledAt = null) =>
-    set((s) => (s.eligible === eligible ? { enrolledAt } : { eligible, ready: !eligible, value: null, enrolledAt })),
-  setAnswer: (value) => set({ value, ready: true }),
+  setEligibility: (eligible, enrolledAt = null) => set({ eligible, enrolledAt }),
   setDismissed: (dismissed) => set({ dismissed }),
   setDraft: (examId, draft) =>
     set((s) => {
@@ -83,22 +75,12 @@ export const useSetupFirstStore = create<SetupFirstState>((set) => ({
   reset: () => set(initial),
 }));
 
-/** Variant flags for components. `pending` = eligible but GrowthBook has not answered: keep the layout, hide the text. */
-export function useSetupFirst(): { eligible: boolean; pending: boolean; treatment: boolean } {
-  const eligible = useSetupFirstStore((s) => s.eligible);
-  const ready = useSetupFirstStore((s) => s.ready);
-  const value = useSetupFirstStore((s) => s.value);
-  return { eligible, pending: eligible && !ready, treatment: eligible && ready && isSetupFirst(value) };
+/** true while the "finish setup" UI is on (the learner has no level in any enrolment; Learn page only). */
+export function useSetupFirst(): boolean {
+  return useSetupFirstStore((s) => s.eligible);
 }
 
-/** Properties that tag the setup events of a learner who is in the experiment (none for anybody else). */
-export function setupExperimentProps(): { experiment_flag?: string; experiment_variant?: string } {
-  const s = useSetupFirstStore.getState();
-  if (!s.eligible || !s.ready || s.value == null) return {};
-  return { experiment_flag: SETUP_FIRST_FLAG, experiment_variant: isSetupFirst(s.value) ? s.value : "control" };
-}
-
-/** Open the Select Paper sheet for `exam`, remembering where it was opened from (both variants). */
+/** Open the Select Paper sheet for `exam`, remembering where it was opened from. */
 export function openSetupSheet(exam: Exam, source: SetupSource): void {
   useSetupFirstStore.setState({ source });
   useCourseStore.getState().open("single", exam);

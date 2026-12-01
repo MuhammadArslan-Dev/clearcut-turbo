@@ -37,7 +37,7 @@ import { getCourseState, offerPracticeTest, skipPracticeTest } from "@/lib/api/u
 import { isPracticeTestEnabled } from "@/lib/experiments/practiceTestFlag";
 import { useAuth } from "@/providers/AuthProvider";
 import { useEnrollCelebrationStore } from "@/store/course/useEnrollCelebrationStore";
-import { setupExperimentProps, useSetupFirst, useSetupFirstStore } from "@/components/features/setup-first/useSetupFirstStore";
+import { useSetupFirst, useSetupFirstStore } from "@/components/features/setup-first/useSetupFirstStore";
 
 /** Phase 122: how many subject groups sit under a paper (0 = the paper has no subject step). */
 function groupDepth(levels: Level[], id: number | string): number {
@@ -64,17 +64,15 @@ export default function BuySigleCourseModal() {
   const router = useRouter();
   const courseHome = useCourseHome();
   const { user } = useAuth();
-  // Phase 122 ("finish setup" experiment): the variant UI only for an eligible learner in setup_first; the setup events
-  // below are sent for everybody (both variants), with experiment_* only for a learner who is in the experiment.
-  const setupFirst = useSetupFirst();
-  const treatment = setupFirst.treatment;
+  // Phase 122 ("finish setup"): the setup UI below only for a learner with no level in any enrolment, opened from the
+  // Learn page; the setup events are sent for everybody.
+  const setupActive = useSetupFirst();
   const setupT = useTranslations("modals.buySingleCourseModal.setup");
   const setupCtx = useCallback(
     () => ({
       exam_name: data?.short_name ?? "",
       setup_source: useSetupFirstStore.getState().source ?? "other",
       first_setup: useSetupFirstStore.getState().eligible,
-      ...setupExperimentProps(),
     }),
     [data?.short_name],
   );
@@ -174,7 +172,7 @@ export default function BuySigleCourseModal() {
     setCurrentParent(only.id);
   }, [isOpen, paper, parent]);
 
-  // Phase 122: the sheet opened (both variants).
+  // Phase 122: the sheet opened.
   const openedRef = useRef(false);
   useEffect(() => {
     if (!(isOpen && mode === "single" && data?.id)) {
@@ -184,24 +182,24 @@ export default function BuySigleCourseModal() {
     if (openedRef.current) return;
     openedRef.current = true;
     savedRef.current = false;
-    // A kept paper with subjects reopens on the subject step (variant): label the step the learner actually sees.
-    const kept = treatment ? useSetupFirstStore.getState().drafts[String(data.id)] : undefined;
+    // A kept paper with subjects reopens on the subject step: label the step the learner actually sees.
+    const kept = setupActive ? useSetupFirstStore.getState().drafts[String(data.id)] : undefined;
     const onSubjects = !!kept?.paperHasSubjects;
     trackEvent("Exam Details Selection Started", {
       step_number: onSubjects ? 2 : 1,
       step_name: onSubjects ? "subject_selection" : "paper_selection",
       ...setupCtx(),
     });
-  }, [isOpen, mode, data?.id, setupCtx, treatment]);
+  }, [isOpen, mode, data?.id, setupCtx, setupActive]);
 
-  // Phase 122 (variant): reopening brings back the paper / subjects picked before the sheet was closed.
+  // Phase 122: reopening brings back the paper / subjects picked before the sheet was closed.
   const restoredRef = useRef(false);
   useEffect(() => {
     if (!isOpen) {
       restoredRef.current = false;
       return;
     }
-    if (!treatment || restoredRef.current || !data?.id || !levelsRaw.length) return;
+    if (!setupActive || restoredRef.current || !data?.id || !levelsRaw.length) return;
     restoredRef.current = true;
     const draft = useSetupFirstStore.getState().drafts[String(data.id)];
     if (!draft) return;
@@ -213,7 +211,7 @@ export default function BuySigleCourseModal() {
     setCurrentParent(last.id);
     setFinalSelection(levelsRaw.some((l) => l.parent_id === last.id) ? null : last);
     if (draft.paperHasSubjects) setStep(1);
-  }, [isOpen, treatment, data?.id, levelsRaw]);
+  }, [isOpen, setupActive, data?.id, levelsRaw]);
 
   /** Phase 122: the learner closed the sheet without saving (X / back / backdrop / Do it later). */
   const dismiss = useCallback(
@@ -226,7 +224,7 @@ export default function BuySigleCourseModal() {
           ...setupCtx(),
         });
         const store = useSetupFirstStore.getState();
-        if (treatment && data?.id != null) {
+        if (setupActive && data?.id != null) {
           store.setDraft(
             data.id,
             paper
@@ -243,7 +241,7 @@ export default function BuySigleCourseModal() {
       }
       close();
     },
-    [step, paper, setupCtx, treatment, data?.id, transCache, locale, selectedPath, levelsRaw, close],
+    [step, paper, setupCtx, setupActive, data?.id, transCache, locale, selectedPath, levelsRaw, close],
   );
 
   /* ---------------------------------- handlers ---------------------------------- */
@@ -337,7 +335,6 @@ export default function BuySigleCourseModal() {
             const ms = at != null ? Date.parse(String(at)) : NaN;
             return Number.isFinite(ms) ? { time_since_enrolment_s: Math.max(0, Math.round((Date.now() - ms) / 1000)) } : {};
           })(),
-          ...setupExperimentProps(),
         });
         savedRef.current = true;
         if (data?.id != null) useSetupFirstStore.getState().setDraft(data.id, null);
@@ -417,7 +414,7 @@ export default function BuySigleCourseModal() {
     }
   }, [data?.id, data?.short_name, selectedPath, submitting, modalT, user?.uuid, transCache, locale, isMobile]);
 
-  /** Phase 122: one step of the sheet done (both variants). */
+  /** Phase 122: one step of the sheet done. */
   const trackStepDone = useCallback(
     (which: "paper_selection" | "subject_selection") => {
       const names = selectedPath.map((l) => transCache.get(l.id)?.["en"]?.name ?? l.name);
@@ -453,22 +450,22 @@ export default function BuySigleCourseModal() {
     data: paper !== null,
   });
 
-  // Phase 122 (variant): honest step count (a paper without subjects = 1 step), "x of n chosen", the missing group's name.
+  // Phase 122: honest step count (a paper without subjects = 1 step), "x of n chosen", the missing group's name.
   const subjectGroups = paper ? groupDepth(levelsRaw, paper.id) : 0;
-  const stepsShown = treatment && paper && subjectGroups === 0 ? STEPS.slice(0, 1) : STEPS;
+  const stepsShown = setupActive && paper && subjectGroups === 0 ? STEPS.slice(0, 1) : STEPS;
   const chosenGroups = Math.max(0, selectedPath.length - 1);
   const groupTitle = (group: string | undefined, index: number) => {
-    if (!treatment || !group) return group;
+    if (!setupActive || !group) return group;
     const name = index > 1 && /optional/i.test(group) ? setupT("secondSubject") : group;
     // One subject group: the prototype says "Pick your subject" instead of the data's group name ("Optional subject").
     return subjectGroups > 1 ? setupT("groupHeading", { index, total: subjectGroups, group: name }) : setupT("pickSubject");
   };
   const nextGroupRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!treatment || step !== 1 || selectedPath.length < 2) return;
+    if (!setupActive || step !== 1 || selectedPath.length < 2) return;
     const el = nextGroupRef.current;
     if (el?.scrollIntoView) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
-  }, [treatment, step, currentParent, selectedPath.length]);
+  }, [setupActive, step, currentParent, selectedPath.length]);
 
   /* ---------------------------------- render ---------------------------------- */
   const mainContent = () => {
@@ -631,17 +628,17 @@ export default function BuySigleCourseModal() {
           {purchaseError && (
             <p className="body-small text-center text-red-500 w-full max-w-[400px]">
               {purchaseError}
-              {treatment && <span className="block text-surface-gray-muted">{setupT("keptOnError")}</span>}
+              {setupActive && <span className="block text-surface-gray-muted">{setupT("keptOnError")}</span>}
             </p>
           )}
-          {treatment && step === 1 && subjectGroups > 1 && (
+          {setupActive && step === 1 && subjectGroups > 1 && (
             <p className="body-small !font-semibold text-center text-surface-gray-subtle" data-testid="setup-chosen-count">
               {setupT("chosen", { done: Math.min(chosenGroups, subjectGroups), total: subjectGroups })}
             </p>
           )}
           {showPickHint && !purchaseError && (
             <p role="status" className="body-small !font-semibold text-center text-brand w-full max-w-[400px]">
-              {!treatment
+              {!setupActive
                 ? modalT("paperSelection.selectAnyOneOption")
                 : step === 0
                   ? setupT("pickPaper")
@@ -654,7 +651,7 @@ export default function BuySigleCourseModal() {
             <div className="relative w-full max-w-[400px]">
               <ShimmerButton
                 text={
-                  treatment && !paper
+                  setupActive && !paper
                     ? setupT("continue")
                     : currentChildren.length > 0
                       ? modalT("paperSelection.continue")
@@ -727,7 +724,7 @@ export default function BuySigleCourseModal() {
               )}
             </div>
           )}
-          {treatment && (
+          {setupActive && (
             <button
               type="button"
               onClick={() => dismiss("do_it_later")}

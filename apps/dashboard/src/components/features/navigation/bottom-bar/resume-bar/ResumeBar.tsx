@@ -48,8 +48,8 @@ function ResumeBar({
   const t = useTranslations();
   const { activeCourse } = useMyActiveCourses();
   const isMobile = useIsMobile();
-  // Phase 122: "finish setup" variant changes the Resume label for a learner with no level yet.
-  const setupFirst = useSetupFirst();
+  // Phase 122: "finish setup" changes the Resume label for a learner with no level yet.
+  const setupActive = useSetupFirst();
   const router = useRouter();
   const courseHome = useCourseHome();
   const [isResuming, setIsResuming] = useState(false);
@@ -152,8 +152,8 @@ function ResumeBar({
               )
             }
           >
-            <p className={setupFirst.pending && !activeCourse?.stage_id ? "truncate invisible" : "truncate"}>
-              {setupFirst.treatment && !activeCourse?.stage_id ? t("resumeBar.finishSetup") : t("resumeBar.resume")}
+            <p className="truncate">
+              {setupActive && !activeCourse?.stage_id ? t("resumeBar.finishSetup") : t("resumeBar.resume")}
             </p>
           </Button>
         </div>
