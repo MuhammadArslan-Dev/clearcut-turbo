@@ -53,7 +53,10 @@ import { courseLanguageToLocale } from "@/utils/text/contentLocale";
 import { Skeleton } from "@/components/ui/skeleton";
 import Text from "@clearcut/ui/text";
 import { ListIcon } from "@/components/ui/icons";
-import { useTopbarVisibilityStore } from "@/store/dashboard/useTopbarVisibilityStore";
+import {
+  bottomReveal,
+  useTopbarVisibilityStore,
+} from "@/store/dashboard/useTopbarVisibilityStore";
 import { setResumeState } from "@/lib/dashboard/userInteractions";
 import { patchCoursePosition, refreshCourseViews } from "@/lib/preparation/courseSync";
 import { useQueryClient } from "@tanstack/react-query";
@@ -86,7 +89,7 @@ export default function Sidebar() {
   const flow = useFlowNavigation();
   const isMobile = useIsMobile();
   // Bottom switch more than half revealed → Index button shows only its icon.
-  const indexCompact = useTopbarVisibilityStore((st) => st.progress > 0.5);
+  const indexCompact = useTopbarVisibilityStore((st) => bottomReveal(st) > 0.5);
   const [expandedTopics, setExpandedTopics] = React.useState<
     Record<number, boolean>
   >({});
@@ -448,11 +451,10 @@ export default function Sidebar() {
 
   return (
     <aside className=" relative flex h-full w-full md:w-[var(--preparation-sidebar-width)] flex-col overflow-hidden md:p-2">
-      <div className="h-full bg-[var(--background-gray-subtle)] md:bg-white shadow-sm space-y-4 overflow-hidden  md:rounded-md">
+      <div className="h-full bg-[var(--background-gray-subtle)] md:bg-white shadow-sm md:space-y-4 overflow-hidden  md:rounded-md">
         {/* Progress summary */}
         <div
-          className="absolute space-y-2 z-50 w-full bottom-0 left-1/2 -translate-x-1/2"
-          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+          className="absolute space-y-2 z-50 w-full bottom-0 left-1/2 -translate-x-1/2 pb-[calc(var(--safe-area-bottom)+12px)] md:pb-[var(--safe-area-bottom)]"
         >
           <div className="flex justify-center items-center gap-2 w-full">
             {/* Course/Test Series switch — lives in Topbar's title row, which
@@ -506,7 +508,7 @@ export default function Sidebar() {
         {/* Topics list */}
         <nav
           ref={topicContainerRef}
-          className="h-[calc(100%-10px)] md:h-[calc(100%-10px)] flex-1 py-4 pb-44 overflow-y-auto "
+          className="h-full md:h-[calc(100%-10px)] flex-1 py-4 pb-44 overflow-y-auto "
         >
           {/* Tapping the summary did nothing (CC-83); it now opens the
               chapter index, same as the Index button. */}

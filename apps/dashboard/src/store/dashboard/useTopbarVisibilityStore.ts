@@ -19,7 +19,19 @@ type TopbarVisibilityStore = {
    * sync with independent thresholds/timers. */
   progress: number;
   setProgress: (progress: number) => void;
+  /** Mobile-only: the title row's measured height in px (written by Topbar). */
+  rowHeight: number;
+  setRowHeight: (rowHeight: number) => void;
+  /** Mobile-only: the page is too short to scroll the title row away, so the
+   * Topbar stays as it is and the bottom switch is shown without scrolling. */
+  pinned: boolean;
+  setPinned: (pinned: boolean) => void;
 };
+
+/** How much of the bottom switch to show (0..1): fully on a short page,
+ * otherwise in step with the Topbar. */
+export const bottomReveal = (state: TopbarVisibilityStore) =>
+  state.pinned ? 1 : state.progress;
 
 export const useTopbarVisibilityStore = create<TopbarVisibilityStore>(
   (set) => ({
@@ -27,5 +39,9 @@ export const useTopbarVisibilityStore = create<TopbarVisibilityStore>(
     setOffset: (offset) => set({ offset }),
     progress: 0,
     setProgress: (progress) => set({ progress }),
+    rowHeight: 0,
+    setRowHeight: (rowHeight) => set({ rowHeight }),
+    pinned: false,
+    setPinned: (pinned) => set({ pinned }),
   }),
 );

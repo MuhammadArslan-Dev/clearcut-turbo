@@ -17,6 +17,7 @@ import { Suspense } from "react";
 import FacebookPixel from "@/components/thirdparties/FacebookPixel";
 import GlobalModalReset from "@/components/thirdparties/GlobalModalReset";
 import ChunkErrorReload from "@/components/thirdparties/ChunkErrorReload";
+import NativeAppFlag from "@/components/layout/NativeAppFlag";
 import { SoundProvider } from "@/context/SoundContext";
 import DevAgentation from "@/components/thirdparties/DevAgentation";
 import NavigationProgress from "@/components/layout/NavigationProgress";
@@ -123,6 +124,7 @@ export default async function LocaleLayout({
         <Suspense fallback={null}>
           <GlobalModalReset />
           <ChunkErrorReload />
+          <NativeAppFlag />
           <FacebookPixel />
           <AuthProvider>
             <SoundProvider>

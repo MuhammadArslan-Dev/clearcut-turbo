@@ -129,7 +129,7 @@ export default function ContentShell({ children, courseId }: { children: ReactNo
             previous approach here) behaved differently from preparation's
             floating widget — this restores the same mechanism. */}
         <div className="relative flex-1 overflow-hidden">
-          <main ref={scrollContainerRef} className="h-full overflow-y-auto pb-40">
+          <main ref={scrollContainerRef} className="h-full overflow-y-auto pb-44 md:pb-40">
             {/* Hold off mounting page content (and its own loading skeleton)
                 until the syllabus query above has resolved. ContentTabsBar
                 (in Topbar, above this <main>) renders nothing until that
@@ -154,8 +154,7 @@ export default function ContentShell({ children, courseId }: { children: ReactNo
           {/* Mirrors preparation's Sidebar bottom-fixed reveal: Notes/PYQs
               switch + payment widget, growing into view as the Topbar hides. */}
           <div
-            className="absolute bottom-0 left-1/2 -translate-x-1/2 z-50 w-full space-y-2 px-3"
-            style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 z-50 w-full space-y-2 px-3 pb-[calc(var(--safe-area-bottom)+12px)] md:pb-[var(--safe-area-bottom)]"
           >
             <div className="flex justify-center items-center gap-2 w-full">
               <BottomContentPageSwitchReveal />
