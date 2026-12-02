@@ -183,7 +183,7 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
         </div>
       ) : (
         mine.length > 0 && (
-          <ExamSection id="my-exams" title={t("myExams")} count={mine.length} itemClass={W_MINE}>
+          <ExamSection id="my-exams" title={t("myExams")} subtitle={t("myExamsSub")} icon="grad" tone="brand" count={mine.length} itemClass={W_MINE}>
             {[
               ...mine.map((c) => (
                 <MyExamCard
@@ -227,7 +227,7 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
         <>
           {groups.thisMonth.length > 0 && (
             <div data-exam-group>
-              <ExamSection id="this-month" title={t("thisMonth")} count={groups.thisMonth.length} itemClass={W_SOON} dotClass="bg-[var(--color-danger)]">
+              <ExamSection id="this-month" title={t("thisMonth")} subtitle={t("thisMonthSub")} icon="clock" tone="danger" count={groups.thisMonth.length} itemClass={W_SOON}>
                 {tickets(groups.thisMonth, "soon")}
               </ExamSection>
             </div>
@@ -239,7 +239,9 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
                 title={dateFormatter(locale, { month: "long", year: "numeric" }).format(new Date(Date.UTC(g.year, g.month, 1)))}
                 count={g.items.length}
                 itemClass={W_SOON}
-                dotClass="bg-brand"
+                subtitle={t("monthSub")}
+                icon="clock"
+                tone="brand"
               >
                 {tickets(g.items, "later")}
               </ExamSection>
@@ -247,14 +249,14 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
           ))}
           {groups.tba.length > 0 && (
             <div data-exam-group>
-              <ExamSection id="date-tba" title={t("dateTba")} count={groups.tba.length} itemClass={W_REST} dotClass="bg-[var(--color-surface-gray-muted)]">
+              <ExamSection id="date-tba" title={t("dateTba")} subtitle={t("dateTbaSub")} icon="bell" tone="gray" count={groups.tba.length} itemClass={W_REST}>
                 {tickets(groups.tba, "tba")}
               </ExamSection>
             </div>
           )}
           {groups.held.length > 0 && (
             <div data-exam-group>
-              <ExamSection id="held" title={t("held")} count={groups.held.length} itemClass={W_REST} dotClass="bg-[var(--color-border-gray-subtle)]">
+              <ExamSection id="held" title={t("held")} subtitle={t("heldSub")} icon="refresh" tone="light" count={groups.held.length} itemClass={W_REST}>
                 {tickets(groups.held, "held")}
               </ExamSection>
             </div>
