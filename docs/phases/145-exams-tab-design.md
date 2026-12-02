@@ -81,7 +81,7 @@ No new event. Trial CTA / story tap = `useCourseStore.open("single", exam)` exac
 Vitest (calendar grouping: this month / later / TBA / held / month-end IST / exam day / garbage dates / double-encoded metadata, also TZ=America/New_York); `tsc` per touched file vs baseline; eslint on touched files; `check:colors`; Playwright (own tab, existing session, real backend) at 390 and 1280, en + hi + mr: with data / without data / data appears (React Query cache replaced, TEST ONLY), state filter, search, CTA opens the unchanged sheet, double tap = one open, failing network, request counts, reference HTML side by side (screenshots in `C:\Users\Admin\Downloads\exams-tab-design\`); break-it pass (§8.1).
 
 ## 13. Progress / completed changes
-(filled in below as work proceeds)
+- 2026-12-02: built. New `features/exams-tab/{ExamsTab,ExamStories,ExamSection,ExamTicket,MyExamCard,ExamLogo}`, `lib/dashboard/examsCalendar.ts` (+ test); `courseCardMeta.ts` gained `examCalendarDate()` and `daysToExam()` now uses it (same results); `CoursesWrap` renders `ExamsTab`; `HomePage` no longer renders `DashboardTopBar`; 25 i18n keys x 3 in `examType.json`. Held / TBA ticket bands use darker gray tokens than the reference (white text contrast).
 
 ## 14. Decision log
 | Date | Question | Answer (who) |
@@ -90,4 +90,8 @@ Vitest (calendar grouping: this month / later / TBA / held / month-end IST / exa
 | 2026-12-02 | Modals | Not touched, only opened as today — user brief |
 
 ## 15. Tests and verification
-(filled in below)
+- [x] Vitest 24 passed (10 new calendar tests; also TZ=America/New_York). tsc: no error in a touched file (91 repo-wide, was 92). eslint touched files clean. check:colors green (dashboard 430, was 525).
+- [x] Browser, real backend + fixture session, 390 + 1280, en/hi/mr: matches reference; no horizontal overflow in hi/mr; state filter (UP -> 3 exams) and search (ctet -> 1, zzzz -> empty line); CTA opens the unchanged level sheet, double click = 1 level request; load = 5 API calls each once, 0 extra on filter/search.
+- [x] My exams: delayed response -> hidden then appears by itself; empty response -> hidden, all 10 exams listed; aborted request -> page and tickets still render.
+- [x] This month / later month / TODAY groups: server exam dates temporarily shifted in a local edit (reverted) - SIMULATION; real data today has only TBA + Held.
+- [ ] **Not verified:** real phone; Slow-4G CLS; paid / trial-ended / locked-meter / no-level learner cards; cutoff_meter flag OFF path; Hindi/Marathi native review; analytics payload of `Content Started source=exams_tab`; RN WebView; "Add another exam" card on a device.
