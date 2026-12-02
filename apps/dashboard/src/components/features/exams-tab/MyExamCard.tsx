@@ -66,7 +66,7 @@ export default function MyExamCard({
       data-exam={exam?.short_name}
     >
       <div className="flex items-center gap-3">
-        <ExamLogo src={exam?.logo_url} name={exam?.short_name} size={44} />
+        <ExamLogo src={exam?.logo_url} name={exam?.short_name} size={44} mdSize={50} />
         <div className="min-w-0 flex-1">
           <h3 className="heading-medium !font-bold truncate text-surface-gray-normal">
             {exam?.short_name} {level}
