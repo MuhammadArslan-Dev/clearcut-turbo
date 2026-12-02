@@ -184,6 +184,8 @@ export interface MyCOurseCardProps {
   /** Mobile carousel: hide the Buy block in the card (it is shown as its own
    * widget under the carousel instead). Desktop keeps it in the card. */
   hideBuyOnMobile?: boolean;
+  /** Design #11 (phase 143): the Buy block lives in the Learn page's "Free vs Full" card instead of inside this card. Default false = unchanged. */
+  hideBuy?: boolean;
   /** "buy": render ONLY the Buy block (button + price + trial note) in a card —
    * the mobile widget above Today's Daily Test. Same code as inside the card. */
   part?: "all" | "buy";
@@ -233,6 +235,7 @@ export default function MyCourseCard({
   needsSubjects = false,
   unlockClick,
   hideBuyOnMobile = false,
+  hideBuy = false,
   part = "all",
   editClick,
   maxWidth = "400px",
@@ -539,7 +542,7 @@ export default function MyCourseCard({
               />
             </div>
           )}
-          {unlockClick && (
+          {unlockClick && !hideBuy && (
             // Mobile carousel moves this block to its own widget (part="buy").
             <div className={hideBuyOnMobile ? "hidden md:flex flex-col gap-3" : "contents"}>{buyBlock}</div>
           )}

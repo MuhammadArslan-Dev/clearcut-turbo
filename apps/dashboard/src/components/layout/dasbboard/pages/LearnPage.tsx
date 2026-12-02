@@ -1,21 +1,18 @@
 "use client";
-import RemainingTimeWrapper from "@/components/ui/widgets/timer/RemainingTimeWrapper";
-import { isExamDatePassed } from "@/utils/date/dateUtils";
-import NextMilestone from "@/components/ui/widgets/nextmilestone/NextMilestone";
-import TodayGoals from "@/components/ui/widgets/todaygoals/TodayGoals";
 import LearningStreak from "@/components/ui/widgets/learningstreaks/LearningStreak";
 import MainContainer from "@/components/ui/main-container";
 import ResumeBarWrap from "@/components/features/navigation/bottom-bar/resume-bar/ResumeBarWrap";
+import ExamModeCard from "@/components/features/learn/ExamModeCard";
+import FreeVsFullCard from "@/components/features/learn/FreeVsFullCard";
+import TodaysPlanCard from "@/components/features/learn/TodaysPlanCard";
 import MyCoursesWrapTwo from "@/components/features/dashboard/mycourse/MyCoursesWrapTwo";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 
 import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
-import { ExamMetadata } from "@/types/Exam";
 import type { ExamEnrollmentWithExam } from "@/lib/dashboard/learning";
 import { useCourseStore } from "@/store/course/useCourseStore";
 import { useRouter } from "@/i18n/navigation";
-import QuickRevision from "@/components/ui/widgets/quick-revision/quick-revision";
 import AppDownloadWidget from "@/components/ui/widgets/app-download/app-download-widget";
 import DailyTestWidget from "@/components/ui/widgets/daily-test/DailyTestWidget";
 import HomeGreeting from "@/components/features/dashboard/HomeGreeting";
@@ -83,16 +80,13 @@ export default function LearnPage() {
     }
   }, [isLoading, isFetching, courses?.active_course]);
 
-  const focusedCourse = useSwiperCourseStore((s) => s.focusedCourse);
   const onAddExamSlide = useSwiperCourseStore((s) => s.onAddExamSlide);
-  const displayCourse = focusedCourse ?? activeCourse;
 
   // On mobile, when the course Swiper reaches the trailing "Add Exam" slide,
   // hide all the course-specific widgets below the card. They reappear (bound to
   // the focused course) as soon as the user scrolls back to any course slide.
   // Desktop has no Swiper, so this flag stays false there.
-  const hideWidgetsOnMobile = onAddExamSlide ? "hidden md:block" : "";
-  const hideWidgetsRowOnMobile = onAddExamSlide ? "hidden md:flex" : "";
+  const hideWidgetsOnMobile = onAddExamSlide ? "hidden md:flex" : "flex";
 
   // Phase 122 ("finish setup", user decision 2026-11-21; for everyone since the A/B test ended 2026-12-01): until the
   // learner has picked a level, the Learn page shows only the banner, My Courses and Daily Test, like the prototype.
@@ -101,21 +95,6 @@ export default function LearnPage() {
   // so the widgets never flash. (Not hidden while the course list loads, so a configured learner sees the full page.)
   const eligibleNow = needsFirstSetup(courses?.courses ?? []);
   const hideForSetup = setupActive || eligibleNow;
-
-  const exam = useMemo(() => displayCourse?.exam, [displayCourse]);
-
-  // ✅ Memoize metadata parsing
-  const metaData = useMemo<ExamMetadata>(() => {
-    if (!exam?.metadata) return {};
-    return typeof exam.metadata === "string"
-      ? JSON.parse(exam.metadata)
-      : exam.metadata;
-  }, [exam?.metadata]);
-
-  const milestoneDate = metaData?.exam_date;
-  // Same rule the countdown widget applies to hide itself, so the layout and
-  // the widget can never disagree about whether that slot is occupied.
-  const countdownFinished = isExamDatePassed(milestoneDate);
 
   return (
     <>
@@ -137,84 +116,46 @@ export default function LearnPage() {
             Send Error
           </button> */}
           {/* <div className="space-y-6"> */}
-          <MainContainer maxWidth="max-w-[900px]" padding="pb-[114px] md:pb-0">
-            <div className="flex flex-col gap-2 md:gap-4">
+          <MainContainer maxWidth="max-w-[1100px]" padding="pb-4 md:pb-0">
+            <div className="flex flex-col gap-3 md:gap-4">
               <HomeGreeting />
               {/* Phase 122: "finish setup" (no level in any enrolment yet). Gate renders nothing; the banner shows once the
                   Select Paper sheet was closed without saving. */}
               <SetupFirstGate courses={allCourses as (ExamEnrollmentWithExam | null)[]} activeCourse={activeCourse} />
               <SetupBanner exam={activeCourse?.exam} enrolmentUuid={activeCourse?.uuid} />
 
-              {/* Row 1 — the course card (untouched) with Daily Test right beside
-                  it on desktop; stacked course → Daily Test on mobile. Both rows
-                  share one grid template so the two columns line up. */}
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] md:items-stretch md:gap-4">
-                <div className="w-full">
+              {/* Design #11 (phase 143). Desktop: left column (course card, Exam mode, Free vs Full) | right column
+                  (Today's Free Test, Today's Plan, Streak, App). Mobile: the same two columns stacked, which is the
+                  design's mobile order. A widget with no data renders nothing and takes no space (no empty gap). */}
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,400px)_minmax(0,1fr)] md:items-start md:gap-5">
+                <div className="flex min-w-0 flex-col gap-3 md:gap-4">
                   <MyCoursesWrapTwo
                     activeCourse={activeCourse}
                     allCourses={allCourses}
                     data={courses}
                     isLoading={isFetching}
                   />
+                  {!hideForSetup && (
+                    <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
+                      <ExamModeCard />
+                      <FreeVsFullCard />
+                    </div>
+                  )}
                 </div>
-                <div className={`min-w-0 ${hideWidgetsOnMobile}`}>
-                  <DailyTestWidget rounded="md:rounded-md" />
+
+                <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
+                  <DailyTestWidget />
+                  {!hideForSetup && (
+                    <>
+                      <TodaysPlanCard />
+                      <LearningStreak />
+                      <AppDownloadWidget />
+                    </>
+                  )}
                 </div>
               </div>
-
-              {/* Row 2 — Today's Goals | Next Milestone, side by side. Same
-                  widgets and conditions as before, just re-flowed to the
-                  reference layout: NextMilestone renders exactly once whatever
-                  the exam-date state (it was left column when "upcoming", right
-                  column otherwise). */}
-              {!hideForSetup && (
-              <>
-              <div className={`grid grid-cols-1 gap-2 md:grid-cols-2 md:items-stretch md:gap-4 ${hideWidgetsOnMobile}`}>
-                <div className="min-w-0">
-                  <TodayGoals rounded="md:rounded-md" exam={exam} />
-                </div>
-                <div className="min-w-0">
-                  <NextMilestone rounded="md:rounded-md" exam={exam} />
-                </div>
-              </div>
-
-              {/* The countdown hides itself once the exam date passes; gating its
-                  wrapper on the same shared `isExamDatePassed` rule keeps the
-                  layout from holding an empty slot. */}
-              {!countdownFinished && milestoneDate?.toLowerCase() !== "upcoming" && (
-                <div className={`w-full md:max-w-[400px] overflow-hidden ${hideWidgetsOnMobile}`}>
-                  <RemainingTimeWrapper rounded="md:rounded-md" exam={exam} />
-                </div>
-              )}
-
-              {/* Quick Revision — full width. */}
-              <div className={hideWidgetsOnMobile}>
-                <QuickRevision />
-              </div>
-
-              <div className={`flex flex-col md:flex-row gap-2 md:gap-4 ${hideWidgetsRowOnMobile}`}>
-
-                <div className="flex-1 overflow-hidden">
-                  <LearningStreak rounded="md:rounded-md" />
-                </div>
-              </div>
-
-              <div className={`flex flex-col md:flex-row gap-2 md:gap-4 ${hideWidgetsRowOnMobile}`}>
-                <div className="flex-1 overflow-hidden">
-                  <AppDownloadWidget
-                    rounded="md:rounded-md"
-                    examTitle={exam?.short_name}
-                  />
-                </div>
-              </div>
-              </>
-              )}
             </div>
           </MainContainer>
-
-          <div className="block md:hidden w-full mt-4 fixed bottom-14 left-0 z-10">
-            <ResumeBarWrap />
-          </div>
         </main>
         <div className="hidden md:block">
           <ResumeBarWrap />

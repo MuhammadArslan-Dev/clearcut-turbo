@@ -1,13 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import React, { useEffect, useRef, useState } from "react";
+import { Bell, Gift, Video } from "lucide-react";
+import { LEARN_CARD, LEARN_SOFT } from "@/components/features/learn/styles";
 import MainButton from "../../button/main-button";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { PenIcon, TrophyIcon } from "../../icons";
-import { RotatingBadge } from "../../animation/RotatingBadge";
 import { trackEvent } from "@/lib/analytics/browser";
 import { createAppHandoffCode } from "@/lib/api/authHandoff";
 
@@ -38,19 +37,14 @@ async function buildAppDeepLink(): Promise<string> {
   }
 }
 
-type AppDownloadWidgetProps = {
-  bgColor?: string;
-  rounded?: string;
-  /** Active course's exam short name, e.g. "CTET" — shown in "Clear {exam}". */
-  examTitle?: string;
-};
-
-export default function AppDownloadWidget({
-  bgColor = "bg-white",
-  rounded = "rounded-md",
-  examTitle = "",
-}: AppDownloadWidgetProps) {
+/**
+ * "Clear Cutoff App" store listing (Design #11, phase 143). The behaviour is unchanged: hidden inside the
+ * mobile app's WebView and on a phone where the app is already installed (probe below); the button goes
+ * to the Play Store (Android) or the app scheme (iOS, no store link yet).
+ */
+export default function AppDownloadWidget() {
   const t = useTranslations();
+  const th = useTranslations("DashboardHome");
 
   // Hidden inside the mobile app's own WebView — promoting the app to a user
   // already inside it makes no sense. Also hidden on a mobile browser where
@@ -147,113 +141,51 @@ export default function AppDownloadWidget({
 
   if (hidden) return null;
 
+  const tiles = [
+    { Icon: Video, label: th("appVideo") },
+    { Icon: Bell, label: th("appReminders") },
+    { Icon: Gift, label: th("appFreeTopic") },
+  ];
+
   return (
-    <div
-      className={clsx(
-        "flex w-full flex-col md:flex-row items-center gap-4 md:gap-6 p-4 md:p-6",
-        bgColor,
-        rounded,
-      )}
-    >
-      {/* Phone art (existing asset), cropped to the top like the reference. */}
-      <div className="relative hidden h-[210px] w-[150px] shrink-0 overflow-hidden rounded-xl bg-[var(--color-primary-bg-soft)] md:block">
+    <section className={LEARN_CARD} data-testid="app-listing-card" aria-label={th("appName")}>
+      <div className="flex items-center gap-3">
         <Image
-          src="/images/app-download-illustration.png"
-          alt={t("appDownload.titleLine1")}
-          width={242}
-          height={274}
-          className="absolute left-1/2 top-4 h-auto w-[130px] -translate-x-1/2"
+          src="/web-app-manifest-192x192.png"
+          alt=""
+          width={52}
+          height={52}
+          className="size-[52px] shrink-0 rounded-[14px] shadow-sm"
         />
+        <div className="min-w-0 flex-1">
+          <p className="heading-medium !font-bold text-surface-gray-normal">{th("appName")}</p>
+          <p className="body-small !font-normal text-surface-gray-subtle">{t("appDownload.titleLine1")}</p>
+          <p className="body-xsmall mt-0.5 !font-bold text-[var(--color-success-strong)]">{th("appFreeDaily")}</p>
+        </div>
       </div>
 
-      <div className="flex-1 flex flex-col justify-center gap-4 w-full">
-        <h6 className="text-center md:text-left heading-large !font-semibold text-surface-gray-normal">
-          {t("appDownload.titleLine1")}
-          <br />
-          {t("appDownload.titleLine2")}
-        </h6>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
-          <FeatureRow
-            icon={
-              <PenIcon variant="book-pen" size={20} color="var(--color-brand)" />
-            }
-            title={t("appDownload.features.completeCourse.title")}
-            subtitle={t("appDownload.features.completeCourse.subtitle")}
-          />
-          <FeatureRow
-            icon={
-              <PenIcon variant="pencil" size={20} color="var(--color-brand)" />
-            }
-            title={t("appDownload.features.practiceMore.title")}
-            subtitle={t("appDownload.features.practiceMore.subtitle")}
-          />
-          <FeatureRow
-            icon={<TrophyIcon size={20} />}
-            title={t("appDownload.features.clearExam.title", {
-              exam: examTitle,
-            })}
-            subtitle={t("appDownload.features.clearExam.subtitle")}
-          />
-        </div>
-
-        <div className="flex flex-col gap-2 items-start w-full">
-          <div className="w-full md:max-w-[520px]">
-            <MainButton
-              fullWidth
-              bgColor="var(--color-brand)"
-              rounded="50px"
-              rightIcon={<ChevronRightIcon width={16} strokeWidth={3} />}
-              size="md"
-              text={t("appDownload.continueInApp")}
-              onClick={handleContinueInApp}
-            />
+      <div className="mt-3.5 grid grid-cols-3 gap-2">
+        {tiles.map(({ Icon, label }) => (
+          <div key={label} className={`rounded-xl px-1 py-2.5 text-center ${LEARN_SOFT}`}>
+            <span className="mb-1 flex justify-center text-brand">
+              <Icon size={18} aria-hidden="true" />
+            </span>
+            <span className="body-xsmall !font-semibold text-surface-gray-subtle">{label}</span>
           </div>
-          <RotatingBadge
-            animationDuration={0.45}
-            direction="up"
-            text={t("appDownload.unlockTopics")}
-            items={["Videos", "Notes", "PDFs", "Tests"]}
-          />
-        </div>
+        ))}
       </div>
 
-      {/* <div className="shrink-0">
-        <Image
-          src="/images/app-download-illustration.png"
-          alt={t("appDownload.titleLine1")}
-          width={242}
-          height={274}
-          className="w-[160px] md:w-[200px] h-auto"
-          priority
+      <div className="mt-3.5">
+        <MainButton
+          fullWidth
+          bgColor="var(--color-brand)"
+          rounded="50px"
+          rightIcon={<ChevronRightIcon width={16} strokeWidth={3} />}
+          size="md"
+          text={th("appGet")}
+          onClick={handleContinueInApp}
         />
-      </div> */}
-    </div>
-  );
-}
-
-function FeatureRow({
-  icon,
-  title,
-  subtitle,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <div className="w-9 h-9 shrink-0 rounded-md bg-brand/9 flex items-center justify-center">
-        {icon}
       </div>
-      <div>
-        <div className="heading-small !font-semibold text-surface-gray-normal">
-          {title}
-        </div>
-        <div className="body-small !font-normal text-surface-gray-muted">
-          {subtitle}
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

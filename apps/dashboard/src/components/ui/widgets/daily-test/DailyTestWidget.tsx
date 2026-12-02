@@ -1,47 +1,37 @@
 "use client";
 
-import clsx from "clsx";
-import { useCallback } from "react";
-import { useTranslations } from "next-intl";
+import { useCallback, useMemo } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { CheckCircleIcon } from "@heroicons/react/24/solid";
-import { BarChart3, Brain, CalendarDays, Clock, FileText, Lock, Target } from "lucide-react";
+import { Clock, FileText, Lock, Target } from "lucide-react";
 import MainButton from "../../button/main-button";
 import { useRouter } from "@/i18n/navigation";
-import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
-import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
 import { useDailyTestHistory } from "@/components/features/daily-tests/hooks/useDailyTestHistory";
 import { SECONDS_PER_QUESTION } from "@/components/features/daily-tests/constants";
 import { trackEvent } from "@/lib/analytics/browser";
 import { openSetupSheet, useSetupFirst } from "@/components/features/setup-first/useSetupFirstStore";
+import { useLearnCourse } from "@/components/features/learn/useLearnCourse";
+import { LEARN_SOFT } from "@/components/features/learn/styles";
 
-type DailyTestWidgetProps = {
-  bgColor?: string;
-  rounded?: string;
-};
+const LOCALE_TAG: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
 
 /**
- * Replaces the old standalone "Daily Tests" sidebar tab + its own exam
- * picker: daily tests are now personalized to whichever course the user is
- * already enrolled in (see PersonalizedDailyTestService on the backend), so
- * there's nothing left to pick — this card just opens that course's daily
- * test history directly. The question count / duration come from the
- * (cached) history the Daily Tests page itself uses.
+ * "Today's Free Test" - the Learn page's Daily Test, as the Design #11 ticket (phase 143): a date block
+ * (today), the title with a FREE pill, and under the dashed tear line the question count / minutes /
+ * "your level" chips and the Start button.
+ *
+ * Daily tests are personalized to whichever course the user is enrolled in (PersonalizedDailyTestService on
+ * the backend), so this card just opens that course's daily test history. The question count / duration
+ * come from the (cached) history the Daily Tests page itself uses; a chip whose number is not known yet is
+ * left out. Behaviour (setup lock, analytics, route) is unchanged from before the redesign.
  */
-export default function DailyTestWidget({
-  // Prominent by default: a soft brand wash + brand-tinted border set it
-  // apart from the plain white widgets around it on the Learn page.
-  bgColor = "bg-gradient-to-b from-[var(--color-primary-bg-soft)] to-white border border-brand/15",
-  rounded = "rounded-md",
-}: DailyTestWidgetProps) {
+export default function DailyTestWidget() {
   const t = useTranslations("DailyTests");
-  const { activeCourse, courses, isLoading } = useMyActiveCourses();
-  const focusedCourse = useSwiperCourseStore((s) => s.focusedCourse);
+  const th = useTranslations("DashboardHome");
+  const locale = useLocale();
+  const { course, isLoading } = useLearnCourse();
   const router = useRouter();
 
-  // `courses.active_course` covers the render between the data landing and
-  // useMyActiveCourses' effect copying it into `activeCourse`.
-  const course = focusedCourse ?? activeCourse ?? courses?.active_course ?? null;
   // Opaque id for the URL: the user's own enrollment uuid (never the exam's numeric id).
   const courseId = course?.uuid;
 
@@ -55,6 +45,17 @@ export default function DailyTestWidget({
   const setupActive = useSetupFirst();
   const setupLocked = setupActive && !course?.stage_id;
 
+  // Today's date for the ticket stub (weekday / day / month in the app language).
+  const stub = useMemo(() => {
+    const tag = LOCALE_TAG[locale] ?? "en-GB";
+    const now = new Date();
+    return {
+      weekday: new Intl.DateTimeFormat(tag, { weekday: "short" }).format(now),
+      day: new Intl.DateTimeFormat(tag, { day: "2-digit" }).format(now),
+      month: new Intl.DateTimeFormat(tag, { month: "short" }).format(now),
+    };
+  }, [locale]);
+
   const handleOpen = useCallback(async () => {
     if (!courseId) return;
 
@@ -67,92 +68,76 @@ export default function DailyTestWidget({
 
     await trackEvent("Content Started", {
       source: "daily_test_widget",
-      exam_name: course?.exam?.short_name!,
+      exam_name: course?.exam?.short_name ?? "",
     });
     router.push(`/daily-tests/${courseId}`);
   }, [courseId, course, router]);
 
-  // While the course loads, keep the card (values show "-", the button waits
-  // for the id): it used to appear only after load and push the page down
-  // (CC-116).
+  // While the course loads, keep the card (the button waits for the id): it used to appear only after
+  // load and push the page down (CC-116).
   if (!courseId && !isLoading) return null;
 
   return (
-    <div className={clsx("flex h-full flex-col justify-between gap-4 p-4 md:p-5", bgColor, rounded)}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-sm">
-            <CalendarDays size={24} />
-          </span>
-          <div>
-            <h6 className="heading-large !font-semibold">{t("history.titleToday")}</h6>
-            <div className="body-small !font-normal text-surface-gray-muted">{t("widget.subtitle")}</div>
+    <section
+      className="relative rounded-2xl border-[1.5px] border-brand/20 bg-white"
+      data-testid="daily-test-ticket"
+      aria-label={th("ticketTitle")}
+    >
+      <div className="flex items-stretch">
+        <div className="flex w-[70px] shrink-0 flex-col items-center justify-center rounded-tl-[14px] bg-gradient-to-br from-brand to-[var(--color-brand-dark)] py-3 text-white">
+          <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{stub.weekday}</span>
+          <span className="heading-xlarge !font-bold leading-none">{stub.day}</span>
+          <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{stub.month}</span>
+        </div>
+        <div className="min-w-0 flex-1 py-3.5 pr-3.5 pl-4">
+          <div className="flex items-center gap-1.5">
+            <h2 className="heading-medium !font-bold truncate text-surface-gray-normal">{th("ticketTitle")}</h2>
+            <span className="body-xsmall shrink-0 rounded-full bg-brand px-2 py-0.5 !font-bold text-white">{th("ticketFree")}</span>
           </div>
-        </div>
-        <span className="flex shrink-0 items-center gap-1.5">
-          <span className="body-xsmall shrink-0 rounded-full bg-[var(--color-success-bg-soft)] px-2.5 py-0.5 !font-semibold text-[var(--color-success-strong)]">
-            {t("widget.new")}
-          </span>
-        </span>
-      </div>
-
-      {setupLocked ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-6 text-center" data-testid="daily-test-setup-locked">
-          <Lock size={18} className="shrink-0 text-surface-gray-muted" aria-hidden="true" />
-          <p className="body-medium text-surface-gray-muted">{t("widget.setupLocked")}</p>
-        </div>
-      ) : (
-      <div className="grid grid-cols-3 divide-x divide-gray-200 rounded-lg bg-white py-6">
-        <StatCell icon={<FileText size={28} />} value={questions != null ? String(questions) : "-"} label={t("widget.questions")} />
-        <StatCell
-          icon={<Clock size={28} />}
-          value={minutes != null ? t("list.minutesShort", { count: minutes }) : "-"}
-          label={t("widget.duration")}
-        />
-        <StatCell icon={<BarChart3 size={28} />} value={t("widget.personalizedShort")} label={t("widget.toYourLevel")} />
-      </div>
-      )}
-
-      {/* Three quick reasons — reuses the icons already on this page. */}
-      <div className="hidden md:grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <FeatureChip icon={<Target size={20} className="text-brand" />} text={t("widget.chipTopics")} />
-        <FeatureChip icon={<BarChart3 size={20} className="text-[var(--color-success-strong)]" />} text={t("widget.chipProgress")} />
-        <FeatureChip icon={<Brain size={20} className="text-purple-500" />} text={t("widget.chipConsistency")} />
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <MainButton
-          fullWidth
-          variant="solid"
-          rightIcon={<ChevronRightIcon width={16} strokeWidth={3} />}
-          size="md"
-          text={setupLocked ? t("widget.finishSetup") : todays?.attempted ? t("widget.open") : t("widget.startToday")}
-          onClick={handleOpen}
-        />
-        <div className="flex items-center gap-2 rounded-lg bg-[var(--color-success-bg-soft)] px-3 py-2">
-          <CheckCircleIcon className="size-5 shrink-0 text-[var(--color-success-strong)]" aria-hidden="true" />
-          <p className="body-small !font-medium text-surface-gray-normal">{t("widget.streakNote")}</p>
+          <p className="body-small !font-normal text-surface-gray-subtle">{th("ticketSub")}</p>
         </div>
       </div>
-    </div>
+
+      {/* Tear line with the two notches (they take the page colour). */}
+      <div className="relative border-t-2 border-dashed border-brand/20 px-4 pt-3 pb-4">
+        <i aria-hidden="true" className="absolute -top-[9px] -left-[9px] block size-4 rounded-full border border-gray-200 bg-[var(--color-background-gray-subtle)]" />
+        <i aria-hidden="true" className="absolute -top-[9px] -right-[9px] block size-4 rounded-full border border-gray-200 bg-[var(--color-background-gray-subtle)]" />
+
+        {setupLocked ? (
+          <div className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-4 text-center" data-testid="daily-test-setup-locked">
+            <Lock size={18} className="shrink-0 text-surface-gray-muted" aria-hidden="true" />
+            <p className="body-medium text-surface-gray-muted">{t("widget.setupLocked")}</p>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {questions != null && (
+              <Chip icon={<FileText size={12} />} text={th("ticketQuestions", { count: questions })} />
+            )}
+            {minutes != null && <Chip icon={<Clock size={12} />} text={t("list.minutesShort", { count: minutes })} />}
+            <Chip icon={<Target size={12} />} text={th("ticketLevel")} />
+          </div>
+        )}
+
+        <div className="mt-3">
+          <MainButton
+            fullWidth
+            variant="solid"
+            rightIcon={<ChevronRightIcon width={16} strokeWidth={3} />}
+            size="md"
+            text={setupLocked ? t("widget.finishSetup") : todays?.attempted ? t("widget.open") : t("widget.startToday")}
+            onClick={handleOpen}
+          />
+        </div>
+      </div>
+    </section>
   );
 }
 
-function FeatureChip({ icon, text }: { icon: React.ReactNode; text: string }) {
+function Chip({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-white/70 px-3 py-3">
-      <span className="shrink-0">{icon}</span>
-      <p className="body-small !font-normal leading-tight text-surface-gray-muted">{text}</p>
-    </div>
-  );
-}
-
-function StatCell({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-1 px-2 text-center">
-      <span className="text-brand">{icon}</span>
-      <p className="body-large !font-semibold leading-tight">{value}</p>
-      <p className="body-xsmall leading-tight text-surface-gray-muted">{label}</p>
-    </div>
+    <span className={`body-xsmall inline-flex items-center gap-1 rounded-lg px-2 py-1 !font-semibold text-surface-gray-subtle ${LEARN_SOFT}`}>
+      {icon}
+      {text}
+    </span>
   );
 }
