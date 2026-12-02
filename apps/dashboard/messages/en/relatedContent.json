@@ -6,57 +6,55 @@
       "trends": "Trends",
       "concepts": "Concepts"
     },
-
     "notes": {
       "detailedTitle": "Detailed Notes",
       "detailedSubtitle": "Complete explanation to understand the topic",
       "quickTitle": "Quick Revision Notes (Coming soon)",
       "quickSubtitle": "1-page summary for last-minute revision",
-
       "meta": {
         "pages": "Pages",
         "updatedFor": "Updated for",
         "language": "Language"
       },
-
       "buttons": {
         "download": "Download PDF",
         "view": "View Notes",
         "notify": "Notify me when available"
       },
-
-      "footerHint": "Best for first-time learning & clarity"
+      "footerHint": "Best for first-time learning & clarity",
+      "download": {
+        "preparing": "Preparing your PDF…",
+        "done": "Downloaded",
+        "started": "Download started",
+        "startedHint": "Open it from your notifications.",
+        "retry": "Try again",
+        "cancel": "Cancel download"
+      }
     },
-
     "bonusVideos": {
       "title": "Same topic, different teachers",
       "subtitle": "Watch only if the main video wasn’t clear",
       "startVideo": "Start Video"
     },
-
     "trends": {
       "title": "Trends from Previous Exam",
       "subtitle": "Based on recent {examName} exams",
-
       "labels": {
         "topicImportance": "Topic Importance",
         "questionsAsked": "Questions Asked",
         "lastAppeared": "Last Appeared",
         "questionsPerExam": "Questions (per exam)"
       },
-
       "values": {
         "questionsRange": "{min}-{max} questions",
         "questionsExact": "{count, plural, one {# question} other {# questions}}",
         "questionsCount": "{{count}} per exam",
         "basedOnYears": "(Based on {{years}} year)"
       },
-
       "buttons": {
         "viewQuestions": "View CTET Questions ({{count}})"
       }
     },
-
     "concepts": {
       "title": "Jump to exact concept in video",
       "subtitle": "Click on any concept for faster learning and revision",

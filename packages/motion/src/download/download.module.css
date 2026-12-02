@@ -136,6 +136,7 @@
   cursor: pointer;
   transition: background-color 0.3s, box-shadow 0.3s, transform 0.12s;
 }
+.morphCompact { display: flex; width: 100%; min-width: 0; height: 40px; font-size: 14px; }
 .morph:active { transform: translateY(2px); }
 .morph.preparing, .morph.downloading { background: #1a72cc; box-shadow: 0 4px 0 #0b4f94; }
 .morph.done { background: var(--cc-success); box-shadow: 0 4px 0 #0a8a4f; }

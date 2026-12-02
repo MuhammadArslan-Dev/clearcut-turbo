@@ -41,7 +41,8 @@ import { GraphIcon } from "./RelatedContentWrapper";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
 import { useVideoPlayerStore } from "../../store/useVideoPlayerStore";
 import { getAuthTokenClient } from "@/lib/auth-token-client";
-import { toast } from "react-toastify";
+import { DownloadCard } from "@clearcut/motion/download";
+import type { DownloadStatus } from "@clearcut/motion/download";
 import {
   ContentItem,
   NoteItem,
@@ -102,82 +103,78 @@ function isReactNativeWebView() {
   return typeof window !== "undefined" && !!(window as any).ReactNativeWebView;
 }
 
+/**
+ * React Native app (Android): start the save from a hidden iframe pointed at the backend's `serve=1`
+ * URL. The WebView's own download listener saves the answer into Downloads with a system notification,
+ * so the learner never leaves the app (the old `window.open` handed the URL to Chrome - phase 144).
+ * An iframe, not `location.assign`: if the server answers an error page it must not replace the app.
+ */
+function startInAppDownload(noteId: number, filename: string) {
+  const baseUrl = process.env.NEXT_PUBLIC_LARAVEL_MAIN_BACKEND ?? "http://clearcutoff-main-backend.test/api";
+  const authToken = getAuthTokenClient();
+  if (!authToken) throw new Error("Not authenticated.");
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.tabIndex = -1;
+  frame.style.cssText = "position:absolute;width:0;height:0;border:0;visibility:hidden";
+  frame.src = `${baseUrl}/v2/preparation/open-note/${noteId}?token=${encodeURIComponent(authToken)}&serve=1&filename=${encodeURIComponent(filename)}&_t=${Date.now()}`;
+  document.body.appendChild(frame);
+  setTimeout(() => frame.remove(), 60_000);
+}
+
 export async function downloadFromBackend(
   noteId: number,
   filename = "notes.pdf",
-  onProgress?: (percent: number) => void,
-): Promise<string | null> {
+  /** 0-1 when the server sends Content-Length, null when the size is unknown (show an indeterminate state) */
+  onProgress?: (fraction: number | null) => void,
+  signal?: AbortSignal,
+): Promise<string> {
   const baseUrl =
     process.env.NEXT_PUBLIC_LARAVEL_MAIN_BACKEND ??
     "http://clearcutoff-main-backend.test/api";
   const authToken = getAuthTokenClient();
-
-  if (isReactNativeWebView()) {
-    if (!authToken) throw new Error("Not authenticated.");
-    window.open(
-      `${baseUrl}/v2/preparation/open-note/${noteId}?token=${encodeURIComponent(authToken)}&filename=${encodeURIComponent(filename)}`,
-      "_blank",
-    );
-    return null;
-  }
-
   if (!authToken) throw new Error("Not authenticated.");
   const downloadUrl = `${baseUrl}/v2/preparation/download-note/${noteId}`;
 
-  let simulated = 0;
-  let intervalId: ReturnType<typeof setInterval> | null = null;
-  if (onProgress) {
-    onProgress(0);
-    intervalId = setInterval(() => {
-      simulated += (88 - simulated) * 0.08;
-      onProgress(Math.floor(simulated));
-    }, 300);
-  }
+  const response = await fetch(downloadUrl, {
+    headers: { Authorization: `Bearer ${authToken}` },
+    signal,
+  });
+  if (!response.ok || !response.body) throw new Error(`Download failed: ${response.status}`);
 
-  try {
-    const response = await fetch(downloadUrl, {
-      headers: { Authorization: `Bearer ${authToken}` },
-    });
-    if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+  const contentLength = response.headers.get("Content-Length");
+  const total = contentLength ? parseInt(contentLength, 10) : null;
+  onProgress?.(total ? 0 : null);
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  let lastPaint = 0;
 
-    const contentLength = response.headers.get("Content-Length");
-    const total = contentLength ? parseInt(contentLength, 10) : null;
-    const reader = response.body!.getReader();
-    const chunks: Uint8Array[] = [];
-    let received = 0;
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        chunks.push(value);
-        received += value.length;
-        if (total && onProgress) {
-          const realPct = Math.min(Math.round((received / total) * 100), 99);
-          const display = Math.max(realPct, Math.floor(simulated));
-          simulated = display;
-          onProgress(display);
-        }
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      received += value.length;
+      const now = performance.now();
+      if (total && onProgress && now - lastPaint > 80) {
+        lastPaint = now;
+        onProgress(Math.min(received / total, 0.99));
       }
     }
-
-    if (intervalId) clearInterval(intervalId);
-    onProgress?.(100);
-
-    const blob = new Blob(chunks, { type: "application/pdf" });
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    // The caller revokes it (View no longer uses this blob: it opens the note's own link).
-    return blobUrl;
-  } catch (e) {
-    if (intervalId) clearInterval(intervalId);
-    throw e;
   }
+  onProgress?.(1);
+
+  const blob = new Blob(chunks as BlobPart[], { type: "application/pdf" });
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  // The caller revokes it (View no longer uses this blob: it opens the note's own link).
+  return blobUrl;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -185,7 +182,19 @@ export async function downloadFromBackend(
 /* -------------------------------------------------------------------------- */
 
 export function Notes({ notes }: { notes?: NoteItem[] | null }) {
-  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
+  // Download button state (phase 144): drives the shared motion download animation.
+  const [dl, setDl] = useState<{ status: DownloadStatus; progress: number | null }>({ status: "idle", progress: 0 });
+  const dlBusy = dl.status === "preparing" || dl.status === "downloading";
+  const dlAbort = useRef<AbortController | null>(null);
+  const dlTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tDl = useTranslations("relatedContent.studyTabs.notes.download");
+  useEffect(
+    () => () => {
+      dlAbort.current?.abort();
+      if (dlTimer.current) clearTimeout(dlTimer.current);
+    },
+    [],
+  );
   // CC-176: "View notes" opens the note's own link in the shared PDF viewer straight away (a new tab on
   // phones, a modal on desktop) instead of waiting for a full download first.
   const { openPdf, viewer: pdfViewer } = usePdfViewer();
@@ -204,14 +213,32 @@ export function Notes({ notes }: { notes?: NoteItem[] | null }) {
   const { caps } = useProgressCapabilities();
 
   const handleDownload = async (note: NoteItem) => {
-    // The button stays tappable while a download runs (a disabled one swallows the tap); extra taps are ignored.
-    if (!note || downloadProgress !== null) return;
-    setDownloadProgress(0);
+    // Extra taps while a download runs are ignored (one request per attempt).
+    if (!note || dlBusy) return;
+    if (dlTimer.current) clearTimeout(dlTimer.current);
+    const ac = new AbortController();
+    dlAbort.current = ac;
+    setDl({ status: "preparing", progress: 0 });
     try {
       const filename = `${selectedTopic?.name ?? "notes"}.pdf`;
-      const blobUrl = await downloadFromBackend(note.id, filename, (p) => setDownloadProgress(p));
+      let blobUrl: string | null = null;
+      if (isReactNativeWebView()) {
+        // The system saves the file; there is no progress to show, so the animation stays indeterminate.
+        startInAppDownload(note.id, filename);
+        setDl({ status: "downloading", progress: null });
+        await new Promise((r) => setTimeout(r, 1400));
+      } else {
+        blobUrl = await downloadFromBackend(
+          note.id,
+          filename,
+          (p) => setDl({ status: p === null || p > 0 ? "downloading" : "preparing", progress: p }),
+          ac.signal,
+        );
+      }
       // The browser has already started saving the file; release the blob a little later.
       if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+      setDl({ status: "done", progress: 1 });
+      dlTimer.current = setTimeout(() => setDl({ status: "idle", progress: 0 }), 4000);
       trackEvent("Notes Downloaded", {
         content_id: "Notes",
         chapter_name: selectedChapter?.name!,
@@ -219,9 +246,8 @@ export function Notes({ notes }: { notes?: NoteItem[] | null }) {
       });
       markVideoWatch("notes_downloaded");
     } catch {
-      toast.error("Failed to download notes. Please try again.");
-    } finally {
-      setDownloadProgress(null);
+      // Cancelled by the learner: back to idle, no error.
+      setDl(ac.signal.aborted ? { status: "idle", progress: 0 } : { status: "error", progress: 0 });
     }
   };
 
@@ -457,47 +483,58 @@ export function Notes({ notes }: { notes?: NoteItem[] | null }) {
                       </Button>
                     </motion.div>
 
-                    <Button
-                      onClick={() => handleDownload(filterNotes as NoteItem)}
-                      aria-disabled={downloadProgress !== null}
-                      sx={{
-                        padding: "2px 12px",
-                        borderRadius: "50px",
-                      }}
-                      size="sm"
-                      fullWidth
-                      variant="plain"
-                      className="touch-manipulation"
-                    >
-                      {downloadProgress !== null ? (
-                        <div className="flex flex-col items-center gap-1 w-full py-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <div className="w-3 h-3 border-2 border-[#0083ff] border-t-transparent rounded-full animate-spin" />
-                            <Text as="p" color="primary-dark" weight="semibold" variant="body-small">
-                              {downloadProgress}%
+                    {/* Fixed-height slot: the idle link and the motion pill swap without moving the card. */}
+                    <div className="min-h-10 flex items-center">
+                      {dl.status === "idle" ? (
+                        <Button
+                          onClick={() => handleDownload(filterNotes as NoteItem)}
+                          sx={{
+                            padding: "2px 12px",
+                            borderRadius: "50px",
+                          }}
+                          size="sm"
+                          fullWidth
+                          variant="plain"
+                          className="touch-manipulation"
+                        >
+                          <div className="flex gap-1">
+                            <Text
+                              as="p"
+                              color="primary-dark"
+                              weight="semibold"
+                              variant="body-small"
+                            >
+                              {t("notes.buttons.download")}
                             </Text>
+                            <ArrowIcon variant="download" color="#0083ff" />
                           </div>
-                          <div className="w-full bg-blue-100 rounded-full h-1">
-                            <div
-                              className="bg-[#0083ff] h-1 rounded-full transition-all duration-200"
-                              style={{ width: `${downloadProgress}%` }}
-                            />
-                          </div>
-                        </div>
+                        </Button>
                       ) : (
-                        <div className="flex gap-1">
-                          <Text
-                            as="p"
-                            color="primary-dark"
-                            weight="semibold"
-                            variant="body-small"
-                          >
-                            {t("notes.buttons.download")}
-                          </Text>
-                          <ArrowIcon variant="download" color="#0083ff" />
-                        </div>
+                        <DownloadCard
+                          variant="button"
+                          compact
+                          title=""
+                          meta=""
+                          status={dl.status}
+                          progress={dl.progress}
+                          labels={{
+                            preparing: tDl("preparing"),
+                            downloaded: isReactNativeWebView() ? tDl("started") : tDl("done"),
+                            retry: tDl("retry"),
+                            cancel: tDl("cancel"),
+                          }}
+                          onDownload={() => handleDownload(filterNotes as NoteItem)}
+                          onRetry={() => handleDownload(filterNotes as NoteItem)}
+                          onCancel={() => dlAbort.current?.abort()}
+                          onOpen={() => handleDownload(filterNotes as NoteItem)}
+                        />
                       )}
-                    </Button>
+                    </div>
+                    {isReactNativeWebView() && dl.status === "done" && (
+                      <Text as="p" variant="body-small" color="gray-muted" className="text-center" role="status">
+                        {tDl("startedHint")}
+                      </Text>
+                    )}
                   </div>
                 </div>
               </Card>
