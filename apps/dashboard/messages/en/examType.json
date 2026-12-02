@@ -6,12 +6,12 @@
   "subtitle": "{count, plural, one {# exam} other {# exams}} · pick one and start a {days}-day free trial",
   "subtitleMonth": "{count, plural, one {# exam} other {# exams}} · {month} this month · pick one and start a {days}-day free trial",
   "searchPlaceholder": "Search exams, e.g. CTET, REET",
-  "myExams": "My exams",
+  "myExams": "Continue learning",
   "addAnother": "Add another exam",
   "addAnotherHint": "Prepare for more exams with one plan",
-  "thisMonth": "This month",
-  "dateTba": "Date to be announced",
-  "held": "Held · next cycle",
+  "thisMonth": "Exams this month",
+  "dateTba": "Dates coming soon",
+  "held": "Held earlier",
   "daysLeft": "{days, plural, one {# day left} other {# days left}}",
   "today": "Today",
   "inDays": "{days, plural, one {# day} other {# days}}",
@@ -27,5 +27,10 @@
   "swipe": "swipe",
   "scrollLeft": "Scroll left",
   "scrollRight": "Scroll right",
-  "noResults": "No exams found"
+  "noResults": "No exams found",
+  "myExamsSub": "Pick up where you left off",
+  "thisMonthSub": "Prepare before the date",
+  "monthSub": "Prepare before the date",
+  "dateTbaSub": "Date not announced yet",
+  "heldSub": "Get ready for the next cycle"
 }

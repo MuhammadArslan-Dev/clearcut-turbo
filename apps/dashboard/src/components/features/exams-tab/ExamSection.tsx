@@ -3,7 +3,26 @@
 import { useRef, type ReactNode } from "react";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, Bell, ChevronLeft, ChevronRight, Clock, RotateCw } from "lucide-react";
+import { GraduationCapIcon } from "@/components/ui/icons";
+
+/** Section title tile (design "improved section titles"): soft tinted square + coloured icon, product tokens only. */
+const TONE = {
+  brand: "bg-[var(--color-primary-bg-soft)] text-brand",
+  danger: "bg-[var(--color-danger-bg-soft)] text-[var(--color-danger)]",
+  gray: "bg-gray-200 text-[var(--color-text-gray-subtle)]",
+  light: "bg-gray-200/70 text-surface-gray-muted",
+} as const;
+export type SectionTone = keyof typeof TONE;
+export type SectionIcon = "grad" | "clock" | "bell" | "refresh";
+
+function SectionIconView({ icon }: { icon: SectionIcon }) {
+  const p = { size: 20, "aria-hidden": true } as const;
+  if (icon === "grad") return <GraduationCapIcon size={20} variant="outline" color="currentColor" />;
+  if (icon === "clock") return <Clock {...p} />;
+  if (icon === "bell") return <Bell {...p} />;
+  return <RotateCw {...p} />;
+}
 
 /**
  * Titled swipe row (Exams tab, phase 145): phone = edge-to-edge snap row with a "swipe" hint; desktop = same row
@@ -15,7 +34,9 @@ export default function ExamSection({
   count,
   children,
   itemClass,
-  dotClass,
+  subtitle,
+  icon,
+  tone,
 }: {
   id?: string;
   title: string;
@@ -23,8 +44,10 @@ export default function ExamSection({
   children: ReactNode;
   /** Tailwind width of one card, e.g. "basis-[78%] md:basis-[340px]". */
   itemClass: string;
-  /** Small coloured dot before the title (design: red / grey / light grey). */
-  dotClass?: string;
+  /** One-line muted sub-title under the title. */
+  subtitle?: string;
+  icon: SectionIcon;
+  tone: SectionTone;
 }) {
   const t = useTranslations("examType");
   const ref = useRef<HTMLDivElement | null>(null);
@@ -36,15 +59,20 @@ export default function ExamSection({
 
   return (
     <section id={id} className="scroll-mt-4" data-testid={id ? `exams-${id}` : undefined}>
-      <div className="mb-2 mt-5 flex items-center gap-2 px-4 md:mb-3 md:mt-7 md:px-9">
-        {dotClass && <span className={clsx("block h-2 w-2 rounded-full", dotClass)} aria-hidden="true" />}
-        <h2 className="heading-large !font-bold text-surface-gray-normal">{title}</h2>
-        {count != null && (
-          <span className="body-xsmall rounded-full border border-gray-200 bg-white px-2 !font-bold text-surface-gray-muted">
-            {count}
-          </span>
-        )}
-        <span className="ml-auto flex items-center gap-2">
+      <div className="mb-3 mt-6 flex items-center gap-3 px-4 md:mb-3.5 md:mt-8 md:px-9">
+        <span className={clsx("flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl md:h-11 md:w-11 md:rounded-[13px]", TONE[tone])}>
+          <SectionIconView icon={icon} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="heading-large !font-bold flex items-center gap-2 text-surface-gray-normal">
+            <span className="min-w-0 truncate">{title}</span>
+            {count != null && (
+              <span className={clsx("body-xsmall shrink-0 rounded-full px-2 py-0.5 !font-bold", TONE[tone])}>{count}</span>
+            )}
+          </h2>
+          {subtitle && <p className="body-small text-surface-gray-subtle">{subtitle}</p>}
+        </div>
+        <span className="flex shrink-0 items-center gap-2">
           <span className="body-xsmall flex items-center gap-1 !font-semibold text-surface-gray-muted md:hidden">
             {t("swipe")} <ArrowRight size={13} aria-hidden="true" />
           </span>
