@@ -147,11 +147,14 @@ export default function MyCoursesWrapTwo({
   activeCourse,
   allCourses,
   isLoading,
+  hideTitle = false,
 }: {
   allCourses?: ExamEnrollmentWithExam[] | [null];
   activeCourse?: ExamEnrollmentWithExam | null;
   data?: MyCoursesResponse | null;
   isLoading?: boolean;
+  /** Learn page (Design #11 polish): no "My Courses" heading above the card. Default false = unchanged. */
+  hideTitle?: boolean;
 }) {
   const open = useCourseStore((s) => s.open);
   const queryClient = useQueryClient();
@@ -371,9 +374,11 @@ export default function MyCoursesWrapTwo({
   return (
     <section className="space-y-3">
       <div className="bg-[#0053A2] px-5 h-full pb-1 pt-4 md:p-4 md:rounded-md flex flex-col md:gap-3">
-        <div className="heading-large !font-semibold text-white">
-          {t("myCourses.title")}
-        </div>
+        {!hideTitle && (
+          <div className="heading-large !font-semibold text-white">
+            {t("myCourses.title")}
+          </div>
+        )}
 
         {/* 📱 MOBILE */}
         <div className="md:hidden">

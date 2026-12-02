@@ -2,15 +2,13 @@
 
 import React, { memo, useMemo } from "react";
 import clsx from "clsx";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Check, Flame, Star, X } from "lucide-react";
 import { useLearningStreak } from "@/hooks/course/useLearningStreak";
 import { LEARN_CARD, LEARN_SOFT } from "@/components/features/learn/styles";
 import { calendarWeek } from "./weekOf";
 
 export { STREAK_QUERY_KEY } from "@/hooks/course/useLearningStreak";
-
-const LOCALE_TAG: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
 
 /**
  * Learn page streak + daily goal (Design #11, "Streak + daily goal"), all from `GET /v2/streak`:
@@ -22,14 +20,9 @@ const LOCALE_TAG: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-I
 const LearningStreak: React.FC = () => {
   const t = useTranslations("DashboardHome");
   const tl = useTranslations("learningStreak");
-  const locale = useLocale();
   const { data: streak } = useLearningStreak();
 
   const week = useMemo(() => (streak ? calendarWeek(streak.week) : null), [streak]);
-  const weekdayFmt = useMemo(
-    () => new Intl.DateTimeFormat(LOCALE_TAG[locale] ?? "en-GB", { weekday: "short", timeZone: "UTC" }),
-    [locale],
-  );
 
   if (!streak) return null;
 
@@ -88,7 +81,7 @@ const LearningStreak: React.FC = () => {
             {week.map((d, i) => {
               const isToday = d.day.toLowerCase() === "today";
               const [y, m, dd] = d.date.split("-").map(Number);
-              const label = weekdayFmt.format(new Date(Date.UTC(y, m - 1, dd)));
+              const label = t("weekdayShort", { d: String(new Date(Date.UTC(y, m - 1, dd)).getUTCDay()) });
               const future = i > todayIdx;
               return (
                 <div

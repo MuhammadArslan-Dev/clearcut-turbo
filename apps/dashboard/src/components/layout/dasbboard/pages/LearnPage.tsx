@@ -134,6 +134,7 @@ export default function LearnPage() {
                     allCourses={allCourses}
                     data={courses}
                     isLoading={isFetching}
+                    hideTitle
                   />
                   {!hideForSetup && (
                     <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
