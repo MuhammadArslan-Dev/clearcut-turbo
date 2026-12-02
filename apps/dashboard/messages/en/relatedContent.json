@@ -25,10 +25,12 @@
       "download": {
         "preparing": "Preparing your PDF…",
         "done": "Downloaded",
-        "started": "Download started",
-        "startedHint": "Open it from your notifications.",
         "retry": "Try again",
-        "cancel": "Cancel download"
+        "cancel": "Cancel download",
+        "saved": "Saved to Downloads",
+        "savedHint": "Find it in Notifications or Files",
+        "doneHint": "Saved to your device",
+        "open": "Open"
       }
     },
     "bonusVideos": {

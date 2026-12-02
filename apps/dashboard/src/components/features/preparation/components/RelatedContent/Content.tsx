@@ -41,7 +41,7 @@ import { GraphIcon } from "./RelatedContentWrapper";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
 import { useVideoPlayerStore } from "../../store/useVideoPlayerStore";
 import { getAuthTokenClient } from "@/lib/auth-token-client";
-import { DownloadCard } from "@clearcut/motion/download";
+import { DownloadAction } from "@clearcut/motion/download";
 import type { DownloadStatus } from "@clearcut/motion/download";
 import {
   ContentItem,
@@ -98,6 +98,18 @@ export default function Content({
 /* -------------------------------------------------------------------------- */
 /*                               HELPERS                                      */
 /* -------------------------------------------------------------------------- */
+
+/** Topic name as a safe file name: no path/reserved characters, spaces collapsed, max 80, Devanagari kept. */
+export function toPdfFileName(name?: string | null): string {
+  const clean = (name ?? "")
+    .replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\.+/, "")
+    .slice(0, 80)
+    .trim();
+  return `${clean || "notes"}.pdf`;
+}
 
 function isReactNativeWebView() {
   return typeof window !== "undefined" && !!(window as any).ReactNativeWebView;
@@ -187,6 +199,7 @@ export function Notes({ notes }: { notes?: NoteItem[] | null }) {
   const dlBusy = dl.status === "preparing" || dl.status === "downloading";
   const dlAbort = useRef<AbortController | null>(null);
   const dlTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dlFileUrl = useRef<string | null>(null);
   const tDl = useTranslations("relatedContent.studyTabs.notes.download");
   useEffect(
     () => () => {
@@ -220,7 +233,7 @@ export function Notes({ notes }: { notes?: NoteItem[] | null }) {
     dlAbort.current = ac;
     setDl({ status: "preparing", progress: 0 });
     try {
-      const filename = `${selectedTopic?.name ?? "notes"}.pdf`;
+      const filename = toPdfFileName(selectedTopic?.name);
       let blobUrl: string | null = null;
       if (isReactNativeWebView()) {
         // The system saves the file; there is no progress to show, so the animation stays indeterminate.
@@ -236,9 +249,16 @@ export function Notes({ notes }: { notes?: NoteItem[] | null }) {
         );
       }
       // The browser has already started saving the file; release the blob a little later.
-      if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+      if (blobUrl) {
+        const url = blobUrl;
+        dlFileUrl.current = url;
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+          if (dlFileUrl.current === url) dlFileUrl.current = null;
+        }, 60_000);
+      }
       setDl({ status: "done", progress: 1 });
-      dlTimer.current = setTimeout(() => setDl({ status: "idle", progress: 0 }), 4000);
+      dlTimer.current = setTimeout(() => setDl({ status: "idle", progress: 0 }), 4800);
       trackEvent("Notes Downloaded", {
         content_id: "Notes",
         chapter_name: selectedChapter?.name!,
@@ -483,58 +503,31 @@ export function Notes({ notes }: { notes?: NoteItem[] | null }) {
                       </Button>
                     </motion.div>
 
-                    {/* Fixed-height slot: the idle link and the motion pill swap without moving the card. */}
-                    <div className="min-h-10 flex items-center">
-                      {dl.status === "idle" ? (
-                        <Button
-                          onClick={() => handleDownload(filterNotes as NoteItem)}
-                          sx={{
-                            padding: "2px 12px",
-                            borderRadius: "50px",
-                          }}
-                          size="sm"
-                          fullWidth
-                          variant="plain"
-                          className="touch-manipulation"
-                        >
-                          <div className="flex gap-1">
-                            <Text
-                              as="p"
-                              color="primary-dark"
-                              weight="semibold"
-                              variant="body-small"
-                            >
-                              {t("notes.buttons.download")}
-                            </Text>
-                            <ArrowIcon variant="download" color="#0083ff" />
-                          </div>
-                        </Button>
-                      ) : (
-                        <DownloadCard
-                          variant="button"
-                          compact
-                          title=""
-                          meta=""
-                          status={dl.status}
-                          progress={dl.progress}
-                          labels={{
-                            preparing: tDl("preparing"),
-                            downloaded: isReactNativeWebView() ? tDl("started") : tDl("done"),
-                            retry: tDl("retry"),
-                            cancel: tDl("cancel"),
-                          }}
-                          onDownload={() => handleDownload(filterNotes as NoteItem)}
-                          onRetry={() => handleDownload(filterNotes as NoteItem)}
-                          onCancel={() => dlAbort.current?.abort()}
-                          onOpen={() => handleDownload(filterNotes as NoteItem)}
-                        />
-                      )}
+                    {/* DownloadAction keeps a fixed 48px height in every state, so the card never jumps. */}
+                    <div className="w-full">
+                      <DownloadAction
+                        status={dl.status}
+                        progress={dl.progress}
+                        labels={{
+                          download: t("notes.buttons.download"),
+                          working: tDl("preparing"),
+                          resultTitle: isReactNativeWebView() ? tDl("saved") : tDl("done"),
+                          resultHint: isReactNativeWebView() ? tDl("savedHint") : tDl("doneHint"),
+                          open: tDl("open"),
+                          retry: tDl("retry"),
+                          cancel: tDl("cancel"),
+                        }}
+                        onDownload={() => handleDownload(filterNotes as NoteItem)}
+                        onRetry={() => handleDownload(filterNotes as NoteItem)}
+                        onCancel={() => dlAbort.current?.abort()}
+                        // Only where a real open exists (browser object URL); the app cannot open the saved file.
+                        onOpen={
+                          !isReactNativeWebView() && dlFileUrl.current
+                            ? () => window.open(dlFileUrl.current!, "_blank", "noopener")
+                            : undefined
+                        }
+                      />
                     </div>
-                    {isReactNativeWebView() && dl.status === "done" && (
-                      <Text as="p" variant="body-small" color="gray-muted" className="text-center" role="status">
-                        {tDl("startedHint")}
-                      </Text>
-                    )}
                   </div>
                 </div>
               </Card>
