@@ -26,6 +26,15 @@ cmds = [
   "pnpm install --frozen-lockfile",
 ]
 
+# Persist pnpm's REAL store between deploys. Nixpacks hard-codes its pnpm cache
+# mount to /root/.local/share/pnpm/store/v3 (PNPM_CACHE_DIR in its node
+# provider), but pnpm 10 keeps its store in .../store/v10, so that default mount
+# was never used and every deploy re-downloaded all ~1200 packages (~85 s).
+# Setting cacheDirectories here replaces the provider's v3 entry with the v10
+# path (an absolute path is mounted as-is). Empty cache = same behaviour as
+# before. If pnpm is ever bumped to another major, change v10 to match.
+cacheDirectories = ["/root/.local/share/pnpm/store/v10"]
+
 [phases.build]
 # --filter=dashboard builds the app plus only the workspace packages it actually
 # depends on. A bare `pnpm build` would also build apps/landing, which fetches
