@@ -120,5 +120,10 @@
     "recommended": "Recommended",
     "needHelp": "Need help? Chat on WhatsApp",
     "back": "Go back"
+  },
+  "checkoutLink": {
+    "title": "Link expired",
+    "body": "This link has expired. Sign in to continue.",
+    "signIn": "Sign in"
   }
 }

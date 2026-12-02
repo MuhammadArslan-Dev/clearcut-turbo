@@ -147,6 +147,7 @@ const SENSITIVE_PARAMS = new Set([
   "pass",
   "otp",
   "code",
+  "lc", // one-time checkout-link code (phase 147b)
   "session",
   "signature",
 ]);
