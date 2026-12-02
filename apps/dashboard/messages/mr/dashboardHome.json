@@ -69,5 +69,6 @@
   "appVideo": "व्हिडिओ धडे",
   "appReminders": "टेस्ट रिमाइंडर",
   "appFreeTopic": "रोज फ्री टॉपिक",
-  "appGet": "अ‍ॅप मिळवा"
+  "appGet": "अ‍ॅप मिळवा",
+  "weekdayShort": "{d, select, 0 {र} 1 {सो} 2 {मं} 3 {बु} 4 {गु} 5 {शु} 6 {श} other {}}"
 }

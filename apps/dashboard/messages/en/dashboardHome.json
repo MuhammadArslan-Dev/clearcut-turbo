@@ -69,5 +69,6 @@
   "appVideo": "Video lessons",
   "appReminders": "Test reminders",
   "appFreeTopic": "Free topic daily",
-  "appGet": "Get the App"
+  "appGet": "Get the App",
+  "weekdayShort": "{d, select, 0 {Su} 1 {Mo} 2 {Tu} 3 {We} 4 {Th} 5 {Fr} 6 {Sa} other {}}"
 }

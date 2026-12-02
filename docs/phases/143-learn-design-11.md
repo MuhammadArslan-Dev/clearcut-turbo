@@ -84,3 +84,11 @@ No new events. Kept: `Content Started` (`daily_test_widget`), `Purchase Intent I
 - [x] Exam mode in the browser by replacing the cached course list (test only): 31 and 30 days hidden, 29 shown, 8 / 7 / 3 / 2 stages correct, exam day shown (EXAM DAY), yesterday hidden; the course card's own "N days to exam" line agreed in every case.
 - [x] Data appears / disappears (cache replaced, test only): Today's Plan hides without goals and returns by itself; streak card + pill hide without streak data and return.
 - [ ] **Not verified:** real phone; Slow-4G CLS numbers; Hindi by eye (screenshot taken, only Marathi inspected); a paid plan / no free credits / no level (setup-first) user; the cutoff_meter flag OFF path against a real flag-off backend; native review of hi/mr copy; analytics payload capture; Exam mode for a course whose meter is locked.
+
+## 15. Polish pass (branch phase-143b-learn-design-polish, 2026-12-02)
+Rule kept: product tokens and product icons only (the app icon stays the brand icon).
+- Streak week row: two-letter labels (en Mo Tu We Th Fr Sa Su; hi/mr "सो मं बु गु शु श र") through one ICU key `DashboardHome.weekdayShort` (no product abbreviations existed to reuse). No overflow at 390px.
+- "My Courses" heading above the card removed on Learn only: `MyCoursesWrapTwo` got optional `hideTitle` (default false); Learn passes it.
+- Washed-out Continue / Buy buttons: not a styling bug. `MainButton showShimmer` sweeps a white shimmer over the button; the earlier capture caught it mid-sweep. Settled computed style: background rgb(0,131,255) (brand token), effective opacity 1, no gradient.
+- Today's Plan secondary line: the row already shows chapter and section names (real). Minutes and a chapter number are NOT in the goals payload (`TodayGoalsService`: next_topic has topic/chapter/section names + ids; sectional has test_number/questions/section; full-length has test_number only; `est_time_min` exists only on the old plan actions) -> not shown.
+- Left as is: Exam mode forecast / preview tabs / pace (not built by decision); heading and greeting sizes follow the product's fluid typography; reference radius 18px vs token-based 16px (rounded-2xl).
