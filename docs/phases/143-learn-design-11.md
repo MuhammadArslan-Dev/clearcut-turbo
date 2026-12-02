@@ -69,7 +69,8 @@ No new events. Kept: `Content Started` (`daily_test_widget`), `Purchase Intent I
 `tsc` (per-file vs baseline), eslint on touched files, `check:colors`, Vitest for the Exam-mode rule (30 / 29 / 0 / past / Upcoming / null, IST boundary) — `lib/dashboard/examMode.test.ts`; Playwright at 390 and 1280, en/hi/mr; reference HTML rendered at the same widths for side-by-side; data / no data / data appears (route interception, flagged TEST ONLY); exam date 30/29/0/past by intercepting the course response; break-it pass (§8.1): dead taps, double tap, failing network, request counts, CLS, analytics, other callers of `MyCourseCard`.
 
 ## 12. Progress / completed changes
-(see commits on the branch)
+- 2026-12-02: built on branch phase-143-learn-design-11. New: features/learn/{ExamModeCard,FreeVsFullCard,TodaysPlanCard,useLearnCourse,useOpenGoal,styles}, lib/dashboard/examMode.ts (+ test). Re-skinned in place: DailyTestWidget (ticket), LearningStreak (+ weekOf.ts), app-download-widget, HomeGreeting. LearnPage = two columns. MyCourseCard got hideBuy; MyCoursesWrapTwo lost the mobile Buy widget and now passes trialStartedAt to the desktop card (it always showed "3 days left" on desktop before). CutoffMeterSurface gained learn_page. i18n: 60 keys x 3 languages in DashboardHome.
+- Local dev server on 3020 returned 500 (Jest worker exceptions): stopped, .next/dev deleted, restarted with a 4 GB heap - environment only, no code change.
 
 ## 13. Decision log
 | Date | Question | Answer (who) |
@@ -77,6 +78,9 @@ No new events. Kept: `Content Started` (`daily_test_widget`), `Purchase Intent I
 | 2026-12-02 | Which design | Option 11 + Option 11 Desktop (user) |
 
 ## 14. Tests and verification
-- [ ] Baseline on old code (CLS, request count)
-- [ ] Break-it pass
-- [ ] **Not verified:** (filled at the end)
+- [x] Vitest: examMode (30 hidden / 29 shown / 0 shown / past hidden / IST midnight edges / Upcoming / double-encoded) 14 tests, also under TZ=America/New_York; whole dashboard suite 144 passed.
+- [x] tsc: no error in a touched file (92 pre-existing repo-wide errors unchanged); eslint on touched files: only pre-existing findings; check:colors green.
+- [x] Browser (real backend, REET fixture session, 390 and 1280, en + mr): layout matches the reference; hi/mr no horizontal overflow; plan tabs switch; double tap on Start = one navigation; ONE cutoff-meter detail request and ONE shared progress-summary request.
+- [x] Exam mode in the browser by replacing the cached course list (test only): 31 and 30 days hidden, 29 shown, 8 / 7 / 3 / 2 stages correct, exam day shown (EXAM DAY), yesterday hidden; the course card's own "N days to exam" line agreed in every case.
+- [x] Data appears / disappears (cache replaced, test only): Today's Plan hides without goals and returns by itself; streak card + pill hide without streak data and return.
+- [ ] **Not verified:** real phone; Slow-4G CLS numbers; Hindi by eye (screenshot taken, only Marathi inspected); a paid plan / no free credits / no level (setup-first) user; the cutoff_meter flag OFF path against a real flag-off backend; native review of hi/mr copy; analytics payload capture; Exam mode for a course whose meter is locked.

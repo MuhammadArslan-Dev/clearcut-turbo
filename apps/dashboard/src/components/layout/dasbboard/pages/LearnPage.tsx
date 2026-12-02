@@ -136,14 +136,14 @@ export default function LearnPage() {
                     isLoading={isFetching}
                   />
                   {!hideForSetup && (
-                    <div className={`min-w-0 flex-col gap-3 empty:hidden md:gap-4 ${hideWidgetsOnMobile}`}>
+                    <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
                       <ExamModeCard />
                       <FreeVsFullCard />
                     </div>
                   )}
                 </div>
 
-                <div className={`min-w-0 flex-col gap-3 empty:hidden md:gap-4 ${hideWidgetsOnMobile}`}>
+                <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
                   <DailyTestWidget />
                   {!hideForSetup && (
                     <>

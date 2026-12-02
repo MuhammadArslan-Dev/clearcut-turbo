@@ -307,6 +307,7 @@ export default function MyCoursesWrapTwo({
     bgColor: "bg-[#0053A2] !important",
     price: exam?.price,
     badge: activeExam?.status,
+    trialStartedAt: activeExam?.created_at,
     examShortName: exam?.short_name,
     courseName: `${exam?.short_name} Exam`,
     logo: exam?.logo_url,
