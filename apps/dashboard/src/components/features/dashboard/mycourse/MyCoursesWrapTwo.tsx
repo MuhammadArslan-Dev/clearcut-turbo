@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useCourseHome } from "@/hooks/course/useCourseHome";
-import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import MyCourseCard from "./MyCourseCard";
@@ -83,6 +82,7 @@ function CourseSlideCard({
   onUnlock,
   onStatusClick,
   hideBuyOnMobile,
+  hideBuy,
   part,
   setup,
 }: {
@@ -98,6 +98,7 @@ function CourseSlideCard({
   onUnlock?: () => void;
   onStatusClick?: () => void;
   hideBuyOnMobile?: boolean;
+  hideBuy?: boolean;
   part?: "all" | "buy";
   /** Phase 122: the "finish setup" props (checklist, badge, CTA text). */
   setup?: Pick<MyCOurseCardProps, "setupSlot" | "headerBadge" | "continueText">;
@@ -135,6 +136,7 @@ function CourseSlideCard({
       unlockClick={onUnlock}
       statusClick={onStatusClick}
       hideBuyOnMobile={hideBuyOnMobile}
+      hideBuy={hideBuy}
       part={part}
     />
   );
@@ -156,8 +158,6 @@ export default function MyCoursesWrapTwo({
   const setFocusedCourse = useSwiperCourseStore((s) => s.setFocusedCourse);
   const setOnAddExamSlide = useSwiperCourseStore((s) => s.setOnAddExamSlide);
   const resetFocusedCourse = useSwiperCourseStore((s) => s.reset);
-  // Mobile: which course slide is showing — its Buy widget sits under the carousel.
-  const [slideIndex, setSlideIndex] = useState(0);
 
   // Always reset when the component unmounts (user leaves dashboard).
   useEffect(() => () => resetFocusedCourse(), []);
@@ -247,10 +247,6 @@ export default function MyCoursesWrapTwo({
   const orderedCourses = activeExam
     ? [activeExam, ...courses.filter((course) => course?.id !== activeExam.id)]
     : courses;
-  // Mobile Buy widget: the course on screen, only when it can be bought / renewed.
-  const buyCourse = (orderedCourses[slideIndex] ?? null) as ExamEnrollmentWithExam | null;
-  const buyClick = buyCourse ? unlockFor(buyCourse) : undefined;
-
   // Warm the "New Exam Enrollment" modal's data ahead of the click. That
   // modal (and EditCourseModal) are next/dynamic-loaded on this page on
   // purpose (see the imports above) to keep this high-traffic page's initial
@@ -388,7 +384,6 @@ export default function MyCoursesWrapTwo({
             className="!pt-4 !pb-7 !-mx-5 !px-5 !h-full"
             onSlideChange={(swiper: SwiperClass) => {
               // The trailing "Add Exam" slide sits after every course slide.
-              setSlideIndex(swiper.activeIndex);
               const onAddExamSlide = swiper.activeIndex >= orderedCourses.length;
               setOnAddExamSlide(onAddExamSlide);
 
@@ -438,6 +433,7 @@ export default function MyCoursesWrapTwo({
                     }}
                     onUnlock={unlockFor(exam)}
                     hideBuyOnMobile
+                    hideBuy
                     onStatusClick={trialEndedClick(exam)}
                     setup={setupFor(exam)}
                   />
@@ -486,41 +482,14 @@ export default function MyCoursesWrapTwo({
           {isLoading || !exam ? (
             <MyCourseCardSkeleton />
           ) : (
-            <MyCourseCard {...cardProps} />
+            <MyCourseCard {...cardProps} hideBuy />
           )}
         </div>
 
         {coursesSlow && <SlowLoadNotice className="mt-3" onRetry={retryCourses} />}
       </div>
 
-      {/* 📱 MOBILE: the shown course's Buy block as its own widget, right above
-          Today's Daily Test (it is hidden inside the carousel card on mobile). */}
-      {/* Slides in / out smoothly (height + fade) as you swipe between trial and
-          paid courses, so Today's Daily Test below glides instead of jumping.
-          !mt-0 + inner pt-3: the section's space-y gap is inside the animated
-          height, so nothing jumps at the start or end. */}
-      <AnimatePresence initial={false}>
-        {buyCourse && buyClick && (
-          <motion.div
-            key="mobile-buy-widget"
-            className="md:hidden overflow-hidden !mt-0"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="-mt-1 px-2 pt-0">
-              <CourseSlideCard
-                exam={buyCourse}
-                part="buy"
-                onContinue={() => {}}
-                onEdit={() => {}}
-                onUnlock={buyClick}
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Phase 143: the Buy block now lives in the Learn page's Free vs Full card (features/learn/FreeVsFullCard). */}
 
       {/* Global modal */}
       <PaymentFailedWarningModal />

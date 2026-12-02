@@ -9,7 +9,7 @@ export type CutoffMeterEventName =
   | "Cutoff Meter Zone Changed"
   | "Cutoff Meter Action Clicked";
 
-export type CutoffMeterSurface = "learn_card" | "target_page" | "info_sheet";
+export type CutoffMeterSurface = "learn_card" | "learn_page" | "target_page" | "info_sheet";
 export type CutoffMeterZoneName = "needs_work" | "almost_there" | "clear_zone" | "safe_zone";
 
 /** Sent with every Cutoff Meter event; every value is read from the backend response. */

@@ -1,211 +1,134 @@
 "use client";
 
-import React, { memo, useEffect, useRef } from "react";
+import React, { memo, useMemo } from "react";
 import clsx from "clsx";
-import { CircleTickIcon } from "../../icons";
-import { highlightTextUtil } from "@/utils/text/highlightTextUtil";
-import { getStreak, StreakResponse } from "@/lib/dashboard/streak";
-import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
-import { Check, Flame, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { Check, Flame, Star, X } from "lucide-react";
+import { useLearningStreak } from "@/hooks/course/useLearningStreak";
+import { LEARN_CARD, LEARN_SOFT } from "@/components/features/learn/styles";
+import { calendarWeek } from "./weekOf";
 
-interface LearningStreakProps {
-  title?: React.ReactNode;
-  bgColor?: string;
-  rounded?: string;
-}
+export { STREAK_QUERY_KEY } from "@/hooks/course/useLearningStreak";
 
-export const STREAK_QUERY_KEY = ["learning-streak"];
+const LOCALE_TAG: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
 
-const LearningStreak: React.FC<LearningStreakProps> = ({
-  title = "Learning Streak Widget",
-  bgColor = "bg-white",
-  rounded = "rounded-md",
-}) => {
-  const t = useTranslations();
-  const tHome = useTranslations("DashboardHome");
-  const streakTitle = t("learningStreak.title");
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const todayRef = useRef<HTMLDivElement>(null);
+/**
+ * Learn page streak + daily goal (Design #11, "Streak + daily goal"), all from `GET /v2/streak`:
+ * the flame tile with the current streak, "Best" (longest streak), today's minutes against the daily
+ * goal, and this calendar week (Mon-Sun) with a tick per day that reached the goal.
+ *
+ * Renders nothing while loading or when the request failed (no error line, no empty card).
+ */
+const LearningStreak: React.FC = () => {
+  const t = useTranslations("DashboardHome");
+  const tl = useTranslations("learningStreak");
+  const locale = useLocale();
+  const { data: streak } = useLearningStreak();
 
-  const {
-    data: streak,
-    isLoading,
-    isError,
-  } = useQuery<StreakResponse>({
-    queryKey: STREAK_QUERY_KEY,
-    queryFn: getStreak,
-    staleTime: 1000 * 60 * 5, // 5 minutes fresh
-    gcTime: 1000 * 60 * 10, // 10 minutes cache
-    retry: 1,
-    refetchOnWindowFocus: false,
-  });
+  const week = useMemo(() => (streak ? calendarWeek(streak.week) : null), [streak]);
+  const weekdayFmt = useMemo(
+    () => new Intl.DateTimeFormat(LOCALE_TAG[locale] ?? "en-GB", { weekday: "short", timeZone: "UTC" }),
+    [locale],
+  );
 
-  // Scroll today into the horizontal center of the strip on every render
-  // (mount, page change, or data refresh). Works on mobile where the strip
-  // overflows; on desktop where everything fits it has no visible effect.
-  useEffect(() => {
-    const container = scrollContainerRef.current;
-    const todayEl = todayRef.current;
-    if (!container || !todayEl) return;
-    const scrollTo =
-      todayEl.offsetLeft - container.offsetWidth / 2 + todayEl.offsetWidth / 2;
-    container.scrollLeft = scrollTo;
-  }, [streak]);
+  if (!streak) return null;
 
-  if (isLoading) {
-    return (
-      <LearningStreakSkeleton
-        bgColor={bgColor}
-        rounded={rounded}
-        title={streakTitle}
-      />
-    );
-  }
+  const current = Math.max(0, streak.current_streak ?? 0);
+  const best = Math.max(0, streak.longest_streak ?? 0);
+  const required = streak.required_minutes || 10;
+  const minutes = Math.max(0, streak.today_minutes ?? 0);
+  const goalDone = minutes >= required;
+  const pct = Math.min(100, Math.round((minutes / required) * 100));
+  const todayIdx = week ? week.findIndex((d) => d.day.toLowerCase() === "today") : -1;
+  const doneDays = week?.filter((d) => d.completed).length ?? 0;
 
-  if (isError || !streak) {
-    return (
-      <div className={clsx("p-4", bgColor, rounded)}>
-        <div className="body-medium text-surface-gray-muted">{t("learningStreak.loadFailed")}</div>
-      </div>
-    );
-  }
+  const subtitle = best > 0 ? t(current > 0 ? "sgBestActive" : "sgBestZero", { best }) : t("sgStartNow");
 
   return (
-    <div className={clsx("w-full flex flex-col gap-4 p-4 md:p-5", bgColor, rounded)}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-500">
-            <Flame size={24} />
-          </span>
-          <div>
-            <div className="heading-medium !font-semibold">{streakTitle}</div>
-            <div className="body-small !font-normal text-surface-gray-muted">{tHome("streakSubtitle")}</div>
-          </div>
-        </div>
-        <span className="body-small shrink-0 rounded-full bg-[var(--color-success-bg-soft)] px-3 py-1 !font-semibold text-[var(--color-success-strong)]">
-          {t("learningStreak.day", { streak: streak.current_streak })}
+    <section className={LEARN_CARD} data-testid="streak-goal-card" aria-label={tl("title")}>
+      <div className="flex items-center gap-3">
+        <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-[14px] bg-amber-100 text-amber-600">
+          <Flame size={20} aria-hidden="true" />
+          <span className="body-xsmall !font-bold leading-none tabular-nums">{current}</span>
         </span>
+        <div className="min-w-0 flex-1">
+          <p className="heading-medium !font-bold text-surface-gray-normal">{tl("day", { streak: current })}</p>
+          <p className="body-small !font-normal text-surface-gray-subtle">{subtitle}</p>
+        </div>
       </div>
 
-      <div ref={scrollContainerRef} className="flex justify-between gap-2 overflow-x-auto -mx-2 px-2 sm:px-4 sm:-mx-4 scrollbar-hide">
-        {(() => {
-          const todayIndex = streak.week.findIndex((d) => d.day.toLowerCase() === "today");
-          return streak.week.map((item, index) => {
-            const isToday = item.day.toLowerCase() === "today";
-            // A day only counts as "missed" (yellow cross) once it's actually
-            // in the past — a future day in the strip hasn't happened yet, so
-            // it stays a plain neutral circle instead of looking like a miss.
-            const isFuture = todayIndex !== -1 && index > todayIndex;
-
-            return (
-              <div
-                key={index}
-                ref={isToday ? todayRef : undefined}
-                className="flex flex-col items-center gap-1 flex-shrink-0"
-              >
-                {item.completed && isToday ? (
-                  // Today, done: brand-blue ring with a tick (the past days keep the green tick).
-                  <div className="flex h-[40px] w-[40px] items-center justify-center rounded-full border-[3px] border-brand bg-white text-brand">
-                    <Check size={20} strokeWidth={3} />
-                  </div>
-                ) : item.completed ? (
-                  <CircleTickIcon size={40} />
-                ) : isToday ? (
-                  // Not completed yet, but today isn't a missed day yet — plain brand ring.
-                  <div className="w-[40px] h-[40px] rounded-full border-2 border-brand" />
-                ) : isFuture ? (
-                  // Hasn't happened yet — plain neutral circle, not a miss.
-                  <div className="w-[40px] h-[40px] rounded-full border border-gray-300" />
-                ) : (
-                  <div className="w-[40px] h-[40px] rounded-full border border-yellow-400 bg-yellow-50 flex items-center justify-center">
-                    <X size={18} strokeWidth={2.5} className="text-yellow-600" />
-                  </div>
-                )}
-
-                <div
-                  className={clsx(
-                    item.completed
-                      ? "body-small !font-semibold text-surface-gray-subtle"
-                      : "body-small font-normal text-surface-gray-muted",
-                    isToday ? "!text-brand !font-semibold" : "",
-                  )}
-                >
-                  {item.day}
-                </div>
-              </div>
-            );
-          });
-        })()}
-      </div>
-
-      <div className="flex flex-col items-center">
-        <div className="flex gap-1 text-surface-gray-normal text-center">
-          {highlightTextUtil(
-            t("learningStreak.minutesToKeepStreak", {
-              minutes: streak.required_minutes,
-              streak: streak.current_streak,
-            }),
-            [
-              t("learningStreak.minute", {
-                minutes: streak.required_minutes,
-              }),
-              t("learningStreak.day", {
-                streak: streak.current_streak,
-              }),
-            ],
-            "body-large !font-semibold text-surface-gray-normal",
-          )}
-        </div>
-
-        <div className="body-small text-surface-gray-muted">
-          {t("learningStreak.longestStreak", {
-            days: streak.longest_streak,
-          })}
-        </div>
-        {typeof streak.active_days_this_month === "number" && (
-          <div className="body-small text-surface-gray-muted">
-            {t("learningStreak.activeDays", { days: streak.active_days_this_month })}
+      <div className={clsx("mt-3.5 rounded-[14px] p-3", LEARN_SOFT)}>
+        <div className="flex items-center gap-3">
+          <span className="flex size-[34px] shrink-0 items-center justify-center rounded-xl bg-white text-amber-600">
+            <Star size={16} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="body-medium !font-bold text-surface-gray-normal">
+              {goalDone ? t("sgGoalDone") : t("sgGoalTitle", { minutes: required })}
+            </p>
+            <p className="body-xsmall !font-normal text-surface-gray-muted">{t("sgGoalSub")}</p>
           </div>
-        )}
+          <span className="body-medium shrink-0 whitespace-nowrap !font-bold tabular-nums text-surface-gray-normal">
+            {Math.min(minutes, required)}
+            <span className="!font-normal text-surface-gray-muted">{t("sgMinTotal", { total: required })}</span>
+          </span>
+        </div>
+        <div className="mt-2.5 h-1.5 overflow-hidden rounded bg-gray-200" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full rounded bg-amber-600" style={{ width: `${Math.max(pct, minutes > 0 ? 3 : 0)}%` }} />
+        </div>
       </div>
-    </div>
+
+      {week && (
+        <>
+          <div className="mt-3.5 mb-2.5 flex items-center">
+            <p className="body-medium flex-1 !font-bold text-surface-gray-normal">{t("sgWeek")}</p>
+            <span className="body-xsmall text-surface-gray-subtle">{t("sgWeekCount", { done: doneDays, total: 7 })}</span>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {week.map((d, i) => {
+              const isToday = d.day.toLowerCase() === "today";
+              const [y, m, dd] = d.date.split("-").map(Number);
+              const label = weekdayFmt.format(new Date(Date.UTC(y, m - 1, dd)));
+              const future = i > todayIdx;
+              return (
+                <div
+                  key={d.date}
+                  className={clsx(
+                    "flex h-[46px] flex-col items-center justify-center gap-px rounded-[9px] border-[1.5px] body-xsmall !font-bold",
+                    d.completed
+                      ? "border-[var(--color-success)] bg-[var(--color-success)] text-white"
+                      : isToday
+                        ? "border-brand bg-[var(--color-primary-bg-soft)] text-brand"
+                        : future
+                          ? "border-gray-200 bg-white text-surface-gray-muted"
+                          : "border-gray-200 bg-white text-surface-gray-subtle",
+                  )}
+                  aria-label={`${label}${d.completed ? " ✓" : ""}`}
+                >
+                  <span>{label}</span>
+                  {d.completed ? (
+                    <Check size={12} strokeWidth={3} aria-hidden="true" />
+                  ) : isToday ? (
+                    <Flame size={12} aria-hidden="true" />
+                  ) : future ? (
+                    <i className="block h-2.5" />
+                  ) : (
+                    <X size={10} strokeWidth={3} className="text-gray-300" aria-hidden="true" />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {!goalDone && (
+        <p className="body-small mt-2.5 text-center !font-semibold text-amber-600">
+          {t("sgNudge")} <span aria-hidden="true">🔥</span>
+        </p>
+      )}
+    </section>
   );
 };
 
 export default memo(LearningStreak);
-
-/* ---------------------------------- Skeleton ---------------------------------- */
-
-const LearningStreakSkeleton = ({
-  bgColor,
-  rounded,
-  title,
-}: {
-  bgColor: string;
-  rounded: string;
-  title: string;
-}) => {
-  return (
-    <div className={clsx("w-full flex flex-col gap-4 p-4", bgColor, rounded)}>
-      <div className="heading-medium !font-semibold">{title}</div>
-
-      <div className="flex justify-between sm:gap-4 overflow-x-auto -mx-2 px-2 sm:px-4 sm:-mx-4">
-        {Array.from({ length: 7 }).map((_, index) => (
-          <div
-            key={index}
-            className="flex flex-col items-center gap-2 flex-shrink-0"
-          >
-            <div className="w-[40px] h-[40px] rounded-full bg-gray-200 animate-pulse" />
-            <div className="h-3 w-8 rounded bg-gray-200 animate-pulse" />
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-col items-center gap-2">
-        <div className="h-4 w-64 rounded bg-gray-200 animate-pulse" />
-        <div className="h-3 w-40 rounded bg-gray-200 animate-pulse" />
-      </div>
-    </div>
-  );
-};
