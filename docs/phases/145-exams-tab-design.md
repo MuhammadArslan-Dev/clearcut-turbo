@@ -102,3 +102,6 @@ Reference updated (`clearcutoff-exams-v4 (1).html`): only Option 11's section he
 - Decision for the user: the reference TBA sub-line "Tap bell for an alert" promises a reminder; there is no Notify backend, so the honest "Date not announced yet" is used.
 - Icon rule: reference `refresh` / `book` paths not copied; lucide equivalents. Tile tints are tokens (`--color-primary-bg-soft`, `--color-danger-bg-soft`, gray-200).
 - Visibility rules unchanged (header hides with its empty section; counts real). Checked at 390 and 1280 in en/hi/mr, no horizontal overflow; this-month/later groups via a temporary local date shift (reverted).
+
+## 17. Logos (branch phase-145c-exam-logos, 2026-12-02)
+`ExamLogo` now copies the reference `.logo` geometry with the exam's real `logo_url`: round disc, inset 3px white ring (35%), 16px brand tick badge with 2px white border at bottom-right (-2px), story circle = 64px ring + 3px padding + 54px logo with 2px white border (red/orange ring this month, white 55% TBA, white 25% Held), ticket logo 40px, My exams logo 44px phone / 50px desktop. Real logos: `object-contain` on white with a hairline gray border; initials on the brand radial gradient only when `logo_url` is missing or fails to load. Measured in the browser: 64 / 54 / 16 px, identical to the reference; the reference has no dim/grayscale for Held, so none is applied.

@@ -41,9 +41,7 @@ export default function ExamStories({ stories, onStart }: { stories: StoryItem[]
             data-kind={kind}
           >
             <span className={clsx("flex h-16 w-16 items-center justify-center rounded-full p-[3px]", RING[kind])}>
-              <span className="rounded-full border-2 border-white">
-                <ExamLogo src={exam.logo_url} name={exam.short_name} size={54} />
-              </span>
+              <ExamLogo src={exam.logo_url} name={exam.short_name} size={54} bordered />
             </span>
             <b className="body-xsmall max-w-[72px] truncate !font-bold">{exam.short_name}</b>
             <span className="body-xsmall max-w-[72px] truncate !font-bold text-white/75">{sub}</span>

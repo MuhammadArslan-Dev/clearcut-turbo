@@ -1,39 +1,62 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
-import { CheckIcon } from "@/components/ui/icons";
+import clsx from "clsx";
+import { Check } from "lucide-react";
 
 /**
- * Exam logo disc with the small tick badge (Exams tab, phase 145). Real `logo_url`; when an exam has none the
- * disc shows the exam's initials on the brand colour (no placeholder image from another site).
+ * Exam logo disc (Exams tab). Geometry copied from the reference `.logo`: circle, inset 3px white ring at 35%,
+ * 16px brand tick badge with a 2px white border at the bottom-right corner (-2px). The disc shows the exam's REAL
+ * `logo_url` (contain, on white); initials on the brand colour only when there is no logo or it fails to load.
+ * `size` = phone size, `mdSize` = desktop size (My exams card 44 / 50). `bordered` = the story circles' 2px white border.
  */
-export default function ExamLogo({ src, name, size = 48 }: { src?: string | null; name?: string | null; size?: number }) {
+export default function ExamLogo({
+  src,
+  name,
+  size = 48,
+  mdSize,
+  bordered = false,
+}: {
+  src?: string | null;
+  name?: string | null;
+  size?: number;
+  mdSize?: number;
+  bordered?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
   const initials = (name ?? "").replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase() || "?";
-  const badge = Math.max(16, Math.round(size * 0.34));
+  const showImage = !!src && !failed;
   return (
-    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }} aria-hidden="true">
-      {src ? (
-        <Image
-          src={src}
-          alt=""
-          width={size}
-          height={size}
-          className="rounded-full bg-white object-cover"
-          style={{ width: size, height: size }}
-        />
-      ) : (
-        <span
-          className="flex items-center justify-center rounded-full bg-brand font-bold text-white"
-          style={{ width: size, height: size, fontSize: Math.round(size * 0.28) }}
-        >
-          {initials}
-        </span>
-      )}
+    <span
+      className="relative inline-flex h-[var(--s)] w-[var(--s)] shrink-0 md:h-[var(--sm)] md:w-[var(--sm)]"
+      style={{ "--s": `${size}px`, "--sm": `${mdSize ?? size}px` } as React.CSSProperties}
+      aria-hidden="true"
+    >
       <span
-        className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-white"
-        style={{ width: badge, height: badge }}
+        className={clsx(
+          "relative flex h-full w-full items-center justify-center overflow-hidden rounded-full",
+          showImage ? "bg-white" : "bg-[radial-gradient(circle_at_35%_30%,var(--color-brand-hover),var(--color-brand-dark))] font-bold text-white",
+          bordered ? "border-2 border-white" : "border border-gray-200",
+        )}
+        style={showImage ? undefined : { fontSize: `${Math.round(size * 0.27)}px` }}
       >
-        <CheckIcon variant="design" size={badge - 2} />
+        {showImage ? (
+          <Image
+            src={src!}
+            alt=""
+            width={Math.max(size, mdSize ?? 0)}
+            height={Math.max(size, mdSize ?? 0)}
+            className="h-full w-full object-contain"
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          initials
+        )}
+        <span className="pointer-events-none absolute inset-0 rounded-full ring-[3px] ring-inset ring-white/35" />
+      </span>
+      <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-brand text-white">
+        <Check size={8} strokeWidth={4} aria-hidden="true" />
       </span>
     </span>
   );
