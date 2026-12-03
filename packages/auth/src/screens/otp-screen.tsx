@@ -342,7 +342,10 @@ export function createOtpScreen({
                     We&apos;ve sent a {OTP_LENGTH}-digit OTP to
                   </p>
                   <p className={`flex items-center gap-2 ${isMobile ? "heading-small" : "body-large"} !font-semibold text-[var(--color-text-gray-normal)]`}>
-                    +91 {phone.slice(0, 5)} {phone.slice(5)}
+                    {/* Masked in Clarity recordings (phase 152). */}
+                    <span data-clarity-mask="True">
+                      +91 {phone.slice(0, 5)} {phone.slice(5)}
+                    </span>
                     <button
                       type="button"
                       onClick={goToLogin}

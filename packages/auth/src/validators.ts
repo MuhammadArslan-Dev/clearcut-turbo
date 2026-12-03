@@ -4,33 +4,46 @@ export { INDIAN_MOBILE_REGEX };
 export const INDIAN_MOBILE_FIRST_DIGIT_REGEX = /^[6-9]$/;
 
 /**
- * Detects likely fake / bogus mobile numbers on a full 10-digit string.
- * Ported verbatim from login-screen.tsx's `isFakeNumber` — the only one of
- * the two flows that had this check (result-step.tsx's inline flow doesn't,
- * and that difference is intentionally preserved rather than unified).
+ * A run of this many identical digits in a row marks a number as fake
+ * (9000000000, 9999999990, 6000000001). Eight, not fewer: a run of 8 leaves
+ * only 2 free digits, which no real SIM series uses, while "VIP" numbers
+ * with 6-7 zeros in a row (98100 00000) are sold and used. A missed fake
+ * costs one SMS that nobody can verify; a wrongly rejected real number is
+ * a lost signup with no way past the form (phase 152).
+ */
+export const FAKE_RUN_LENGTH = 8;
+
+/**
+ * Detects clearly fake mobile numbers on a full 10-digit string, used by
+ * /start and the shared login modal (login-screen.tsx). The OTP is the real
+ * check; this only stops obvious keyboard-mash numbers before an SMS is sent.
  *
- * Flags the number when EITHER:
- *  - it matches at least 2 of the pattern checks below, OR
- *  - (extreme case) any single digit is repeated 5+ times.
+ * Fake when ANY of these holds:
+ *  1. All identical digits              e.g. 9999999999
+ *  2. A run of 8+ identical digits      e.g. 9000000000, 7777777771
+ *  3. Straight ascending sequence       e.g. 6789012345 (steps of +1, mod 10)
+ *  4. Straight descending sequence      e.g. 9876543210 (steps of -1, mod 10)
+ *  5. Two digits alternating throughout e.g. 9898989898
  *
- * Pattern checks:
- *  1. All identical digits            e.g. 9999999999
- *  2. Strictly ascending sequence     e.g. 1234567890 (steps of +1, mod 10)
- *  3. Strictly descending sequence    e.g. 9876543210 (steps of -1, mod 10)
- *  4. Repeating alternating pairs     e.g. 9898989898
- *  5. 4+ zeros after the first digit  e.g. 9000000123
+ * Phase 152: the old rule also rejected ANY number with one digit 5+ times
+ * anywhere (or 4+ zeros after the first digit plus another pattern). About
+ * 1.5% of random real numbers and many "fancy" ones (9810009000,
+ * 9999012345) were blocked with no way past; Clarity showed a user retry
+ * four times and leave.
  */
 export function isFakeMobileNumber(value: string): boolean {
   if (value.length !== 10) return false;
 
   const digits = value.split("").map(Number);
 
-  const counts = new Map<number, number>();
-  for (const d of digits) counts.set(d, (counts.get(d) ?? 0) + 1);
-  const repeatedFiveTimes = [...counts.values()].some((c) => c >= 5);
-  if (repeatedFiveTimes) return true;
+  const allIdentical = digits.every((d) => d === digits[0]);
+  if (allIdentical) return true;
 
-  const allIdentical = counts.size === 1;
+  let run = 1;
+  for (let i = 1; i < digits.length; i++) {
+    run = digits[i] === digits[i - 1] ? run + 1 : 1;
+    if (run >= FAKE_RUN_LENGTH) return true;
+  }
 
   let ascending = true;
   for (let i = 1; i < digits.length; i++) {
@@ -58,17 +71,7 @@ export function isFakeMobileNumber(value: string): boolean {
     }
   }
 
-  const zerosAfterFirst = digits.slice(1).filter((d) => d === 0).length >= 4;
-
-  const matchedPatterns = [
-    allIdentical,
-    ascending,
-    descending,
-    alternatingPairs,
-    zerosAfterFirst,
-  ].filter(Boolean).length;
-
-  return matchedPatterns >= 2;
+  return ascending || descending || alternatingPairs;
 }
 
 /**

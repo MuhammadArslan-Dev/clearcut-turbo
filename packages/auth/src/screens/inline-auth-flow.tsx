@@ -366,7 +366,7 @@ export function createInlineAuthFlow({
             <motion.div key="otp" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.3 }} className="flex flex-col gap-5 px-6 items-center text-center">
               <Text variant="heading-medium" weight="semibold">Verify your number</Text>
               <Text as="p" variant="body-small" color="gray-muted">
-                OTP sent to +91 {phone}{" "}
+                OTP sent to <span data-clarity-mask="True">+91 {phone}</span>{" "}
                 <span className="text-blue-600 text-sm underline cursor-pointer" onClick={handleEdit}>edit</span>
               </Text>
               <div className="w-[240px]">

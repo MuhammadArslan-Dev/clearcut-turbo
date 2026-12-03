@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { ChevronRight } from "lucide-react";
 
@@ -61,6 +61,51 @@ import { START_COPY } from "./start/startCopy";
 
 const OTP_LENGTH = 4;
 const RESEND_INTERVAL = 30;
+
+// Phase 152: most /start drops were on the OTP step — the student switches to
+// the SMS app, comes back, and the page (often reloaded by the FB/IG in-app
+// browser) is on the phone step again. The step in progress is kept in
+// sessionStorage (this tab only): the number, when the last OTP was sent and
+// the resend count — never the OTP. A reload within the window reopens the OTP
+// boxes for that number without sending again (so no second Verification
+// Sent). Cleared on success, on "Change", and once the window has passed.
+const OTP_STEP_KEY = "cc-start-otp-step-v1";
+const OTP_STEP_TTL_MS = 10 * 60 * 1000;
+type SavedOtpStep = { phone: string; sentAt: number; resendCount: number; isNewUser: boolean };
+
+function readSavedOtpStep(): SavedOtpStep | null {
+  const raw = safeGetItem(OTP_STEP_KEY, "session");
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw) as Partial<SavedOtpStep>;
+    const age = Date.now() - Number(s.sentAt);
+    if (
+      typeof s.phone === "string" &&
+      PHONE_REGEX.test(s.phone) &&
+      !isFakeNumber(s.phone) &&
+      age >= 0 &&
+      age < OTP_STEP_TTL_MS
+    ) {
+      return {
+        phone: s.phone,
+        sentAt: Number(s.sentAt),
+        resendCount: Math.max(0, Number(s.resendCount) || 0),
+        isNewUser: s.isNewUser === true,
+      };
+    }
+  } catch {
+    // Unreadable value: treated as no saved step.
+  }
+  safeRemoveItem(OTP_STEP_KEY, "session");
+  return null;
+}
+
+const saveOtpStep = (s: SavedOtpStep) => safeSetItem(OTP_STEP_KEY, JSON.stringify(s), "session");
+const clearSavedOtpStep = () => safeRemoveItem(OTP_STEP_KEY, "session");
+
+/** Seconds left before Resend unlocks, from the wall clock (a backgrounded tab's interval may have been paused). */
+const secondsUntilResend = (sentAt: number) =>
+  Math.max(0, RESEND_INTERVAL - Math.floor((Date.now() - sentAt) / 1000));
 // Persists the pending (unverified) signup's user_id across a page refresh
 // mid-flow. Without this, refreshing between "phone submitted" and "OTP
 // verified" loses it from this component's local state, so the next submit
@@ -327,6 +372,14 @@ export default function StartAuthForm({
   // no second verify and no second redirect while the analytics flush runs.
   const redirectStartedRef = useRef(false);
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  // When the last OTP was sent (Date.now()): drives the resend timer and the
+  // "OTP nahi aaya?" hint, and is saved with the OTP step (phase 152).
+  const sentAtRef = useRef(0);
+  // Phase 152: the student typed in the phone field at least once, and the
+  // last submit came from the keyboard's Enter/Go key (see submitPhone).
+  const phoneTypedRef = useRef(false);
+  const enterSubmitRef = useRef(false);
+  const autoSendPendingRef = useRef(false);
   // `Authentication Form Interacted`: phone_started / phone_completed /
   // submit_invalid, each at most once per page view (verification-events.ts).
   const formInteractionsRef = useRef<FormInteractionTracker | null>(null);
@@ -371,6 +424,24 @@ export default function StartAuthForm({
     phoneInputRef.current?.focus();
   }, []);
 
+  // Phase 152: back from the SMS app / reloaded within 10 minutes → straight
+  // to the OTP boxes for the same number, resend timer where it was. Nothing
+  // is sent and no Verification Sent fires here. A layout effect, so the
+  // phone step is not painted first.
+  useLayoutEffect(() => {
+    const saved = readSavedOtpStep();
+    if (!saved) return;
+    sentAtRef.current = saved.sentAt;
+    resendCountRef.current = saved.resendCount;
+    setPhone(saved.phone);
+    setIsValidPhone(true);
+    // The 10-digit auto-send effect must not send this number again.
+    setAutoSubmitted(true);
+    setIsNewUser(saved.isNewUser);
+    setResendTimer(secondsUntilResend(saved.sentAt));
+    setStep("otp");
+  }, []);
+
   /* ---------------- PHONE VALIDATION (verbatim from login-screen.tsx) ---------------- */
 
   const validatePhone = (value: string) => {
@@ -378,6 +449,7 @@ export default function StartAuthForm({
 
     setPhone(cleaned);
     setAutoSubmitted(false);
+    if (cleaned.length) phoneTypedRef.current = true;
     formInteractions().onPhoneInput(cleaned);
 
     if (!cleaned.length) {
@@ -442,7 +514,13 @@ export default function StartAuthForm({
   useEffect(() => {
     if (isValidPhone && phone.length === 10 && !autoSubmitted) {
       setAutoSubmitted(true);
-      setTimeout(() => handleLogin(), 100);
+      // Phase 152: a CTA tap inside these 100 ms used to send a 2nd OTP (and
+      // a 2nd Verification Sent) — `loading` is still false until it runs.
+      autoSendPendingRef.current = true;
+      setTimeout(() => {
+        autoSendPendingRef.current = false;
+        void handleLogin();
+      }, 100);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isValidPhone, phone]);
@@ -507,6 +585,13 @@ export default function StartAuthForm({
 
       setSuccess(message);
 
+      sentAtRef.current = Date.now();
+      saveOtpStep({
+        phone: number,
+        sentAt: sentAtRef.current,
+        resendCount: 0,
+        isNewUser: Boolean(data?.is_new_user),
+      });
       setResendTimer(RESEND_INTERVAL);
       setTimeout(() => {
         setLoading(false);
@@ -535,7 +620,9 @@ export default function StartAuthForm({
     if (resendTimer <= 0) return;
 
     const interval = setInterval(() => {
-      setResendTimer((prev) => (prev > 0 ? prev - 1 : 0));
+      setResendTimer((prev) =>
+        prev > 0 ? (sentAtRef.current ? secondsUntilResend(sentAtRef.current) : prev - 1) : 0,
+      );
     }, 1000);
 
     return () => clearInterval(interval);
@@ -547,6 +634,7 @@ export default function StartAuthForm({
     setResendingOtp(true);
     try {
       await authApi.loginUser({ phone, user_id: userId || undefined });
+      sentAtRef.current = Date.now();
       setResendTimer(RESEND_INTERVAL);
       // CC-54: a new OTP is on its way, so the old code must not stay in
       // the field, and the input is remounted (+ refocused) so the
@@ -557,6 +645,7 @@ export default function StartAuthForm({
 
       resendCountRef.current += 1;
       trackVerificationResent(logAmplitudeEvent, phone, resendCountRef.current);
+      saveOtpStep({ phone, sentAt: sentAtRef.current, resendCount: resendCountRef.current, isNewUser });
     } catch (err) {
       // Used to fail silently (console only).
       const reason = getAuthFailureReason(err);
@@ -568,6 +657,7 @@ export default function StartAuthForm({
   };
 
   const handleEditNumber = () => {
+    clearSavedOtpStep();
     setStep("phone");
     setOtp("");
     setError("");
@@ -819,10 +909,16 @@ export default function StartAuthForm({
     nib.setMood("sad", "point", 1400);
   };
 
-  const submitPhone = () => {
-    if (loading) return;
-    if (!PHONE_REGEX.test(phone) || isFakeNumber(phone)) reactToBadSubmit();
-    else {
+  const submitPhone = (viaEnterKey = false) => {
+    if (loading || autoSendPendingRef.current) return;
+    // Phase 152: the keyboard's Enter/Go key on a field the student never
+    // typed in (the field is auto-focused on arrival, many press Go to close
+    // the keyboard) is not an attempt: no error under the empty field and no
+    // shake. handleLogin still runs, so submit_invalid is tracked as before.
+    const quietEmpty = viaEnterKey && !phone && !phoneTypedRef.current;
+    if (!PHONE_REGEX.test(phone) || isFakeNumber(phone)) {
+      if (!quietEmpty) reactToBadSubmit();
+    } else {
       nib.say(c.say.valid, "happy");
       nib.setMood("happy");
     }
@@ -906,6 +1002,7 @@ export default function StartAuthForm({
     // cannot schedule another one while the first is waiting on analytics.
     if (redirectStartedRef.current) return;
     redirectStartedRef.current = true;
+    clearSavedOtpStep();
     showDone();
     let gone = false;
     const go = () => {
@@ -944,6 +1041,15 @@ export default function StartAuthForm({
           nib.lookAtEl(phoneInputRef.current);
         }
       } else {
+        // Phase 152: "OTP nahi aaya?" only once Resend is open (30 s after
+        // the last send) — at ~10 s it came before most SMS and nudged
+        // students to give up. Until then, wait for that moment instead.
+        const wait = sentAtRef.current + RESEND_INTERVAL * 1000 - Date.now();
+        if (wait > 0) {
+          idleCountRef.current -= 1;
+          idleTimerRef.current = setTimeout(nudgeNow, wait);
+          return;
+        }
         nib.say(c.say.otpIdle);
         nib.setMood("otp");
         nib.lookAtEl(otpWrapRef.current);
@@ -958,6 +1064,13 @@ export default function StartAuthForm({
     };
     const onVisible = () => {
       const s = live.current;
+      // Phase 152: back from the SMS app on the OTP step: timer from the wall
+      // clock, and the cursor back in the boxes so the keyboard's OTP
+      // suggestion can fill them.
+      if (!document.hidden && s.step === "otp" && !s.loading && !s.done) {
+        setResendTimer((prev) => (prev > 0 && sentAtRef.current ? secondsUntilResend(sentAtRef.current) : prev));
+        if (!s.otp) otpWrapRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+      }
       if (!document.hidden && s.step === "phone" && !s.loading && !s.isValidPhone) {
         nib.say(c.say.back);
         nib.setMood("wave", "point", 1600);
@@ -1003,8 +1116,12 @@ export default function StartAuthForm({
     }
   };
 
+  // "Enter 10 digits" (partial) and "Enter your 10-digit number" (empty) wait
+  // for a blur after typing or a real submit (phase 152: the empty one used to
+  // show on a field the student had not touched).
   const phoneErrorVisible =
-    Boolean(error) && (phoneTouched || sendFailed || error !== t.errValid10);
+    Boolean(error) &&
+    (phoneTouched || sendFailed || (error !== t.errValid10 && error !== t.errEnter10));
   const phoneState: "valid" | "invalid" | "" = phoneErrorVisible ? "invalid" : isValidPhone ? "valid" : "";
   const stepIndex = done ? 3 : step === "phone" ? 1 : 2;
   const prettyPhone = `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`;
@@ -1083,7 +1200,9 @@ export default function StartAuthForm({
                 noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
-                  submitPhone();
+                  const viaEnterKey = enterSubmitRef.current;
+                  enterSubmitRef.current = false;
+                  submitPhone(viaEnterKey);
                 }}
               >
                 <label className={styles.fieldLabel} htmlFor="start-phone">
@@ -1119,6 +1238,9 @@ export default function StartAuthForm({
                         nib.setMood("idle");
                       }
                       keepSayRef.current = false;
+                    }}
+                    onKeyDown={(e) => {
+                      enterSubmitRef.current = e.key === "Enter";
                     }}
                     onChange={(e) => {
                       validatePhone(e.target.value);
@@ -1166,7 +1288,8 @@ export default function StartAuthForm({
                 {c.otpHeading}
               </h1>
               <p className={styles.sent}>
-                {c.sentTo} <b>{prettyPhone}</b>{" "}
+                {/* Clarity masks this text in recordings (phase 152); inputs are masked by Clarity already. */}
+                {c.sentTo} <b data-clarity-mask="True">{prettyPhone}</b>{" "}
                 <button type="button" className={styles.linkbtn} onClick={handleEditNumber} disabled={loading}>
                   {c.change}
                 </button>
