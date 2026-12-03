@@ -6,8 +6,8 @@ import { isTestHeld, startNoteKind } from "@/lib/freeCredits/ui";
 import { useFreeCredits } from "./useFreeCredits";
 
 /**
- * Soft-blue note in the start sheet / dialog of a credited test: "Uses 1 of your 3 free tests.
- * 2 will be left." / "This uses your last free test." Nothing when the feature is off, no credit
+ * Soft-blue note in the start sheet / dialog of a credited test: "Uses 1 of your 5 free tests.
+ * 3 will be left." (5 = all free tests, 3 = left after this one) / "This uses your last free test." Nothing when the feature is off, no credit
  * is left, or the test was already started (re-opening it is free). Never mounted for Topic Tests.
  */
 export default function FreeCreditStartNote({
@@ -37,7 +37,8 @@ export default function FreeCreditStartNote({
           <span className="!font-semibold text-brand">{t("start.last")}</span>
         ) : (
           <>
-            <span className="!font-semibold text-brand">{t("start.uses", { remaining: credits.remaining })}</span>{" "}
+            {/* "of your {limit}" = all free tests of the plan (5), not the ones left: client 2026-12-03. */}
+            <span className="!font-semibold text-brand">{t("start.uses", { limit: credits.limit })}</span>{" "}
             {t("start.left", { left: credits.remaining - 1 })}
           </>
         )}
