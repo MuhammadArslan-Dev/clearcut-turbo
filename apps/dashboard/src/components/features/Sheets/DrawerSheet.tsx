@@ -55,7 +55,7 @@ export function DrawerSheet({
         <motion.div
           ref={ref}
           className={clsx(
-            "fixed top-0 z-[1000] h-full w-full max-w-full",
+            "fixed top-0 z-[1000] m-0 h-full w-full max-w-full",
             direction === "right" ? "right-0" : "left-0"
           )}
           
