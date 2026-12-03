@@ -70,5 +70,16 @@
   "appReminders": "Test reminders",
   "appFreeTopic": "Free topic daily",
   "appGet": "Get the App",
-  "weekdayShort": "{d, select, 0 {Su} 1 {Mo} 2 {Tu} 3 {We} 4 {Th} 5 {Fr} 6 {Sa} other {}}"
+  "weekdayShort": "{d, select, 0 {Su} 1 {Mo} 2 {Tu} 3 {We} 4 {Th} 5 {Fr} 6 {Sa} other {}}",
+  "examModeHint": "tap to preview",
+  "examModePreview": "Preview",
+  "examModeTab": "{range} left",
+  "examModeExamDay": "Exam",
+  "examModeMockDay": "Mock",
+  "examModeChecklist": "Revision checklist",
+  "examModeCheck1": "Download your admit card",
+  "examModeCheck2": "Revise PYQs: last 3 years",
+  "examModeCheck3": "Re-check your saved mistakes",
+  "examModeCheck4": "Check exam centre & timing",
+  "examModeChartLabel": "Cutoff Meter by week. Today {today}, needed {needed}"
 }

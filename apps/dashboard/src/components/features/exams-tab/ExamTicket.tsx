@@ -71,12 +71,13 @@ export default function ExamTicket({
 
   return (
     <article
-      className="relative h-full overflow-hidden rounded-2xl border border-gray-200 bg-white"
+      className="relative h-full rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white"
       data-testid="exam-ticket"
       data-kind={kind}
       data-exam={exam.short_name}
     >
-      <div className={clsx("flex items-center gap-3 px-3.5 py-3 text-white", BAND[kind])}>
+      {/* No overflow-hidden on the card (the notches below must overlap its border), so the band rounds its own top corners. */}
+      <div className={clsx("flex items-center gap-3 rounded-t-[15px] px-3.5 py-3 text-white", BAND[kind])}>
         {kind === "tba" || !date ? (
           <div className="min-w-0 flex-1">
             <p className="body-xsmall !font-bold uppercase tracking-wide opacity-85">{t("examDate")}</p>
@@ -94,10 +95,17 @@ export default function ExamTicket({
         )}
       </div>
 
-      {/* tear line + notches (the page background shows through) */}
+      {/* Tear line + notches. Each notch is a circle centred on the card's outer edge (page-coloured fill, same border as
+          the card) clipped to its INNER half, so the card edge scoops inward and its border follows the curve. */}
       <div className="relative border-t-2 border-dashed border-gray-200">
-        <i className="absolute -top-2.5 left-0 block h-[18px] w-[9px] rounded-r-full bg-[var(--background-gray-subtle)]" />
-        <i className="absolute -top-2.5 right-0 block h-[18px] w-[9px] rounded-l-full bg-[var(--background-gray-subtle)]" />
+        <i
+          aria-hidden="true"
+          className="absolute -left-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--background-gray-subtle)] [clip-path:inset(0_0_0_50%)]"
+        />
+        <i
+          aria-hidden="true"
+          className="absolute -right-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--background-gray-subtle)] [clip-path:inset(0_50%_0_0)]"
+        />
       </div>
 
       <div className="px-3.5 pb-3.5 pt-3">

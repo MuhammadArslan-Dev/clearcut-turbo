@@ -7,6 +7,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/providers/AuthProvider";
 import { trackMeterActionClicked, type MeterCtx } from "@/lib/analytics/cutoffMeter";
 import { preparationHref, testListHref } from "@/lib/courseLinks";
+import type { CutoffMeterSurface } from "@/lib/analytics/events/cutoff_meter";
 import type {
   CutoffMeterActionType,
   CutoffMeterDetail,
@@ -61,10 +62,15 @@ export default function TodayGoalsCard({
   m,
   courseId,
   track,
+  surface = "target_page",
+  testId,
 }: {
   m: CutoffMeterDetail;
   courseId: string;
   track: TrackCtx;
+  /** Where the card is shown, for the click analytics. The Learn page (phase 149) shows this same card. */
+  surface?: CutoffMeterSurface;
+  testId?: string;
 }) {
   const t = useTranslations("target");
   const router = useRouter();
@@ -108,7 +114,7 @@ export default function TodayGoalsCard({
     setGoing(g.key);
     trackMeterActionClicked(
       m,
-      { surface: "target_page", ...track, userId: user?.uuid ?? null },
+      { surface, ...track, userId: user?.uuid ?? null },
       {
         id: `goal:${g.key}`,
         rank: index + 1,
@@ -129,7 +135,7 @@ export default function TodayGoalsCard({
   };
 
   return (
-    <section className={CARD}>
+    <section className={CARD} data-testid={testId}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="heading-medium !font-bold text-surface-gray-normal">{t("goals.title")}</h2>
