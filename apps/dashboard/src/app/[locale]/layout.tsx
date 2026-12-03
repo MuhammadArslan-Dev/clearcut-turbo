@@ -18,6 +18,7 @@ import FacebookPixel from "@/components/thirdparties/FacebookPixel";
 import GlobalModalReset from "@/components/thirdparties/GlobalModalReset";
 import ChunkErrorReload from "@/components/thirdparties/ChunkErrorReload";
 import NativeAppFlag from "@/components/layout/NativeAppFlag";
+import LayoutDebug from "@/components/layout/LayoutDebug";
 import { SoundProvider } from "@/context/SoundContext";
 import DevAgentation from "@/components/thirdparties/DevAgentation";
 import NavigationProgress from "@/components/layout/NavigationProgress";
@@ -125,6 +126,7 @@ export default async function LocaleLayout({
           <GlobalModalReset />
           <ChunkErrorReload />
           <NativeAppFlag />
+          <LayoutDebug />
           <FacebookPixel />
           <AuthProvider>
             <SoundProvider>
