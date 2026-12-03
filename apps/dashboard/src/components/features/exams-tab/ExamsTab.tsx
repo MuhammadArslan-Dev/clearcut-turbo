@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Plus, Search } from "lucide-react";
+import { Info, Plus, Search } from "lucide-react";
 import Skeleton from "@clearcut/ui/skeleton";
 import Filters from "@/components/ui/widgets/filter/Filters";
 import { FiltersSkeleton } from "@/components/ui/widgets/filter/FiltersSkeleton";
@@ -266,6 +266,11 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
               {t("noResults")}
             </p>
           )}
+          {/* Phase 151 (Google Play "Misleading Claims"): not a government app + where exam details come from. */}
+          <p className="body-xsmall mt-6 flex items-start gap-1.5 px-4 text-surface-gray-muted md:px-9" data-testid="exams-disclaimer">
+            <Info size={14} aria-hidden="true" className="mt-px shrink-0" />
+            <span>{t("disclaimerShort")}</span>
+          </p>
         </>
       )}
 

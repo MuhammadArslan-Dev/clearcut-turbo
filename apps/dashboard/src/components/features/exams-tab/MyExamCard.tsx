@@ -12,6 +12,7 @@ import { getCourseStatus } from "@/lib/status/getCourseStatus";
 import type { CourseStatus } from "@/lib/status/courseStatus";
 import { trialDaysLeft } from "@/lib/status/trialDaysLeft";
 import ExamLogo from "./ExamLogo";
+import OfficialSiteLink from "./OfficialSiteLink";
 
 const STATUS_TEXT: Partial<Record<CourseStatus, string>> = {
   trial: "text-[var(--color-warning)]",
@@ -75,6 +76,7 @@ export default function MyExamCard({
             {statusLabel}
             {days != null && <span className="text-surface-gray-muted"> · {t("myCourses.daysToExam", { days })}</span>}
           </p>
+          <OfficialSiteLink href={exam?.official_domain_link} examName={exam?.short_name} />
         </div>
       </div>
 

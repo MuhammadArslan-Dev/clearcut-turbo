@@ -32,5 +32,8 @@
   "thisMonthSub": "Prepare before the date",
   "monthSub": "Prepare before the date",
   "dateTbaSub": "Date not announced yet",
-  "heldSub": "Get ready for the next cycle"
+  "heldSub": "Get ready for the next cycle",
+  "officialWebsite": "Official website",
+  "officialWebsiteAria": "Open the official website of {exam} (opens outside the app)",
+  "disclaimerShort": "Not a government app. Exam details are from official websites — tap “Official website” to confirm."
 }
