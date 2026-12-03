@@ -7,6 +7,7 @@ import SlowLoadNotice from "@/components/ui/SlowLoadNotice";
 import { useLoaderHold } from "@/components/loader/useLoaderHold";
 import { useAuth } from "@/providers/AuthProvider";
 import { useEffect } from "react";
+import CheckoutLinkExpiredNotice from "./CheckoutLinkExpiredNotice";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
 
 export default function ProtectedPage({
@@ -21,7 +22,7 @@ export default function ProtectedPage({
 }) {
   // Only the default loader is held until its animation loop ends; a custom fallback (a skeleton) is not.
   const fallback = fallbackProp ?? <FullScreenLoader />;
-  const { user, loading, tokenReady, authError, retryAuth } = useAuth();
+  const { user, loading, tokenReady, authError, checkoutLinkFailed, retryAuth } = useAuth();
   const holdLoader = useLoaderHold(!tokenReady);
   const { get, remove } = useQueryParams();
 
@@ -37,7 +38,7 @@ export default function ProtectedPage({
     // To login only when there is no token or the backend rejected it (401). A
     // failed check for any other reason (offline, timeout, 5xx) keeps the user
     // signed in — in the RN app this redirect is read as a logout (phase 124).
-    if (!loading && !user && !authError) {
+    if (!loading && !user && !authError && !checkoutLinkFailed) {
       window.location.href = "https://clearcutoff.in";
     }
 
@@ -46,7 +47,16 @@ export default function ProtectedPage({
       // stay out of Sentry.
       Sentry.setUser({ id: user.id });
     }
-  }, [user, loading, authError]);
+  }, [user, loading, authError, checkoutLinkFailed]);
+
+  // Phase 147b: dead/used checkout link and no session: say so, then Sign in (no silent bounce).
+  if (tokenReady && checkoutLinkFailed && !user && !loading) {
+    return (
+      <div className="flex h-dvh w-full flex-col items-center justify-center gap-4 px-4">
+        <CheckoutLinkExpiredNotice />
+      </div>
+    );
+  }
 
   // Session check failed (not a 401) and no cached profile to render with: the
   // existing "Taking longer than usual" + Try again notice, token untouched.

@@ -25,6 +25,7 @@ import type { UserPreview } from "@/types/User";
 import { setSentryUser } from "@/lib/sentry/sentry-logger";
 import { identifyClarityUser } from "@/lib/analytics/clarity";
 import { isSessionRejected } from "@/lib/auth-failure";
+import { captureCheckoutCode, runCheckoutLinkStep } from "@/lib/checkout-link/exchange";
 
 type AuthContextType = {
   user: UserPreview | null;
@@ -44,6 +45,12 @@ type AuthContextType = {
    * of sending the user to login (phase 124).
    */
   authError: boolean;
+  /**
+   * A checkout link (`?lc=`) was opened but could not be exchanged (invalid, expired,
+   * already used, throttled, offline) and there is no session. ProtectedPage shows a
+   * calm "link expired, sign in" screen instead of silently dropping to login (phase 147b).
+   */
+  checkoutLinkFailed: boolean;
   /** Re-runs the session check: one request per tap (an in-flight one is reused). */
   retryAuth: () => void;
   logout: () => Promise<void>;
@@ -64,6 +71,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [tokenReady, setTokenReady] = useState(false);
   const [authError, setAuthError] = useState(false);
+  // Phase 147b: "pending" until the one-time checkout-link step (if any) is finished.
+  // tokenReady stays false meanwhile, so the protected page keeps its loading state and
+  // nothing fires requests (or redirects to login) before the exchange has settled.
+  const [linkStep, setLinkStep] = useState<"pending" | "done">("pending");
+  const [checkoutLinkFailed, setCheckoutLinkFailed] = useState(false);
   // Bumped by retryAuth() to run the session check again.
   const [attempt, setAttempt] = useState(0);
 
@@ -102,6 +114,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let isMounted = true;
+
+    // Phase 147b: `?lc=` one-time code. Read once (the proxy already removed it from the
+    // URL), exchanged with a POST at most once per page load, never while a valid session
+    // exists. Everything below waits for it; afterwards the normal flow runs unchanged.
+    if (linkStep === "pending") {
+      if (!captureCheckoutCode()) {
+        setLinkStep("done");
+      } else {
+        runCheckoutLinkStep().then((outcome) => {
+          if (!isMounted) return;
+          if (outcome === "failed" && !getAuthTokenClient()) setCheckoutLinkFailed(true);
+          setLinkStep("done");
+        });
+      }
+      return () => {
+        isMounted = false;
+      };
+    }
 
     const tokenFromQuery = searchParams.get("token");
 
@@ -181,7 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, [searchParams, router, attempt]);
+  }, [searchParams, router, attempt, linkStep]);
 
   const retryAuth = useCallback(() => {
     setLoading(true);
@@ -215,8 +245,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * --------------------------------------
    */
   const value = useMemo(
-    () => ({ user, loading, tokenReady, authError, retryAuth, logout }),
-    [user, loading, tokenReady, authError, retryAuth],
+    () => ({ user, loading, tokenReady, authError, checkoutLinkFailed, retryAuth, logout }),
+    [user, loading, tokenReady, authError, checkoutLinkFailed, retryAuth],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
