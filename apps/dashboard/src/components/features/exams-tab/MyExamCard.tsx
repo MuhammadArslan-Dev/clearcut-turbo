@@ -61,7 +61,7 @@ export default function MyExamCard({
 
   return (
     <article
-      className="flex h-full flex-col rounded-2xl border-[1.5px] border-[var(--color-primary-soft)] bg-white p-3.5 md:p-[18px]"
+      className="flex h-full flex-col rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white p-3.5 md:p-[18px]"
       data-testid="my-exam-card"
       data-exam={exam?.short_name}
     >

@@ -79,12 +79,12 @@ export default function DailyTestWidget() {
 
   return (
     <section
-      className="relative rounded-2xl border-[1.5px] border-brand/20 bg-white"
+      className="relative rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white"
       data-testid="daily-test-ticket"
       aria-label={th("ticketTitle")}
     >
       <div className="flex items-stretch">
-        <div className="flex w-[70px] shrink-0 flex-col items-center justify-center rounded-tl-[14px] bg-gradient-to-br from-brand to-[var(--color-brand-dark)] py-3 text-white">
+        <div className="flex w-[70px] shrink-0 flex-col items-center justify-center rounded-tl-[15px] bg-gradient-to-br from-brand to-[var(--color-brand-dark)] py-3 text-white">
           <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{stub.weekday}</span>
           <span className="heading-xlarge !font-bold leading-none">{stub.day}</span>
           <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{stub.month}</span>
@@ -98,10 +98,18 @@ export default function DailyTestWidget() {
         </div>
       </div>
 
-      {/* Tear line with the two notches (they take the page colour). */}
+      {/* Tear line with the two notches. Each notch is a circle centred on the card's outer edge (page-coloured fill, same
+          border as the card) clipped to its INNER half, so the edge scoops inward and the border follows the curve
+          (same as the exam ticket on the Exams tab). */}
       <div className="relative border-t-2 border-dashed border-brand/20 px-4 pt-3 pb-4">
-        <i aria-hidden="true" className="absolute -top-[9px] -left-[9px] block size-4 rounded-full border border-gray-200 bg-[var(--color-background-gray-subtle)]" />
-        <i aria-hidden="true" className="absolute -top-[9px] -right-[9px] block size-4 rounded-full border border-gray-200 bg-[var(--color-background-gray-subtle)]" />
+        <i
+          aria-hidden="true"
+          className="absolute -left-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--color-background-gray-subtle)] [clip-path:inset(0_0_0_50%)]"
+        />
+        <i
+          aria-hidden="true"
+          className="absolute -right-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--color-background-gray-subtle)] [clip-path:inset(0_50%_0_0)]"
+        />
 
         {setupLocked ? (
           <div className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-4 text-center" data-testid="daily-test-setup-locked">

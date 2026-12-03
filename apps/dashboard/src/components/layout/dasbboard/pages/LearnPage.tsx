@@ -3,8 +3,10 @@ import LearningStreak from "@/components/ui/widgets/learningstreaks/LearningStre
 import MainContainer from "@/components/ui/main-container";
 import ResumeBarWrap from "@/components/features/navigation/bottom-bar/resume-bar/ResumeBarWrap";
 import ExamModeCard from "@/components/features/learn/ExamModeCard";
+import ExamModeSwitcherCard from "@/components/features/learn/ExamModeSwitcherCard";
 import FreeVsFullCard from "@/components/features/learn/FreeVsFullCard";
 import TodaysPlanCard from "@/components/features/learn/TodaysPlanCard";
+import LearnGoalsCard from "@/components/features/learn/LearnGoalsCard";
 import MyCoursesWrapTwo from "@/components/features/dashboard/mycourse/MyCoursesWrapTwo";
 import { useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
@@ -45,6 +47,18 @@ const CutoffMeterInfoModal = dynamic(() => import("@/components/modals/cutoff-me
   ssr: false,
 });
 
+
+/**
+ * Phase 149: the Learn page shows the SAME "Today's goals" card as the Target tab (client: "inside and outside
+ * the same"). The tabbed "Today's Plan" card (TodaysPlanCard.tsx) is kept untouched: set this to false to bring it back.
+ */
+const USE_TARGET_GOALS_ON_LEARN = true;
+
+/**
+ * Phase 149: Exam mode as Design #11's stage switcher (3 tabs, a panel per stage). The previous single-panel card
+ * (ExamModeCard.tsx) is kept untouched: set this to false to bring it back.
+ */
+const USE_EXAM_MODE_SWITCHER = true;
 
 export default function LearnPage() {
   const {
@@ -138,8 +152,10 @@ export default function LearnPage() {
                   />
                   {!hideForSetup && (
                     <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
-                      <ExamModeCard />
+                      {/* Phase 149: not paid -> the payment card (Free vs Full) comes first and Exam mode below it.
+                          A paid course has no payment card (it renders nothing), so Exam mode is then the only one. */}
                       <FreeVsFullCard />
+                      {USE_EXAM_MODE_SWITCHER ? <ExamModeSwitcherCard /> : <ExamModeCard />}
                     </div>
                   )}
                 </div>
@@ -148,7 +164,7 @@ export default function LearnPage() {
                   <DailyTestWidget />
                   {!hideForSetup && (
                     <>
-                      <TodaysPlanCard />
+                      {USE_TARGET_GOALS_ON_LEARN ? <LearnGoalsCard /> : <TodaysPlanCard />}
                       <LearningStreak />
                       <AppDownloadWidget />
                     </>

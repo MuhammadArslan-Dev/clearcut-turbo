@@ -70,5 +70,16 @@
   "appReminders": "टेस्ट रिमाइंडर",
   "appFreeTopic": "रोज फ्री टॉपिक",
   "appGet": "अ‍ॅप मिळवा",
-  "weekdayShort": "{d, select, 0 {र} 1 {सो} 2 {मं} 3 {बु} 4 {गु} 5 {शु} 6 {श} other {}}"
+  "weekdayShort": "{d, select, 0 {र} 1 {सो} 2 {मं} 3 {बु} 4 {गु} 5 {शु} 6 {श} other {}}",
+  "examModeHint": "पाहण्यासाठी टॅप करा",
+  "examModePreview": "प्रीव्ह्यू",
+  "examModeTab": "{range} बाकी",
+  "examModeExamDay": "परीक्षा",
+  "examModeMockDay": "मॉक",
+  "examModeChecklist": "उजळणी चेकलिस्ट",
+  "examModeCheck1": "तुमचे ॲडमिट कार्ड डाउनलोड करा",
+  "examModeCheck2": "PYQs उजळा: मागील 3 वर्षे",
+  "examModeCheck3": "तुमच्या सेव्ह केलेल्या चुका पुन्हा पाहा",
+  "examModeCheck4": "परीक्षा केंद्र आणि वेळ तपासा",
+  "examModeChartLabel": "आठवड्यानुसार कटऑफ मीटर. आज {today}, आवश्यक {needed}"
 }
