@@ -49,7 +49,7 @@ export function Modal({
       <>
         <motion.div
           key="modal-root"
-          className="fixed inset-0 z-[1000] flex items-center justify-center"
+          className="fixed inset-0 z-[1000] m-0 flex items-center justify-center"
           variants={modalVariants}
           initial="hidden"
           animate="visible"

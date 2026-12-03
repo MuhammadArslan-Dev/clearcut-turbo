@@ -42,7 +42,10 @@ export function BottomSheet({
         <Overlay onClick={onClose} />
 
         <motion.div
-          className={clsx("fixed bottom-0 left-0 right-0 z-[1000]", maxWidth)}
+          // m-0: callers often render the sheet inside a `space-y-*` column (e.g. TargetPage), whose Tailwind v4
+          // rule gives every non-last child margin-block-end, which lifted this bottom-0 sheet (and its Overlay)
+          // 12px off the bottom edge (seen in the RN app, 2026-12-03).
+          className={clsx("fixed bottom-0 left-0 right-0 z-[1000] m-0", maxWidth)}
           variants={sheetVariants}
           initial="hidden"
           animate="visible"
