@@ -11,7 +11,7 @@
     "link": "Get unlimited tests"
   },
   "start": {
-    "uses": "Uses 1 of your {remaining} free tests.",
+    "uses": "Uses 1 of your {limit} free tests.",
     "left": "{left} will be left.",
     "last": "This uses your last free test."
   },
