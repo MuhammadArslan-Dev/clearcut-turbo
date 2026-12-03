@@ -42,6 +42,9 @@ export type Exam = {
 
   logo_url?: string; // svg url
 
+  // Phase 151: the exam body's official website (absolute http(s) URL) or null. Older backends omit it.
+  official_domain_link?: string | null;
+
   // if you parse the JSON string use MarkingSchema; if not, keep it as string
   marking_schema?: MarkingSchema | string;
 

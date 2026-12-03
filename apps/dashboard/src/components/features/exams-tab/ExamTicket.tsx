@@ -7,6 +7,7 @@ import { decodeJson } from "@/lib/dashboard/courseCardMeta";
 import type { DatedExam } from "@/lib/dashboard/examsCalendar";
 import { TRIAL_DAYS } from "@/lib/status/trialDaysLeft";
 import ExamLogo from "./ExamLogo";
+import OfficialSiteLink from "./OfficialSiteLink";
 
 export type TicketKind = "soon" | "later" | "tba" | "held";
 
@@ -128,6 +129,7 @@ export default function ExamTicket({
               )}
             </div>
             {exam.name && <p className="body-xsmall truncate text-surface-gray-subtle">{exam.name}</p>}
+            <OfficialSiteLink href={exam.official_domain_link} examName={exam.short_name} />
           </div>
         </div>
 
