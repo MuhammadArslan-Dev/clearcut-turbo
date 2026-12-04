@@ -74,3 +74,10 @@ User request: the state filter ("Select your state") must stay frozen at the top
 - `scrollUnderStickyFilter()` (same file): "Add another exam" scrolls `main` so the first exam band lands just under the sticky filter.
 - Removed: `SectionJumpBar.tsx` (only ExamsTab used it), its scroll-spy, the `data-band-end` sentinel, the `jumpTo`/`chip*` copy in en/hi/mr. `SectionBand` keeps `data-band`.
 - Filtering unchanged (`useCourseFilters`); band count pills come from the same filtered groups.
+
+---
+
+## 154c — Jump chips back, one sticky block (2026-12-04)
+**Branch:** `phase-154c-chips-back` (from `phase-155c-donecard-options` c52387d, so the Learn done-card work stays in history) — committed locally, not pushed.
+
+The user brought the section jump chips back and kept the state filter sticky: chips row on top, state chips below, as ONE sticky block (`StickyStateFilter`, now padding-free; each row brings its own padding). `SectionJumpBar.tsx` and the `jumpTo`/`chip*` copy were restored from git (`c0f993c^`), not rewritten; the bar is no longer sticky itself — it reads the enclosing block (`[data-sticky-filter]`) for the spy line, the IntersectionObserver margin and the jump offset, and chip taps reuse `scrollUnderStickyFilter()`. "Add another exam" taps the first exam chip again. The `data-band-end` sentinel is back. Phones: the "Select your state" title is hidden (block 88px); desktop keeps it (122px). Same look rules as 154b: phones always white + shadow; desktop page colour until stuck, then white + shadow.

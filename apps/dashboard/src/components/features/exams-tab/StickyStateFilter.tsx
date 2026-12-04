@@ -27,7 +27,8 @@ export function scrollUnderStickyFilter(scope: HTMLElement, target: HTMLElement)
 }
 
 /**
- * State filter frozen at the top of the scrolling `<main>` (Exams tab, phase 154b). Plain CSS `position: sticky`
+ * The ONE sticky block of the Exams tab: phase 154b (state filter) + 154c (section jump chips on top, state chips
+ * below; the children bring their own padding). Frozen at the top of the scrolling `<main>`. Plain CSS `position: sticky`
  * (no `fixed`, works in the RN WebView); no layout change when it sticks, only the look: phones are always white
  * with the bottom shadow (the search box above is white too); desktop sits on the page colour under the rounded
  * blue header and turns white with the shadow only once stuck (`data-stuck`). On desktop it bleeds over `main`'s
@@ -66,7 +67,7 @@ export default function StickyStateFilter({ children }: { children: ReactNode })
       data-stuck={stuck ? "true" : "false"}
       data-testid="exams-state-filter"
       className={clsx(
-        "sticky top-0 z-10 bg-white px-4 py-2.5 shadow-sm md:-top-3 md:-mx-3 md:px-12 md:py-3 md:transition-shadow",
+        "sticky top-0 z-10 bg-white shadow-sm md:-top-3 md:-mx-3 md:px-3 md:transition-shadow",
         stuck ? "md:bg-white md:shadow-sm" : "md:bg-transparent md:shadow-none",
       )}
     >

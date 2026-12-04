@@ -27,10 +27,12 @@ import ExamStories, { type StoryItem } from "./ExamStories";
 import ExamTicket, { dateFormatter, type TicketKind } from "./ExamTicket";
 import MyExamCard from "./MyExamCard";
 import SectionBand, { type BandKey } from "./SectionBand";
+import SectionJumpBar, { type JumpChip } from "./SectionJumpBar";
 import StickyStateFilter, { scrollUnderStickyFilter } from "./StickyStateFilter";
 
 // Phase 154 (Option 12 "FINAL v2 · clear coloured sections", client-approved): every section in its own tinted band
-// with a coloured edge + small label. Phase 154b: the jump chips were removed and the state filter is sticky.
+// with a coloured edge + small label. Phase 154c: jump chips + state filter form ONE sticky block (154b had removed
+// the chips; the user brought them back).
 
 /** Card widths per row: phone % (peek of the next card) / desktop px — straight from Option 11. */
 const W_MINE = "basis-[82%] md:basis-[360px]";
@@ -118,12 +120,25 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
   const nothingMatches = loaded && stories.length === 0 && mine.length === 0;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
-  /** "Add another exam": scroll to the first exam band, landing just under the sticky state filter. */
+  /** "Add another exam": same path as tapping the first exam chip (lands under the sticky block, highlights the chip). */
   const gotoFirstGroup = () => {
     const root = rootRef.current;
+    const chip = root?.querySelector<HTMLButtonElement>('[data-chip]:not([data-chip="mine"])');
+    if (chip) return chip.click();
     const first = root?.querySelector<HTMLElement>('[data-band]:not([data-band="mine"])');
     if (root && first) scrollUnderStickyFilter(root, first);
   };
+
+  // Jump chips: one per band that is on screen; the count = the items shown in it (after search + state filter).
+  const laterCount = groups.later.reduce((n, g) => n + g.items.length, 0);
+  const chips: JumpChip[] = [];
+  if (mine.length > 0 && !(coursesLoading && !courses)) chips.push({ key: "mine", label: t("chipMine"), count: mine.length });
+  if (loaded) {
+    if (groups.thisMonth.length > 0) chips.push({ key: "soon", label: t("chipSoon"), count: groups.thisMonth.length });
+    if (laterCount > 0) chips.push({ key: "later", label: t("chipLater"), count: laterCount });
+    if (groups.tba.length > 0) chips.push({ key: "tba", label: t("chipTba"), count: groups.tba.length });
+    if (groups.held.length > 0) chips.push({ key: "held", label: t("chipHeld"), count: groups.held.length });
+  }
   const BAND_LABEL: Record<BandKey, string> = {
     mine: t("bandMine"),
     soon: t("bandSoon"),
@@ -181,23 +196,26 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
         <SearchBox value={query} onChange={setQuery} placeholder={t("searchPlaceholder")} />
       </div>
 
-      {/* State filter (kept from the old page): filters stories and tickets. Phase 154b: frozen at the top of the
-          scrolling <main> (the section jump-chip bar was removed at the user's request). */}
+      {/* ONE sticky block (phase 154c): section jump chips on top, the state filter below (filters stories and
+          tickets). The state title is shown from md up only, to keep the block short on phones. */}
       <StickyStateFilter>
-        {!data ? (
-          <FiltersSkeleton />
-        ) : (
-          <Filters
-            titleFont="body-small !font-semibold text-surface-gray-subtle"
-            badgeFont="body-medium "
-            paddingX="px-4"
-            title={t("selectState")}
-            borderRadius="full"
-            marginX="-mx-3 px-3"
-            FilterItem={stateTabs}
-            onClick={setSelectedState}
-          />
-        )}
+        <SectionJumpBar chips={chips} loading={!loaded} />
+        <div className="px-4 pb-2.5 md:px-9 md:pb-3">
+          {!data ? (
+            <FiltersSkeleton />
+          ) : (
+            <Filters
+              titleFont="hidden md:block body-small !font-semibold text-surface-gray-subtle"
+              badgeFont="body-medium "
+              paddingX="px-4"
+              title={t("selectState")}
+              borderRadius="full"
+              marginX="-mx-3 px-3"
+              FilterItem={stateTabs}
+              onClick={setSelectedState}
+            />
+          )}
+        </div>
       </StickyStateFilter>
 
       {/* My exams: hidden when the learner has none; a skeleton card only while the list first loads */}
@@ -306,6 +324,8 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
               {t("noResults")}
             </p>
           )}
+          {/* End of the bands: the scroll-spy marks the last chip once this is in view at the bottom of the page. */}
+          <div data-band-end aria-hidden="true" className="h-px" />
           {/* Phase 151 (Google Play "Misleading Claims"): not a government app + where exam details come from. */}
           <p className="body-xsmall mt-6 flex items-start gap-1.5 px-4 text-surface-gray-muted md:px-9" data-testid="exams-disclaimer">
             <Info size={14} aria-hidden="true" className="mt-px shrink-0" />
