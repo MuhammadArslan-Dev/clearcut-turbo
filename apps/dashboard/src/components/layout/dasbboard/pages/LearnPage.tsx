@@ -7,6 +7,8 @@ import ExamModeSwitcherCard from "@/components/features/learn/ExamModeSwitcherCa
 import FreeVsFullCard from "@/components/features/learn/FreeVsFullCard";
 import TodaysPlanCard from "@/components/features/learn/TodaysPlanCard";
 import LearnGoalsCard from "@/components/features/learn/LearnGoalsCard";
+import PlanTicketCard from "@/components/features/learn/PlanTicketCard";
+import PriorityPlanCard from "@/components/features/learn/PriorityPlanCard";
 import MyCoursesWrapTwo from "@/components/features/dashboard/mycourse/MyCoursesWrapTwo";
 import { useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
@@ -60,6 +62,17 @@ const USE_TARGET_GOALS_ON_LEARN = true;
  */
 const USE_EXAM_MODE_SWITCHER = true;
 
+/**
+ * Phase 155 (client pick 2026-12-04, v10 mockup): "Option 12" for everything, with "Option 7's payment widget".
+ *  - The plan ticket (PlanTicketCard, mockup PAY2.Q7) sits inside the blue course block, under the course card.
+ *  - Today's Free Test is "1 · Do this first" (DailyTestWidget `priority`), Today's goals is "2 · Then / 2 · Now"
+ *    (PriorityPlanCard, the Target goals data), the streak card has no daily-goal box (design W7).
+ *  - Order: phones = course card + plan ticket, Test, Goals, Streak, Exam mode, App; desktop = left (course card +
+ *    plan ticket, Streak, Exam mode) | right (Test, Goals, App).
+ * Set to false to bring back the phase 149 layout below (all of its components are untouched).
+ */
+const USE_LEARN_OPTION12 = true;
+
 export default function LearnPage() {
   const {
     courses,
@@ -101,6 +114,8 @@ export default function LearnPage() {
   // the focused course) as soon as the user scrolls back to any course slide.
   // Desktop has no Swiper, so this flag stays false there.
   const hideWidgetsOnMobile = onAddExamSlide ? "hidden md:flex" : "flex";
+  // Phase 155 (Option 12): the same rule for each single-card wrapper.
+  const widgetVisibility = onAddExamSlide ? "hidden md:block" : "";
 
   // Phase 122 ("finish setup", user decision 2026-11-21; for everyone since the A/B test ended 2026-12-01): until the
   // learner has picked a level, the Learn page shows only the banner, My Courses and Daily Test, like the prototype.
@@ -138,39 +153,89 @@ export default function LearnPage() {
               <SetupFirstGate courses={allCourses as (ExamEnrollmentWithExam | null)[]} activeCourse={activeCourse} />
               <SetupBanner exam={activeCourse?.exam} enrolmentUuid={activeCourse?.uuid} />
 
-              {/* Design #11 (phase 143). Desktop: left column (course card, Exam mode, Free vs Full) | right column
-                  (Today's Free Test, Today's Plan, Streak, App). Mobile: the same two columns stacked, which is the
-                  design's mobile order. A widget with no data renders nothing and takes no space (no empty gap). */}
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,400px)_minmax(0,1fr)] md:items-start md:gap-5">
-                <div className="flex min-w-0 flex-col gap-3 md:gap-4">
-                  <MyCoursesWrapTwo
-                    activeCourse={activeCourse}
-                    allCourses={allCourses}
-                    data={courses}
-                    isLoading={isFetching}
-                    hideTitle
-                  />
-                  {!hideForSetup && (
-                    <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
-                      {/* Phase 149: not paid -> the payment card (Free vs Full) comes first and Exam mode below it.
-                          A paid course has no payment card (it renders nothing), so Exam mode is then the only one. */}
-                      <FreeVsFullCard />
-                      {USE_EXAM_MODE_SWITCHER ? <ExamModeSwitcherCard /> : <ExamModeCard />}
+              {USE_LEARN_OPTION12 ? (
+                /* Phase 155. One list on phones (CSS `order`), two columns from md: the column wrappers are
+                   `display: contents` on phones so their cards line up in the phone order. A widget with no data renders
+                   nothing and its wrapper is hidden (`empty:hidden`), so there is never an empty gap. */
+                <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,400px)_minmax(0,1fr)] md:items-start md:gap-5">
+                  <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4">
+                    <div className="order-1 min-w-0 md:order-none">
+                      <MyCoursesWrapTwo
+                        activeCourse={activeCourse}
+                        allCourses={allCourses}
+                        data={courses}
+                        isLoading={isFetching}
+                        hideTitle
+                        belowCard={
+                          !hideForSetup && (
+                            <PlanTicketCard className={`mb-4 md:mb-0 ${onAddExamSlide ? "hidden md:block" : ""}`} />
+                          )
+                        }
+                      />
                     </div>
-                  )}
-                </div>
+                    {!hideForSetup && (
+                      <>
+                        <div className={`order-4 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          <LearningStreak hideDailyGoal />
+                        </div>
+                        <div className={`order-5 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          {USE_EXAM_MODE_SWITCHER ? <ExamModeSwitcherCard /> : <ExamModeCard />}
+                        </div>
+                      </>
+                    )}
+                  </div>
 
-                <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
-                  <DailyTestWidget />
-                  {!hideForSetup && (
-                    <>
-                      {USE_TARGET_GOALS_ON_LEARN ? <LearnGoalsCard /> : <TodaysPlanCard />}
-                      <LearningStreak />
-                      <AppDownloadWidget />
-                    </>
-                  )}
+                  <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4">
+                    <div className={`order-2 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                      <DailyTestWidget priority />
+                    </div>
+                    {!hideForSetup && (
+                      <>
+                        <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          <PriorityPlanCard />
+                        </div>
+                        <div className={`order-6 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          <AppDownloadWidget />
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                /* Design #11 (phase 143). Desktop: left column (course card, Exam mode, Free vs Full) | right column
+                    (Today's Free Test, Today's Plan, Streak, App). Mobile: the same two columns stacked, which is the
+                    design's mobile order. A widget with no data renders nothing and takes no space (no empty gap). */
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,400px)_minmax(0,1fr)] md:items-start md:gap-5">
+                  <div className="flex min-w-0 flex-col gap-3 md:gap-4">
+                    <MyCoursesWrapTwo
+                      activeCourse={activeCourse}
+                      allCourses={allCourses}
+                      data={courses}
+                      isLoading={isFetching}
+                      hideTitle
+                    />
+                    {!hideForSetup && (
+                      <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
+                        {/* Phase 149: not paid -> the payment card (Free vs Full) comes first and Exam mode below it.
+                            A paid course has no payment card (it renders nothing), so Exam mode is then the only one. */}
+                        <FreeVsFullCard />
+                        {USE_EXAM_MODE_SWITCHER ? <ExamModeSwitcherCard /> : <ExamModeCard />}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={`min-w-0 flex-col gap-3 px-3 empty:hidden md:gap-4 md:px-0 ${hideWidgetsOnMobile}`}>
+                    <DailyTestWidget />
+                    {!hideForSetup && (
+                      <>
+                        {USE_TARGET_GOALS_ON_LEARN ? <LearnGoalsCard /> : <TodaysPlanCard />}
+                        <LearningStreak />
+                        <AppDownloadWidget />
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </MainContainer>
         </main>

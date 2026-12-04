@@ -5,6 +5,8 @@ import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
 import { useProgressCapabilities } from "@/components/features/preparation/hooks/useProgressCapabilities";
 import { useCutoffMeter } from "@/hooks/course/useCutoffMeter";
 import { useCoursesProgressSummary } from "@/hooks/course/useCourseProgressSummary";
+import { useDailyTestHistory } from "@/components/features/daily-tests/hooks/useDailyTestHistory";
+import { todaysDailyTest } from "@/lib/dashboard/learnPriority";
 
 /**
  * The course the Learn widgets are about: the one the mobile Swiper is on, else the active course
@@ -28,6 +30,16 @@ export function useLearnCutoff(course: { group_code?: string | null; stage_id?: 
   const { caps } = useProgressCapabilities();
   const q = useCutoffMeter(course?.group_code ? String(course.group_code) : undefined, caps.cutoff_meter && !!course?.stage_id);
   return { detail: q.data, isLoading: q.isLoading, isError: q.isError };
+}
+
+/**
+ * Phase 155: today's daily test of the Learn course, read through the SAME query (and cache entry) the Today's Free
+ * Test card and the Daily Tests page use, so this adds no request. `done` = today's test (IST) has a completed attempt.
+ */
+export function useTodaysDailyTest(course: { uuid?: string | null } | null | undefined) {
+  const { history, isLoading } = useDailyTestHistory(course?.uuid ?? "");
+  const today = todaysDailyTest(history?.tests);
+  return { history, today, done: !!today?.attempted, isLoading: !!course?.uuid && isLoading };
 }
 
 /**
