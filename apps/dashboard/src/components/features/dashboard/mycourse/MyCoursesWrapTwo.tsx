@@ -148,6 +148,7 @@ export default function MyCoursesWrapTwo({
   allCourses,
   isLoading,
   hideTitle = false,
+  belowCard,
 }: {
   allCourses?: ExamEnrollmentWithExam[] | [null];
   activeCourse?: ExamEnrollmentWithExam | null;
@@ -155,6 +156,11 @@ export default function MyCoursesWrapTwo({
   isLoading?: boolean;
   /** Learn page (Design #11 polish): no "My Courses" heading above the card. Default false = unchanged. */
   hideTitle?: boolean;
+  /**
+   * Phase 155 (Learn "Option 12" + payment "Option 7"): content shown INSIDE the blue block, under the course card
+   * (the Learn page's plan ticket). Default none = unchanged.
+   */
+  belowCard?: React.ReactNode;
 }) {
   const open = useCourseStore((s) => s.open);
   const queryClient = useQueryClient();
@@ -493,6 +499,7 @@ export default function MyCoursesWrapTwo({
         </div>
 
         {coursesSlow && <SlowLoadNotice className="mt-3" onRetry={retryCourses} />}
+        {belowCard}
       </div>
 
       {/* Phase 143: the Buy block now lives in the Learn page's Free vs Full card (features/learn/FreeVsFullCard). */}

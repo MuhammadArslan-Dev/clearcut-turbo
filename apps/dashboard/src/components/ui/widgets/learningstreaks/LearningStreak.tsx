@@ -17,7 +17,10 @@ export { STREAK_QUERY_KEY } from "@/hooks/course/useLearningStreak";
  *
  * Renders nothing while loading or when the request failed (no error line, no empty card).
  */
-const LearningStreak: React.FC = () => {
+const LearningStreak: React.FC<{
+  /** Phase 155 (Learn "Option 12", design W7 "Streak (no daily goal)"): hide the "Study 10 minutes today" box. Default false = unchanged. */
+  hideDailyGoal?: boolean;
+}> = ({ hideDailyGoal = false }) => {
   const t = useTranslations("DashboardHome");
   const tl = useTranslations("learningStreak");
   const { data: streak } = useLearningStreak();
@@ -50,6 +53,7 @@ const LearningStreak: React.FC = () => {
         </div>
       </div>
 
+      {!hideDailyGoal && (
       <div className={clsx("mt-3.5 rounded-[14px] p-3", LEARN_SOFT)}>
         <div className="flex items-center gap-3">
           <span className="flex size-[34px] shrink-0 items-center justify-center rounded-xl bg-white text-amber-600">
@@ -70,6 +74,7 @@ const LearningStreak: React.FC = () => {
           <div className="h-full rounded bg-amber-600" style={{ width: `${Math.max(pct, minutes > 0 ? 3 : 0)}%` }} />
         </div>
       </div>
+      )}
 
       {week && (
         <>

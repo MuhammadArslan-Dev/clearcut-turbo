@@ -54,6 +54,24 @@ export function goalHref(g: Goal, courseId: string, examName?: string | null): s
 }
 
 /**
+ * The words of one goal row (title, detail line, progress line), shared with the Learn page's priority plan card
+ * (phase 155) so both screens describe a goal the same way. `t` = `useTranslations("target")`.
+ */
+export function goalTexts(t: (key: string, values?: Record<string, string | number>) => string, g: Goal) {
+  const title = g.key === "next_topic" ? t("goals.nextTopic") : g.key === "sectional_test" ? t("goals.sectional") : t("goals.fullLength");
+  let detail: string;
+  if (g.status === "none") detail = g.key === "next_topic" ? t("goals.allTopicsDone") : t("goals.allTestsDone");
+  else if (g.key === "next_topic") detail = [g.topic, g.chapter].filter(Boolean).join(" · ");
+  else if (g.key === "sectional_test") detail = t("goals.sectionalMeta", { section: g.section ?? "", number: g.test_number ?? 0, questions: g.questions ?? 0 });
+  else detail = t("goals.fullMeta", { number: g.test_number ?? 0 });
+  const progress =
+    g.key === "next_topic"
+      ? t("goals.topicsProgress", { done: g.progress.done, total: g.progress.total })
+      : t("goals.testsProgress", { done: g.progress.done, total: g.progress.total });
+  return { title, detail, progress };
+}
+
+/**
  * Target tab "Today's goals" (phase 111): Next topic, Sectional test, Full-length test. Titles, progress and
  * the done-today tick are the student's real data (backend `goals`); a locked goal says so and leads to the
  * unlock page.
@@ -90,24 +108,9 @@ export default function TodayGoalsCard({
   const list: Goal[] = [goals.next_topic, goals.sectional_test, goals.full_length_test];
   const doneToday = list.filter((g) => g.completed_today).length;
 
-  const title = (g: Goal): string =>
-    g.key === "next_topic" ? t("goals.nextTopic") : g.key === "sectional_test" ? t("goals.sectional") : t("goals.fullLength");
-
-  const detail = (g: Goal): string => {
-    if (g.status === "none") {
-      return g.key === "next_topic" ? t("goals.allTopicsDone") : t("goals.allTestsDone");
-    }
-    if (g.key === "next_topic") return [g.topic, g.chapter].filter(Boolean).join(" · ");
-    if (g.key === "sectional_test") {
-      return t("goals.sectionalMeta", { section: g.section ?? "", number: g.test_number ?? 0, questions: g.questions ?? 0 });
-    }
-    return t("goals.fullMeta", { number: g.test_number ?? 0 });
-  };
-
-  const progress = (g: Goal): string =>
-    g.key === "next_topic"
-      ? t("goals.topicsProgress", { done: g.progress.done, total: g.progress.total })
-      : t("goals.testsProgress", { done: g.progress.done, total: g.progress.total });
+  const title = (g: Goal): string => goalTexts(t, g).title;
+  const detail = (g: Goal): string => goalTexts(t, g).detail;
+  const progress = (g: Goal): string => goalTexts(t, g).progress;
 
   const go = (g: Goal, index: number) => {
     if (going || g.status === "none") return; // double tap / nothing to open
