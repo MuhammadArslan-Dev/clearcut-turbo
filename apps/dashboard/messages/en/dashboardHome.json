@@ -108,5 +108,9 @@
   "o12PayCta": "Continue · ₹{price}",
   "o12RenewCta": "Renew · ₹{price}",
   "o12WasPrice": "Was ₹{price}",
-  "o12NextRibbon": "Do this next"
+  "o12NextRibbon": "Do this next",
+  "o12DoneScoreLine": "{score}/{total} correct · {percent}%",
+  "o12DoneScoreOnly": "{score}/{total} correct",
+  "o12DoneNext": "New test tomorrow",
+  "o12DoneResult": "View result"
 }
