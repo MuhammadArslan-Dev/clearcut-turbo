@@ -107,5 +107,10 @@
   "o12TagBest": "सर्वात फायदेशीर",
   "o12PayCta": "पुढे जा · ₹{price}",
   "o12RenewCta": "रिन्यू करा · ₹{price}",
-  "o12WasPrice": "आधी ₹{price}"
+  "o12WasPrice": "आधी ₹{price}",
+  "o12NextRibbon": "आता हे करा",
+  "o12DoneScoreLine": "{score}/{total} बरोबर · {percent}%",
+  "o12DoneScoreOnly": "{score}/{total} बरोबर",
+  "o12DoneNext": "उद्या नवीन टेस्ट",
+  "o12DoneResult": "निकाल पाहा"
 }

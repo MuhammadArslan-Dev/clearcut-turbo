@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
@@ -9,8 +9,17 @@ import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics/browser";
 import { payPlanLabel } from "@/lib/analytics/paymentFunnel";
 import { getPriceForVariant } from "@/lib/payment/examPriceOverrides";
-import { planPriceDisplay, type LearnPlanVariant } from "@/lib/dashboard/learnPriority";
+import {
+  LEARN_DEFAULT_PLAN,
+  learnPlanStorageKey,
+  parseSavedPlan,
+  planPriceDisplay,
+  type LearnPlanVariant,
+} from "@/lib/dashboard/learnPriority";
 import { useLearnCourse } from "./useLearnCourse";
+
+// Read the saved plan before the browser paints (no flash of the default plan); plain useEffect on the server.
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** The three plans the payment page sells (its `?plan=` values), in the order the card shows them. */
 const PLANS: { variant: LearnPlanVariant; label: "o12PlanMonthly" | "o12PlanMonth" | "o12PlanYear"; tag: "o12TagAutopay" | "o12TagOnetime" | "o12TagBest"; recommended?: boolean }[] = [
@@ -28,6 +37,8 @@ const PLANS: { variant: LearnPlanVariant; label: "o12PlanMonthly" | "o12PlanMont
  * `examPriceOverrides`, never hardcoded), Continue -> `/payment/initiated?plan=<picked>` (the page preselects it).
  * No "Maybe later" / dismiss (user 2026-12-04): the card stays while the course is unpaid.
  * Visibility = FreeVsFullCard's rule: a level is picked and the course is not paid.
+ * Phase 155b: the picked plan is remembered per course on this device (localStorage, optional), so coming back from
+ * the payment page shows the same plan; an unknown saved value falls back to the Recommended ₹99 autopay.
  */
 export default function PlanTicketCard({ className }: { className?: string }) {
   const t = useTranslations("DashboardHome");
@@ -35,8 +46,32 @@ export default function PlanTicketCard({ className }: { className?: string }) {
   const tp = useTranslations("payment.design");
   const router = useRouter();
   const { course } = useLearnCourse();
-  const [picked, setPicked] = useState<LearnPlanVariant>("1month");
+  const courseKey = course?.group_code ? String(course.group_code) : "";
+  // One choice per course (swiping to another course shows that course's own choice).
+  const [chosen, setChosen] = useState<Record<string, LearnPlanVariant>>({});
+  const picked: LearnPlanVariant = chosen[courseKey] ?? LEARN_DEFAULT_PLAN;
   const going = useRef(false);
+
+  useBeforePaint(() => {
+    if (!courseKey || chosen[courseKey]) return;
+    let saved: LearnPlanVariant | null = null;
+    try {
+      saved = parseSavedPlan(window.localStorage.getItem(learnPlanStorageKey(courseKey)));
+    } catch {
+      saved = null; // storage blocked: the default plan
+    }
+    if (saved) setChosen((c) => ({ ...c, [courseKey]: saved }));
+  }, [courseKey]);
+
+  const pick = (v: LearnPlanVariant) => {
+    if (!courseKey) return;
+    setChosen((c) => ({ ...c, [courseKey]: v }));
+    try {
+      window.localStorage.setItem(learnPlanStorageKey(courseKey), v);
+    } catch {
+      /* storage blocked: the choice lasts for this visit only */
+    }
+  };
 
   if (!course?.group_code || !course.stage_id || course.status === "active") return null;
 
@@ -49,6 +84,7 @@ export default function PlanTicketCard({ className }: { className?: string }) {
     if (going.current) return; // double tap: one event, one navigation
     going.current = true;
     window.setTimeout(() => (going.current = false), 2000); // if the navigation never happens, the button works again
+    pick(picked); // remember it also when the default was never tapped
     trackEvent("Purchase Intent Initiated", {
       entry_point: "learn_dashboard",
       product_id: exam,
@@ -95,7 +131,7 @@ export default function PlanTicketCard({ className }: { className?: string }) {
                 type="button"
                 role="radio"
                 aria-checked={on}
-                onClick={() => setPicked(p.variant)}
+                onClick={() => pick(p.variant)}
                 className={clsx(
                   "relative flex min-h-[64px] cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] px-0.5 pt-3 pb-2 text-center",
                   on ? "border-[var(--color-success)] bg-[var(--color-success-bg-soft)]" : "border-[var(--color-border-gray-subtle)] bg-white",
