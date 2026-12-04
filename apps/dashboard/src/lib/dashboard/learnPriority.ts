@@ -112,21 +112,3 @@ export function nextGoalIndex(goals: TodayGoals | undefined | null): number {
   if (!goals) return -1;
   return GOAL_ORDER.findIndex((k) => !goals[k].completed_today && goals[k].status !== "none");
 }
-
-/**
- * Phase 155c (QA only): which "Today's test done" design to show. `?donecard=a|b|c` picks one and is remembered for the
- * tab (sessionStorage), `?donecard=default` (or `off`) clears it; null = the normal done card. Nothing changes for anyone
- * who never passes the parameter.
- */
-export type DoneCardVariant = "a" | "b" | "c";
-export const DONE_CARD_STORAGE_KEY = "cc-qa-donecard";
-export function parseDoneCardVariant(raw: string | null | undefined): DoneCardVariant | null {
-  const v = (raw ?? "").trim().toLowerCase();
-  return v === "a" || v === "b" || v === "c" ? v : null;
-}
-/** "6m 12s" parts from seconds; null for a missing / negative / non-finite value. */
-export function durationParts(seconds: number | null | undefined): { m: number; s: number } | null {
-  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return null;
-  const total = Math.round(seconds);
-  return { m: Math.floor(total / 60), s: total % 60 };
-}

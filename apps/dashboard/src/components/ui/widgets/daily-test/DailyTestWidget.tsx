@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { Check, Clock, FileText, Flame, Lock, Target } from "lucide-react";
+import { Clock, FileText, Flame, Lock, Target } from "lucide-react";
 import clsx from "clsx";
 import MainButton from "../../button/main-button";
 import { useRouter } from "@/i18n/navigation";
@@ -13,7 +13,7 @@ import { trackEvent } from "@/lib/analytics/browser";
 import { openSetupSheet, useSetupFirst } from "@/components/features/setup-first/useSetupFirstStore";
 import { useLearnCourse, useLearnCutoff } from "@/components/features/learn/useLearnCourse";
 import { todaysDailyTest, todaysScore } from "@/lib/dashboard/learnPriority";
-import DailyTestDoneCard, { useDoneCardVariant } from "@/components/features/learn/DailyTestDoneCard";
+import DailyTestDoneCard from "@/components/features/learn/DailyTestDoneCard";
 import { LEARN_SOFT } from "@/components/features/learn/styles";
 
 const LOCALE_TAG: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
@@ -52,8 +52,6 @@ export default function DailyTestWidget({ priority = false }: {
   const score = todaysScore(todayItem);
   // Same Cutoff Meter query as the course card / Target tab (cached; nothing requested while the capability is off).
   const { detail: meter } = useLearnCutoff(priority ? course : null);
-  // Phase 155c (QA only): `?donecard=a|b|c` previews the three done-card designs; null = the normal card below.
-  const doneVariant = useDoneCardVariant();
   const restore = meter?.cooling?.active && meter.cooling.decay > 0 ? Math.round(meter.cooling.decay) : 0;
   const questions = todays?.total_questions;
   const minutes = questions != null ? Math.round((questions * SECONDS_PER_QUESTION) / 60) : null;
@@ -94,64 +92,17 @@ export default function DailyTestWidget({ priority = false }: {
   // load and push the page down (CC-116).
   if (!courseId && !isLoading) return null;
 
-  // Phase 155 / 155b: today's test finished -> a calm "done" ticket of the same shape (date stub + body), no priority
-  // ribbon (the priority has moved to Today's goals). Score = the real best attempt; "View result" opens that day's
-  // latest attempt (the Daily Tests result route); the rest of the card opens the Daily Tests page as before.
+  // Phase 155d: today's test finished -> the "Today's test done" ticket (DailyTestDoneCard, user pick 2026-12-04), no
+  // priority ribbon (the priority has moved to Today's goals). "View result" opens that day's latest attempt.
   if (priority && todayItem?.attempted && !setupLocked) {
-    const percent = score && score.total > 0 ? Math.round((score.score / score.total) * 100) : null;
     const resultHref = todayItem.attempt_id && courseId ? `/daily-test-attempt/${courseId}/${todayItem.test_id}/${todayItem.attempt_id}` : null;
-    if (doneVariant && courseId) {
-      return (
-        <DailyTestDoneCard
-          variant={doneVariant}
-          item={todayItem}
-          score={score}
-          courseId={courseId}
-          stub={stub}
-          onOpen={handleOpen}
-          onResult={resultHref ? () => router.push(resultHref) : null}
-        />
-      );
-    }
     return (
-      <section
-        className="flex items-stretch overflow-hidden rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white"
-        data-testid="daily-test-done"
-        aria-label={th("o12DoneTitle")}
-      >
-        <button type="button" onClick={handleOpen} className="flex min-w-0 flex-1 cursor-pointer items-stretch text-left">
-          <span className="flex w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 bg-[var(--color-success-bg-soft)] py-3 text-[var(--color-success-strong)]">
-            <span className="grid size-6 place-items-center rounded-full bg-[var(--color-success)] text-white" aria-hidden="true">
-              <Check size={14} strokeWidth={3.5} />
-            </span>
-            <span className="heading-medium !font-bold leading-none">{stub.day}</span>
-            <span className="body-xsmall !font-bold uppercase tracking-wider">{stub.month}</span>
-          </span>
-          <span className="min-w-0 flex-1 py-3 pr-2 pl-3.5">
-            <span className="block truncate heading-small !font-bold text-surface-gray-normal">{th("o12DoneTitle")}</span>
-            {score && (
-              <span className="block truncate body-small !font-bold tabular-nums text-[var(--color-success-strong)]">
-                {percent != null
-                  ? th("o12DoneScoreLine", { score: score.score, total: score.total, percent })
-                  : th("o12DoneScoreOnly", { score: score.score, total: score.total })}
-              </span>
-            )}
-            <span className="block truncate body-xsmall text-surface-gray-muted">{th("o12DoneNext")}</span>
-          </span>
-        </button>
-        {resultHref && (
-          <div className="flex shrink-0 items-center pr-3">
-            <button
-              type="button"
-              onClick={() => router.push(resultHref)}
-              className="min-h-9 cursor-pointer whitespace-nowrap rounded-full border border-[var(--color-border-gray-subtle)] px-3 body-small !font-bold text-brand"
-              data-testid="daily-test-done-result"
-            >
-              {th("o12DoneResult")}
-            </button>
-          </div>
-        )}
-      </section>
+      <DailyTestDoneCard
+        score={score}
+        stub={stub}
+        onOpen={handleOpen}
+        onResult={resultHref ? () => router.push(resultHref) : null}
+      />
     );
   }
 
