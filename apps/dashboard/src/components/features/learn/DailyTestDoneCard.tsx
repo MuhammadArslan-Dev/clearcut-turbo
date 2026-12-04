@@ -6,7 +6,7 @@ import { useLearningStreak } from "@/hooks/course/useLearningStreak";
 
 /**
  * Learn page "Today's test done" card (phase 155d, user pick 2026-12-04): the ticket shape of Today's Free Test
- * (green date stub with a round "✓ DONE" rubber stamp, dashed tear line, body) with the compact progress content:
+ * (light success-tint date stub with a green round "✓ DONE" rubber stamp, dashed tear line, body) with the compact progress content:
  * the score as a correct / to-review bar, "View result", and the streak line. Calm on purpose: the priority has moved
  * to Today's goals.
  *
@@ -40,7 +40,7 @@ export default function DailyTestDoneCard({
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-[76px] shrink-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-l-[15px] bg-gradient-to-br from-[var(--color-success)] to-[var(--color-success-strong)] py-3 text-white"
+        className="flex w-[76px] shrink-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-l-[15px] bg-[var(--color-success-bg-soft)] py-3 text-[var(--color-success-strong)]"
         aria-label={th("o12DoneTitle")}
       >
         <span className="flex flex-col items-center leading-tight">
@@ -48,9 +48,10 @@ export default function DailyTestDoneCard({
           <span className="heading-large !font-bold leading-none">{stub.day}</span>
           <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{stub.month}</span>
         </span>
-        {/* Round rubber stamp: two white rings (outer + thin inner), tilted. */}
-        <span className="grid size-[54px] -rotate-12 place-items-center rounded-full border-2 border-white/95 p-[2px]" data-testid="daily-test-done-stamp">
-          <span className="flex size-full flex-col items-center justify-center rounded-full border border-white/70">
+        {/* Round rubber stamp: two success-green rings (outer + thin inner), tilted. Calm stub (phase 155d, user): the
+            solid green payment ticket stays the only strong green on the Learn page. */}
+        <span className="grid size-[54px] -rotate-12 place-items-center rounded-full border-2 border-[var(--color-success)] p-[2px]" data-testid="daily-test-done-stamp">
+          <span className="flex size-full flex-col items-center justify-center rounded-full border border-[var(--color-success)]/60">
             <Check size={15} strokeWidth={3.2} aria-hidden="true" />
             <span className="body-xsmall !font-bold uppercase leading-none tracking-wide">{th("o12DoneStamp")}</span>
           </span>
