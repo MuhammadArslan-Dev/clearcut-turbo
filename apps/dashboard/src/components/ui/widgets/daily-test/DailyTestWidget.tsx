@@ -91,24 +91,50 @@ export default function DailyTestWidget({ priority = false }: {
   // load and push the page down (CC-116).
   if (!courseId && !isLoading) return null;
 
-  // Phase 155: today's test finished -> the reward card (one line, tap = the same Daily Tests page as before).
+  // Phase 155 / 155b: today's test finished -> a calm "done" ticket of the same shape (date stub + body), no priority
+  // ribbon (the priority has moved to Today's goals). Score = the real best attempt; "View result" opens that day's
+  // latest attempt (the Daily Tests result route); the rest of the card opens the Daily Tests page as before.
   if (priority && todayItem?.attempted && !setupLocked) {
+    const percent = score && score.total > 0 ? Math.round((score.score / score.total) * 100) : null;
+    const resultHref = todayItem.attempt_id && courseId ? `/daily-test-attempt/${courseId}/${todayItem.test_id}/${todayItem.attempt_id}` : null;
     return (
-      <section className="rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white" data-testid="daily-test-done" aria-label={th("o12DoneTitle")}>
-        <button type="button" onClick={handleOpen} className="flex w-full cursor-pointer items-center gap-3 px-4 py-3.5 text-left">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--color-success)] text-white" aria-hidden="true">
-            <Check size={20} strokeWidth={3} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block heading-medium !font-bold text-surface-gray-normal">
-              {th("o12DoneTitle")} <span aria-hidden="true">🎉</span>
+      <section
+        className="flex items-stretch overflow-hidden rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white"
+        data-testid="daily-test-done"
+        aria-label={th("o12DoneTitle")}
+      >
+        <button type="button" onClick={handleOpen} className="flex min-w-0 flex-1 cursor-pointer items-stretch text-left">
+          <span className="flex w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 bg-[var(--color-success-bg-soft)] py-3 text-[var(--color-success-strong)]">
+            <span className="grid size-6 place-items-center rounded-full bg-[var(--color-success)] text-white" aria-hidden="true">
+              <Check size={14} strokeWidth={3.5} />
             </span>
-            <span className="block body-small !font-semibold text-[var(--color-success-strong)]">
-              {score ? th("o12DoneScore", { score: score.score, total: score.total }) : th("o12DoneMeter")}
-            </span>
+            <span className="heading-medium !font-bold leading-none">{stub.day}</span>
+            <span className="body-xsmall !font-bold uppercase tracking-wider">{stub.month}</span>
           </span>
-          <ChevronRightIcon width={18} strokeWidth={2.5} className="shrink-0 text-surface-gray-muted" aria-hidden="true" />
+          <span className="min-w-0 flex-1 py-3 pr-2 pl-3.5">
+            <span className="block truncate heading-small !font-bold text-surface-gray-normal">{th("o12DoneTitle")}</span>
+            {score && (
+              <span className="block truncate body-small !font-bold tabular-nums text-[var(--color-success-strong)]">
+                {percent != null
+                  ? th("o12DoneScoreLine", { score: score.score, total: score.total, percent })
+                  : th("o12DoneScoreOnly", { score: score.score, total: score.total })}
+              </span>
+            )}
+            <span className="block truncate body-xsmall text-surface-gray-muted">{th("o12DoneNext")}</span>
+          </span>
         </button>
+        {resultHref && (
+          <div className="flex shrink-0 items-center pr-3">
+            <button
+              type="button"
+              onClick={() => router.push(resultHref)}
+              className="min-h-9 cursor-pointer whitespace-nowrap rounded-full border border-[var(--color-border-gray-subtle)] px-3 body-small !font-bold text-brand"
+              data-testid="daily-test-done-result"
+            >
+              {th("o12DoneResult")}
+            </button>
+          </div>
+        )}
       </section>
     );
   }
