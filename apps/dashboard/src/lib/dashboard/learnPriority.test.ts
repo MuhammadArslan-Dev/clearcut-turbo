@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { DailyTestHistoryItem } from "@/lib/api/dailyTests";
 import type { TodayGoals } from "./cutoffMeter";
-import { istDateKey, isTodaysTestDone, learnPlanStorageKey, LEARN_DEFAULT_PLAN, nextGoalIndex, parseSavedPlan, planPriceDisplay, todaysDailyTest, todaysScore } from "./learnPriority";
+import { durationParts, parseDoneCardVariant, istDateKey, isTodaysTestDone, learnPlanStorageKey, LEARN_DEFAULT_PLAN, nextGoalIndex, parseSavedPlan, planPriceDisplay, todaysDailyTest, todaysScore } from "./learnPriority";
 
 // 2026-12-02 10:00 IST = 04:30 UTC
 const NOW = new Date("2026-12-02T04:30:00Z");
@@ -132,5 +132,24 @@ describe("parseSavedPlan / learnPlanStorageKey", () => {
   it("one key per course", () => {
     expect(learnPlanStorageKey("6b086ea04eb63")).toBe("cc-learn-plan-v1:6b086ea04eb63");
     expect(learnPlanStorageKey("a")).not.toBe(learnPlanStorageKey("b"));
+  });
+});
+
+describe("parseDoneCardVariant / durationParts", () => {
+  it("only a, b, c (any case) select a design", () => {
+    expect(parseDoneCardVariant("a")).toBe("a");
+    expect(parseDoneCardVariant(" B ")).toBe("b");
+    expect(parseDoneCardVariant("c")).toBe("c");
+    expect(parseDoneCardVariant("d")).toBeNull();
+    expect(parseDoneCardVariant("default")).toBeNull();
+    expect(parseDoneCardVariant(null)).toBeNull();
+  });
+  it("seconds -> minutes + seconds", () => {
+    expect(durationParts(372)).toEqual({ m: 6, s: 12 });
+    expect(durationParts(59.6)).toEqual({ m: 1, s: 0 });
+    expect(durationParts(0)).toEqual({ m: 0, s: 0 });
+    expect(durationParts(null)).toBeNull();
+    expect(durationParts(-3)).toBeNull();
+    expect(durationParts(Number.NaN)).toBeNull();
   });
 });

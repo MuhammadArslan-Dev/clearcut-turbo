@@ -112,5 +112,13 @@
   "o12DoneScoreLine": "{score}/{total} सही · {percent}%",
   "o12DoneScoreOnly": "{score}/{total} सही",
   "o12DoneNext": "कल नया टेस्ट",
-  "o12DoneResult": "रिज़ल्ट देखें"
+  "o12DoneResult": "रिज़ल्ट देखें",
+  "o12DoneStamp": "पूरा",
+  "o12ScoreLabel": "स्कोर",
+  "o12CorrectLabel": "सही",
+  "o12TimeLabel": "लिया गया समय",
+  "o12AttemptsLabel": "प्रयास",
+  "o12Time": "{m} मि {s} से",
+  "o12ToReview": "{count} दोबारा देखें",
+  "o12StreakNext": "{count} दिन की स्ट्रीक · कल नया टेस्ट"
 }

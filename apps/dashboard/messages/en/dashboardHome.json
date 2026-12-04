@@ -112,5 +112,13 @@
   "o12DoneScoreLine": "{score}/{total} correct · {percent}%",
   "o12DoneScoreOnly": "{score}/{total} correct",
   "o12DoneNext": "New test tomorrow",
-  "o12DoneResult": "View result"
+  "o12DoneResult": "View result",
+  "o12DoneStamp": "Done",
+  "o12ScoreLabel": "score",
+  "o12CorrectLabel": "Correct",
+  "o12TimeLabel": "Time taken",
+  "o12AttemptsLabel": "Attempts",
+  "o12Time": "{m}m {s}s",
+  "o12ToReview": "{count} to review",
+  "o12StreakNext": "{count, plural, one {#-day streak} other {#-day streak}} · new test tomorrow"
 }

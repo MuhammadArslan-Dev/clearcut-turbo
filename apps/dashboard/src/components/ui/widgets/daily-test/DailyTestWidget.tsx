@@ -13,6 +13,7 @@ import { trackEvent } from "@/lib/analytics/browser";
 import { openSetupSheet, useSetupFirst } from "@/components/features/setup-first/useSetupFirstStore";
 import { useLearnCourse, useLearnCutoff } from "@/components/features/learn/useLearnCourse";
 import { todaysDailyTest, todaysScore } from "@/lib/dashboard/learnPriority";
+import DailyTestDoneCard, { useDoneCardVariant } from "@/components/features/learn/DailyTestDoneCard";
 import { LEARN_SOFT } from "@/components/features/learn/styles";
 
 const LOCALE_TAG: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
@@ -51,6 +52,8 @@ export default function DailyTestWidget({ priority = false }: {
   const score = todaysScore(todayItem);
   // Same Cutoff Meter query as the course card / Target tab (cached; nothing requested while the capability is off).
   const { detail: meter } = useLearnCutoff(priority ? course : null);
+  // Phase 155c (QA only): `?donecard=a|b|c` previews the three done-card designs; null = the normal card below.
+  const doneVariant = useDoneCardVariant();
   const restore = meter?.cooling?.active && meter.cooling.decay > 0 ? Math.round(meter.cooling.decay) : 0;
   const questions = todays?.total_questions;
   const minutes = questions != null ? Math.round((questions * SECONDS_PER_QUESTION) / 60) : null;
@@ -97,6 +100,19 @@ export default function DailyTestWidget({ priority = false }: {
   if (priority && todayItem?.attempted && !setupLocked) {
     const percent = score && score.total > 0 ? Math.round((score.score / score.total) * 100) : null;
     const resultHref = todayItem.attempt_id && courseId ? `/daily-test-attempt/${courseId}/${todayItem.test_id}/${todayItem.attempt_id}` : null;
+    if (doneVariant && courseId) {
+      return (
+        <DailyTestDoneCard
+          variant={doneVariant}
+          item={todayItem}
+          score={score}
+          courseId={courseId}
+          stub={stub}
+          onOpen={handleOpen}
+          onResult={resultHref ? () => router.push(resultHref) : null}
+        />
+      );
+    }
     return (
       <section
         className="flex items-stretch overflow-hidden rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white"
