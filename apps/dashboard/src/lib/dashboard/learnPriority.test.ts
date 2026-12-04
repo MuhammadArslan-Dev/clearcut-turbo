@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { DailyTestHistoryItem } from "@/lib/api/dailyTests";
 import type { TodayGoals } from "./cutoffMeter";
-import { istDateKey, isTodaysTestDone, nextGoalIndex, planPriceDisplay, todaysDailyTest, todaysScore } from "./learnPriority";
+import { istDateKey, isTodaysTestDone, learnPlanStorageKey, LEARN_DEFAULT_PLAN, nextGoalIndex, parseSavedPlan, planPriceDisplay, todaysDailyTest, todaysScore } from "./learnPriority";
 
 // 2026-12-02 10:00 IST = 04:30 UTC
 const NOW = new Date("2026-12-02T04:30:00Z");
@@ -111,5 +111,26 @@ describe("nextGoalIndex", () => {
   it("all done or nothing left -> -1", () => {
     expect(nextGoalIndex(goals({ completed_today: true }, { completed_today: true }, { status: "none" }))).toBe(-1);
     expect(nextGoalIndex(undefined)).toBe(-1);
+  });
+});
+
+describe("parseSavedPlan / learnPlanStorageKey", () => {
+  it("accepts only plans the ticket offers", () => {
+    expect(parseSavedPlan("1year")).toBe("1year");
+    expect(parseSavedPlan("1month-onetime")).toBe("1month-onetime");
+    expect(parseSavedPlan("1month")).toBe("1month");
+  });
+  it("unknown, removed, junk or nothing -> null (caller falls back to the Recommended plan)", () => {
+    expect(parseSavedPlan("6months")).toBeNull();
+    expect(parseSavedPlan("3months")).toBeNull();
+    expect(parseSavedPlan("")).toBeNull();
+    expect(parseSavedPlan(null)).toBeNull();
+    expect(parseSavedPlan(undefined)).toBeNull();
+    expect(parseSavedPlan('"1year"')).toBeNull();
+    expect(LEARN_DEFAULT_PLAN).toBe("1month");
+  });
+  it("one key per course", () => {
+    expect(learnPlanStorageKey("6b086ea04eb63")).toBe("cc-learn-plan-v1:6b086ea04eb63");
+    expect(learnPlanStorageKey("a")).not.toBe(learnPlanStorageKey("b"));
   });
 });

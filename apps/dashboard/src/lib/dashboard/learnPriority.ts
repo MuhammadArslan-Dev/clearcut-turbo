@@ -15,6 +15,19 @@ import {
 
 export type LearnPlanVariant = "1month" | "1month-onetime" | "1year";
 
+/** The plans the Learn plan ticket offers, in card order (= the payment page's `?plan=` values). */
+export const LEARN_PLAN_VARIANTS: readonly LearnPlanVariant[] = ["1month", "1month-onetime", "1year"];
+/** The pre-selected / fallback plan: the Recommended ₹99 autopay. */
+export const LEARN_DEFAULT_PLAN: LearnPlanVariant = "1month";
+
+/** Phase 155b: device-local memory of the plan a learner picked on the Learn ticket, one entry per course. */
+export const learnPlanStorageKey = (courseGroupCode: string) => `cc-learn-plan-v1:${courseGroupCode}`;
+
+/** A stored value -> a plan the ticket still offers, else null (unknown / removed plan, junk, nothing stored). */
+export function parseSavedPlan(raw: string | null | undefined): LearnPlanVariant | null {
+  return raw && (LEARN_PLAN_VARIANTS as readonly string[]).includes(raw) ? (raw as LearnPlanVariant) : null;
+}
+
 /**
  * Struck-through reference price per plan as the payment page shows it, in its two designs (phase 140 A/B test:
  * "current" page = ORIGINAL_*, "new_design" page = NEW_DESIGN_STRIKE_*). Display only, never charged.
