@@ -35,5 +35,16 @@
   "heldSub": "Get ready for the next cycle",
   "officialWebsite": "Official website",
   "officialWebsiteAria": "Open the official website of {exam} (opens outside the app)",
-  "disclaimerShort": "Not a government app. Exam details are from official websites — tap “Official website” to confirm."
+  "disclaimerShort": "Not a government app. Exam details are from official websites — tap “Official website” to confirm.",
+  "jumpTo": "Jump to a section",
+  "chipMine": "My exams",
+  "chipSoon": "This month",
+  "chipLater": "Later",
+  "chipTba": "Coming soon",
+  "chipHeld": "Held",
+  "bandMine": "My courses",
+  "bandSoon": "Step 1 · Urgent",
+  "bandLater": "Upcoming",
+  "bandTba": "Coming soon",
+  "bandHeld": "Already held"
 }

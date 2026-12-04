@@ -153,6 +153,26 @@
   --dashboard-z-sidebar: 40;
   --z-modal: 100;
 
+  /* Exams tab section bands (phase 154, Option 12): tint / border / edge per section, mixed from existing
+     tokens only (no new literals). The tint must be OPAQUE: ExamTicket's notches are filled with it and sit
+     half over the white card, so a translucent tint would show two different colours. */
+  --exams-band-mine-bg: var(--color-primary-subtle);
+  --exams-band-mine-border: var(--color-primary-soft);
+  --exams-band-mine-edge: var(--color-brand);
+  --exams-band-soon-bg: color-mix(in srgb, var(--color-danger) 6%, var(--background));
+  --exams-band-soon-border: color-mix(in srgb, var(--color-danger) 20%, var(--background));
+  --exams-band-soon-edge: var(--color-danger);
+  --exams-band-later-bg: color-mix(in srgb, var(--color-info) 6%, var(--background));
+  --exams-band-later-border: color-mix(in srgb, var(--color-info) 20%, var(--background));
+  --exams-band-later-edge: var(--color-info);
+  --exams-band-tba-bg: var(--color-background-gray-subtle);
+  --exams-band-tba-border: color-mix(in srgb, var(--color-border-gray-subtle) 60%, var(--background));
+  --exams-band-tba-edge: var(--color-text-gray-subtle);
+  --exams-band-held-bg: var(--background-soft);
+  --exams-band-held-border: color-mix(in srgb, var(--color-gray-border) 25%, var(--background));
+  --exams-band-held-edge: var(--color-gray-border);
+  --exams-band-held-label: var(--color-gray);
+
   /* Fluid Font Sizes */
   --fluid-dxl: clamp(40px, 6vw, 72px); /* Display Extra Large */
   --fluid-dl: clamp(38px, 5vw, 64px); /* Display Large */
