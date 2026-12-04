@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Info, Plus, Search } from "lucide-react";
 import Skeleton from "@clearcut/ui/skeleton";
@@ -26,6 +26,15 @@ import ExamSection from "./ExamSection";
 import ExamStories, { type StoryItem } from "./ExamStories";
 import ExamTicket, { dateFormatter, type TicketKind } from "./ExamTicket";
 import MyExamCard from "./MyExamCard";
+import SectionBand, { type BandKey } from "./SectionBand";
+import SectionJumpBar, { type JumpChip } from "./SectionJumpBar";
+
+/**
+ * Phase 154 (Option 12 "FINAL v2 · clear coloured sections"): every section in its own tinted band with a coloured
+ * edge + small label, and section jump chips (sticky on phones). The Option 11 layout (phase 145) is kept: set this
+ * to false to bring it back (same data, cards and behaviour either way).
+ */
+const USE_SECTION_BANDS = true;
 
 /** Card widths per row: phone % (peek of the next card) / desktop px — straight from Option 11. */
 const W_MINE = "basis-[82%] md:basis-[360px]";
@@ -112,11 +121,49 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
   const monthCount = totalGroups.thisMonth.length;
   const nothingMatches = loaded && stories.length === 0 && mine.length === 0;
 
-  const gotoFirstGroup = () =>
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const gotoFirstGroup = () => {
+    if (USE_SECTION_BANDS) {
+      // Same path as tapping the first exam-list chip (sticky-bar offset, chip highlight).
+      rootRef.current?.querySelector<HTMLButtonElement>('[data-chip]:not([data-chip="mine"])')?.click();
+      return;
+    }
     document.querySelector("[data-exam-group]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  // Jump chips: one per band that is on screen; the count = the items shown in it.
+  const laterCount = groups.later.reduce((n, g) => n + g.items.length, 0);
+  const chips: JumpChip[] = [];
+  if (mine.length > 0 && !(coursesLoading && !courses)) chips.push({ key: "mine", label: t("chipMine"), count: mine.length });
+  if (loaded) {
+    if (groups.thisMonth.length > 0) chips.push({ key: "soon", label: t("chipSoon"), count: groups.thisMonth.length });
+    if (laterCount > 0) chips.push({ key: "later", label: t("chipLater"), count: laterCount });
+    if (groups.tba.length > 0) chips.push({ key: "tba", label: t("chipTba"), count: groups.tba.length });
+    if (groups.held.length > 0) chips.push({ key: "held", label: t("chipHeld"), count: groups.held.length });
+  }
+  const BAND_LABEL: Record<BandKey, string> = {
+    mine: t("bandMine"),
+    soon: t("bandSoon"),
+    later: t("bandLater"),
+    tba: t("bandTba"),
+    held: t("bandHeld"),
+  };
+  /** Band mode: wrap in the coloured band; Option 11: the old plain wrapper (`data-exam-group` for "Add another"). */
+  const group = (band: BandKey, node: ReactNode, key?: string) =>
+    USE_SECTION_BANDS ? (
+      <SectionBand key={key ?? band} band={band} label={BAND_LABEL[band]}>
+        {node}
+      </SectionBand>
+    ) : band === "mine" ? (
+      node
+    ) : (
+      <div key={key ?? band} data-exam-group>
+        {node}
+      </div>
+    );
 
   return (
-    <div className="pb-20 md:pb-10" data-testid="exams-tab">
+    <div ref={rootRef} className="pb-20 md:pb-10" data-testid="exams-tab" data-layout={USE_SECTION_BANDS ? "bands" : "plain"}>
       {/* Blue header band: title + count, desktop sub-title + search, story circles */}
       <header className="bg-[var(--color-brand-dark)] pb-2.5 pt-3 md:bg-[linear-gradient(150deg,var(--color-brand-dark),color-mix(in_srgb,var(--color-brand-dark),black_35%))] md:rounded-xl md:pb-[18px] md:pt-7">
         <div className="flex items-center gap-4 px-4 md:px-9">
@@ -154,9 +201,12 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
         )}
       </header>
 
-      <div className="px-4 pt-3.5 md:hidden">
+      <div className={USE_SECTION_BANDS ? "bg-white px-4 py-3 md:hidden" : "px-4 pt-3.5 md:hidden"}>
         <SearchBox value={query} onChange={setQuery} placeholder={t("searchPlaceholder")} />
       </div>
+
+      {/* Phase 154: section chips. A direct child of this root (not of a space-y column): sticky on phones. */}
+      {USE_SECTION_BANDS && <SectionJumpBar chips={chips} loading={!loaded} />}
 
       {/* State filter (kept from the old page): filters stories and tickets */}
       <div className="px-4 pt-3 md:px-9">
@@ -182,8 +232,19 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
           <Skeleton variant="rectangular" width="100%" height={150} borderRadius={16} className="block max-w-[360px]" />
         </div>
       ) : (
-        mine.length > 0 && (
-          <ExamSection id="my-exams" title={t("myExams")} subtitle={t("myExamsSub")} icon="grad" tone="brand" count={mine.length} itemClass={W_MINE}>
+        mine.length > 0 &&
+        group(
+          "mine",
+          <ExamSection
+            id="my-exams"
+            title={t("myExams")}
+            subtitle={t("myExamsSub")}
+            icon="grad"
+            tone="brand"
+            count={mine.length}
+            itemClass={W_MINE}
+            onBand={USE_SECTION_BANDS}
+          >
             {[
               ...mine.map((c) => (
                 <MyExamCard
@@ -212,7 +273,7 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
                   ]
                 : []),
             ]}
-          </ExamSection>
+          </ExamSection>,
         )
       )}
 
@@ -225,16 +286,17 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
         </div>
       ) : (
         <>
-          {groups.thisMonth.length > 0 && (
-            <div data-exam-group>
-              <ExamSection id="this-month" title={t("thisMonth")} subtitle={t("thisMonthSub")} icon="clock" tone="danger" count={groups.thisMonth.length} itemClass={W_SOON}>
+          {groups.thisMonth.length > 0 &&
+            group(
+              "soon",
+              <ExamSection id="this-month" title={t("thisMonth")} subtitle={t("thisMonthSub")} icon="clock" tone="danger" count={groups.thisMonth.length} itemClass={W_SOON} onBand={USE_SECTION_BANDS}>
                 {tickets(groups.thisMonth, "soon")}
-              </ExamSection>
-            </div>
-          )}
-          {groups.later.map((g) => (
-            <div key={g.key} data-exam-group>
+              </ExamSection>,
+            )}
+          {(() => {
+            const months = groups.later.map((g) => (
               <ExamSection
+                key={g.key}
                 id={`month-${g.key}`}
                 title={dateFormatter(locale, { month: "long", year: "numeric" }).format(new Date(Date.UTC(g.year, g.month, 1)))}
                 count={g.items.length}
@@ -242,25 +304,31 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
                 subtitle={t("monthSub")}
                 icon="clock"
                 tone="brand"
+                onBand={USE_SECTION_BANDS}
               >
                 {tickets(g.items, "later")}
               </ExamSection>
-            </div>
-          ))}
-          {groups.tba.length > 0 && (
-            <div data-exam-group>
-              <ExamSection id="date-tba" title={t("dateTba")} subtitle={t("dateTbaSub")} icon="bell" tone="gray" count={groups.tba.length} itemClass={W_REST}>
+            ));
+            // Band mode: all later months share ONE "Upcoming" band (one chip); Option 11: one wrapper per month.
+            if (!months.length) return null;
+            return USE_SECTION_BANDS ? group("later", months) : months.map((m, i) => group("later", m, groups.later[i].key));
+          })()}
+          {groups.tba.length > 0 &&
+            group(
+              "tba",
+              <ExamSection id="date-tba" title={t("dateTba")} subtitle={t("dateTbaSub")} icon="bell" tone="gray" count={groups.tba.length} itemClass={W_REST} onBand={USE_SECTION_BANDS}>
                 {tickets(groups.tba, "tba")}
-              </ExamSection>
-            </div>
-          )}
-          {groups.held.length > 0 && (
-            <div data-exam-group>
-              <ExamSection id="held" title={t("held")} subtitle={t("heldSub")} icon="refresh" tone="light" count={groups.held.length} itemClass={W_REST}>
+              </ExamSection>,
+            )}
+          {groups.held.length > 0 &&
+            group(
+              "held",
+              <ExamSection id="held" title={t("held")} subtitle={t("heldSub")} icon="refresh" tone="light" count={groups.held.length} itemClass={W_REST} onBand={USE_SECTION_BANDS}>
                 {tickets(groups.held, "held")}
-              </ExamSection>
-            </div>
-          )}
+              </ExamSection>,
+            )}
+          {/* End of the bands: the scroll-spy marks the last chip once this is in view at the bottom of the page. */}
+          {USE_SECTION_BANDS && <div data-band-end aria-hidden="true" className="h-px" />}
           {nothingMatches && (
             <p className="body-medium mt-8 px-4 text-center text-surface-gray-muted" data-testid="exams-empty">
               {t("noResults")}

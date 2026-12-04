@@ -97,15 +97,16 @@ export default function ExamTicket({
       </div>
 
       {/* Tear line + notches. Each notch is a circle centred on the card's outer edge (page-coloured fill, same border as
-          the card) clipped to its INNER half, so the card edge scoops inward and its border follows the curve. */}
+          the card) clipped to its INNER half, so the card edge scoops inward and its border follows the curve.
+          Inside a coloured SectionBand (phase 154) the fill is the band's tint (`--band-bg`), else the page colour. */}
       <div className="relative border-t-2 border-dashed border-gray-200">
         <i
           aria-hidden="true"
-          className="absolute -left-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--background-gray-subtle)] [clip-path:inset(0_0_0_50%)]"
+          className="absolute -left-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--band-bg,var(--background-gray-subtle))] [clip-path:inset(0_0_0_50%)]"
         />
         <i
           aria-hidden="true"
-          className="absolute -right-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--background-gray-subtle)] [clip-path:inset(0_50%_0_0)]"
+          className="absolute -right-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--band-bg,var(--background-gray-subtle))] [clip-path:inset(0_50%_0_0)]"
         />
       </div>
 
