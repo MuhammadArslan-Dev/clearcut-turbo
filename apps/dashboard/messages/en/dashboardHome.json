@@ -107,5 +107,6 @@
   "o12TagBest": "Best value",
   "o12PayCta": "Continue · ₹{price}",
   "o12RenewCta": "Renew · ₹{price}",
-  "o12WasPrice": "Was ₹{price}"
+  "o12WasPrice": "Was ₹{price}",
+  "o12NextRibbon": "Do this next"
 }

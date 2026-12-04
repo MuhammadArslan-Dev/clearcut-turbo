@@ -107,5 +107,6 @@
   "o12TagBest": "सबसे फ़ायदेमंद",
   "o12PayCta": "आगे बढ़ें · ₹{price}",
   "o12RenewCta": "रिन्यू करें · ₹{price}",
-  "o12WasPrice": "पहले ₹{price}"
+  "o12WasPrice": "पहले ₹{price}",
+  "o12NextRibbon": "अब यह करें"
 }
