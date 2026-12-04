@@ -27,10 +27,10 @@ import ExamStories, { type StoryItem } from "./ExamStories";
 import ExamTicket, { dateFormatter, type TicketKind } from "./ExamTicket";
 import MyExamCard from "./MyExamCard";
 import SectionBand, { type BandKey } from "./SectionBand";
-import SectionJumpBar, { type JumpChip } from "./SectionJumpBar";
+import StickyStateFilter, { scrollUnderStickyFilter } from "./StickyStateFilter";
 
 // Phase 154 (Option 12 "FINAL v2 · clear coloured sections", client-approved): every section in its own tinted band
-// with a coloured edge + small label, and section jump chips (sticky on phones). The Option 11 switch was removed.
+// with a coloured edge + small label. Phase 154b: the jump chips were removed and the state filter is sticky.
 
 /** Card widths per row: phone % (peek of the next card) / desktop px — straight from Option 11. */
 const W_MINE = "basis-[82%] md:basis-[360px]";
@@ -118,21 +118,12 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
   const nothingMatches = loaded && stories.length === 0 && mine.length === 0;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  /** "Add another exam": scroll to the first exam band, landing just under the sticky state filter. */
   const gotoFirstGroup = () => {
-    // Same path as tapping the first exam-list chip (sticky-bar offset, chip highlight).
-    rootRef.current?.querySelector<HTMLButtonElement>('[data-chip]:not([data-chip="mine"])')?.click();
+    const root = rootRef.current;
+    const first = root?.querySelector<HTMLElement>('[data-band]:not([data-band="mine"])');
+    if (root && first) scrollUnderStickyFilter(root, first);
   };
-
-  // Jump chips: one per band that is on screen; the count = the items shown in it.
-  const laterCount = groups.later.reduce((n, g) => n + g.items.length, 0);
-  const chips: JumpChip[] = [];
-  if (mine.length > 0 && !(coursesLoading && !courses)) chips.push({ key: "mine", label: t("chipMine"), count: mine.length });
-  if (loaded) {
-    if (groups.thisMonth.length > 0) chips.push({ key: "soon", label: t("chipSoon"), count: groups.thisMonth.length });
-    if (laterCount > 0) chips.push({ key: "later", label: t("chipLater"), count: laterCount });
-    if (groups.tba.length > 0) chips.push({ key: "tba", label: t("chipTba"), count: groups.tba.length });
-    if (groups.held.length > 0) chips.push({ key: "held", label: t("chipHeld"), count: groups.held.length });
-  }
   const BAND_LABEL: Record<BandKey, string> = {
     mine: t("bandMine"),
     soon: t("bandSoon"),
@@ -190,11 +181,9 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
         <SearchBox value={query} onChange={setQuery} placeholder={t("searchPlaceholder")} />
       </div>
 
-      {/* Phase 154: section chips. A direct child of this root (not of a space-y column): sticky on phones. */}
-      <SectionJumpBar chips={chips} loading={!loaded} />
-
-      {/* State filter (kept from the old page): filters stories and tickets */}
-      <div className="px-4 pt-3 md:px-9">
+      {/* State filter (kept from the old page): filters stories and tickets. Phase 154b: frozen at the top of the
+          scrolling <main> (the section jump-chip bar was removed at the user's request). */}
+      <StickyStateFilter>
         {!data ? (
           <FiltersSkeleton />
         ) : (
@@ -209,7 +198,7 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
             onClick={setSelectedState}
           />
         )}
-      </div>
+      </StickyStateFilter>
 
       {/* My exams: hidden when the learner has none; a skeleton card only while the list first loads */}
       {coursesLoading && !courses ? (
@@ -294,7 +283,7 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
                 {tickets(g.items, "later")}
               </ExamSection>
             ));
-            // All later months share ONE "Upcoming" band (one chip).
+            // All later months share ONE "Upcoming" band.
             if (!months.length) return null;
             return group("later", months);
           })()}
@@ -312,8 +301,6 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
                 {tickets(groups.held, "held")}
               </ExamSection>,
             )}
-          {/* End of the bands: the scroll-spy marks the last chip once this is in view at the bottom of the page. */}
-          <div data-band-end aria-hidden="true" className="h-px" />
           {nothingMatches && (
             <p className="body-medium mt-8 px-4 text-center text-surface-gray-muted" data-testid="exams-empty">
               {t("noResults")}

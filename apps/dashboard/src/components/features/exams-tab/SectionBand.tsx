@@ -8,7 +8,7 @@ export type BandKey = (typeof BAND_KEYS)[number];
 
 /**
  * Per-band colours as CSS variables (values: `--exams-band-*` in the dashboard tokens.css). Children read them:
- * the band itself, its jump chip, and ExamTicket's notches (`--band-bg`, so a notch always matches the band).
+ * the band itself and ExamTicket's notches (`--band-bg`, so a notch always matches the band).
  */
 export function bandVars(band: BandKey): CSSProperties {
   return {
@@ -22,7 +22,7 @@ export function bandVars(band: BandKey): CSSProperties {
 /**
  * One coloured section band (Exams tab, phase 154, Option 12): tinted background, 1px top/bottom border, a 4px
  * coloured edge on the left and a small uppercase label. Holds one or more `ExamSection` rows (pass `onBand`).
- * `data-band` is what the jump chips scroll to and what the scroll-spy watches.
+ * `data-band` is what "Add another exam" scrolls to.
  */
 export default function SectionBand({ band, label, children }: { band: BandKey; label: string; children: ReactNode }) {
   return (

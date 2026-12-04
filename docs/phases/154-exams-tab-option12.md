@@ -62,3 +62,15 @@ See the agent report in the session; summary:
 
 ## 9. Next steps
 User reviews the screenshots → merge `phase-154-exams-option12` into `main` on their go-ahead (auto-deploys the dashboard).
+
+---
+
+## 154b — Sticky state filter, jump chips removed (2026-12-04)
+**Branch:** `phase-154b-sticky-state-filter` (from `main` 1a0a0a6) — committed locally, not pushed.
+
+User request: the state filter ("Select your state") must stay frozen at the top while scrolling. Change of plan the same day: **hide the section jump-chip bar entirely** (phones and desktop); the state filter is the only sticky element. The coloured bands stay.
+
+- `StickyStateFilter.tsx` (new): CSS `position: sticky` inside the scrolling `<main>` (no `fixed`, RN WebView safe), direct child of the tab root (not in a `space-y` column). Phones: always white + `shadow-sm`, 74px tall with the title. Desktop: on the page colour under the rounded blue header, white + shadow only once stuck (`data-stuck`, set from a passive scroll listener on transitions only, so no re-render per frame); bleeds over `main`'s 12px side padding (`-mx-3 px-12`) and sits at `md:-top-3` because Chrome offsets a sticky child by the scroll container's `md:pt-3`, which left a 12px strip where cards showed through. Desktop decision: sticky too — on the page colour it looks the same as before until it sticks, then reads as a white toolbar flush with the top; static-on-desktop would have made the state filter unreachable on long lists.
+- `scrollUnderStickyFilter()` (same file): "Add another exam" scrolls `main` so the first exam band lands just under the sticky filter.
+- Removed: `SectionJumpBar.tsx` (only ExamsTab used it), its scroll-spy, the `data-band-end` sentinel, the `jumpTo`/`chip*` copy in en/hi/mr. `SectionBand` keeps `data-band`.
+- Filtering unchanged (`useCourseFilters`); band count pills come from the same filtered groups.
