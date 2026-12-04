@@ -34,7 +34,7 @@ import SectionJumpBar, { type JumpChip } from "./SectionJumpBar";
  * edge + small label, and section jump chips (sticky on phones). The Option 11 layout (phase 145) is kept: set this
  * to false to bring it back (same data, cards and behaviour either way).
  */
-const USE_SECTION_BANDS = true;
+const USE_SECTION_BANDS = false;
 
 /** Card widths per row: phone % (peek of the next card) / desktop px — straight from Option 11. */
 const W_MINE = "basis-[82%] md:basis-[360px]";
