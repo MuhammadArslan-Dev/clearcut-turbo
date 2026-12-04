@@ -16,6 +16,7 @@ import {
   planPriceDisplay,
   type LearnPlanVariant,
 } from "@/lib/dashboard/learnPriority";
+import TicketTear, { TicketStubLines } from "@/components/ui/ticket/TicketTear";
 import { useLearnCourse } from "./useLearnCourse";
 
 // Read the saved plan before the browser paints (no flash of the default plan); plain useEffect on the server.
@@ -103,9 +104,7 @@ export default function PlanTicketCard({ className }: { className?: string }) {
     >
       <div className="flex items-stretch">
         <div className="-mt-px -ml-px flex w-[76px] shrink-0 flex-col items-center justify-center rounded-tl-2xl bg-gradient-to-br from-[var(--color-success)] to-[var(--color-success-strong)] py-3 text-center text-white">
-          <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{t("o12StubFrom")}</span>
-          <span className="heading-xlarge !font-bold leading-none">₹{monthly}</span>
-          <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{t("o12StubMonth")}</span>
+          <TicketStubLines top={t("o12StubFrom")} value={`₹${monthly}`} bottom={t("o12StubMonth")} valueClassName="heading-xlarge" />
         </div>
         <div className="min-w-0 flex-1 py-3.5 pr-3.5 pl-4">
           <h2 className="heading-medium !font-bold text-surface-gray-normal">{t("o12PayTitle", { exam })}</h2>
@@ -114,10 +113,12 @@ export default function PlanTicketCard({ className }: { className?: string }) {
       </div>
 
       {/* Tear line; the notches show the blue block behind the card (same clipped-circle technique as the Daily Test ticket). */}
-      <div className="relative border-t-2 border-dashed border-[var(--color-success)]/30 px-4 pt-3 pb-3.5">
-        <i aria-hidden="true" className="absolute -left-2.5 -top-2.5 block size-[18px] rounded-full bg-[var(--color-brand-dark)] [clip-path:inset(0_0_0_50%)]" />
-        <i aria-hidden="true" className="absolute -right-2.5 -top-2.5 block size-[18px] rounded-full bg-[var(--color-brand-dark)] [clip-path:inset(0_50%_0_0)]" />
-
+      <TicketTear
+        lineClassName="border-[var(--color-success)]/30"
+        className="px-4 pt-3 pb-3.5"
+        fillClassName="bg-[var(--color-brand-dark)]"
+        bordered={false}
+      >
         <div role="radiogroup" aria-label={t("o12PaySub")} className="mt-1.5 grid grid-cols-3 gap-1.5">
           {PLANS.map((p) => {
             const on = p.variant === picked;
@@ -171,7 +172,7 @@ export default function PlanTicketCard({ className }: { className?: string }) {
             onClick={buy}
           />
         </div>
-      </div>
+      </TicketTear>
     </section>
   );
 }

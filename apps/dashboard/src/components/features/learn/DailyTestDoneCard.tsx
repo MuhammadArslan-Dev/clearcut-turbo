@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Check, Flame } from "lucide-react";
 import { useLearningStreak } from "@/hooks/course/useLearningStreak";
+import { TicketEdgeNotches, TicketStubLines } from "@/components/ui/ticket/TicketTear";
 
 /**
  * Learn page "Today's test done" card (phase 155d, user pick 2026-12-04): the ticket shape of Today's Free Test
@@ -44,9 +45,7 @@ export default function DailyTestDoneCard({
         aria-label={th("o12DoneTitle")}
       >
         <span className="flex flex-col items-center leading-tight">
-          <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{stub.weekday}</span>
-          <span className="heading-large !font-bold leading-none">{stub.day}</span>
-          <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{stub.month}</span>
+          <TicketStubLines top={stub.weekday} value={stub.day} bottom={stub.month} valueClassName="heading-large" />
         </span>
         {/* Round rubber stamp: two success-green rings (outer + thin inner), tilted. Calm stub (phase 155d, user): the
             solid green payment ticket stays the only strong green on the Learn page. */}
@@ -61,14 +60,7 @@ export default function DailyTestDoneCard({
       {/* Ticket cuts where the stub meets the body (same technique as the Free Test ticket and ExamTicket): an 18px
           page-coloured circle with the card's border, centred on the card's outer top / bottom edge over the dashed join,
           clipped to its inner half. No overflow-hidden on the card, so the circle also hides the card border there. */}
-      <i
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-[10px] left-[68px] z-[1] block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--color-background-gray-subtle)] [clip-path:inset(50%_0_0_0)]"
-      />
-      <i
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-[10px] left-[68px] z-[1] block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--color-background-gray-subtle)] [clip-path:inset(0_0_50%_0)]"
-      />
+      <TicketEdgeNotches positionClassName="left-[68px]" />
 
       <div className="min-w-0 flex-1 border-l-2 border-dashed border-[var(--color-success)]/30 py-3 pr-3.5 pl-3.5">
         <div className="flex min-w-0 items-center gap-2">

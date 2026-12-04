@@ -15,6 +15,7 @@ import { useLearnCourse, useLearnCutoff } from "@/components/features/learn/useL
 import { todaysDailyTest, todaysScore } from "@/lib/dashboard/learnPriority";
 import DailyTestDoneCard from "@/components/features/learn/DailyTestDoneCard";
 import { LEARN_SOFT } from "@/components/features/learn/styles";
+import TicketTear, { TicketStubLines } from "@/components/ui/ticket/TicketTear";
 
 const LOCALE_TAG: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
 
@@ -123,9 +124,7 @@ export default function DailyTestWidget({ priority = false }: {
       )}
       <div className="flex items-stretch">
         <div className="flex w-[70px] shrink-0 flex-col items-center justify-center rounded-tl-[15px] bg-gradient-to-br from-brand to-[var(--color-brand-dark)] py-3 text-white">
-          <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{stub.weekday}</span>
-          <span className="heading-xlarge !font-bold leading-none">{stub.day}</span>
-          <span className="body-xsmall !font-bold uppercase tracking-wider opacity-85">{stub.month}</span>
+          <TicketStubLines top={stub.weekday} value={stub.day} bottom={stub.month} valueClassName="heading-xlarge" />
         </div>
         <div className="min-w-0 flex-1 py-3.5 pr-3.5 pl-4">
           <div className="flex items-center gap-1.5">
@@ -139,16 +138,7 @@ export default function DailyTestWidget({ priority = false }: {
       {/* Tear line with the two notches. Each notch is a circle centred on the card's outer edge (page-coloured fill, same
           border as the card) clipped to its INNER half, so the edge scoops inward and the border follows the curve
           (same as the exam ticket on the Exams tab). */}
-      <div className="relative border-t-2 border-dashed border-brand/20 px-4 pt-3 pb-4">
-        <i
-          aria-hidden="true"
-          className="absolute -left-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--color-background-gray-subtle)] [clip-path:inset(0_0_0_50%)]"
-        />
-        <i
-          aria-hidden="true"
-          className="absolute -right-2.5 -top-2.5 block size-[18px] rounded-full border border-[var(--color-border-gray-subtle)] bg-[var(--color-background-gray-subtle)] [clip-path:inset(0_50%_0_0)]"
-        />
-
+      <TicketTear lineClassName="border-brand/20" className="px-4 pt-3 pb-4">
         {setupLocked ? (
           <div className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-4 text-center" data-testid="daily-test-setup-locked">
             <Lock size={18} className="shrink-0 text-surface-gray-muted" aria-hidden="true" />
@@ -182,7 +172,7 @@ export default function DailyTestWidget({ priority = false }: {
             onClick={handleOpen}
           />
         </div>
-      </div>
+      </TicketTear>
     </section>
   );
 }
