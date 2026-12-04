@@ -440,7 +440,7 @@ export function createLoginScreen({
                       htmlFor="auth-modal-phone"
                       className="body-medium !font-semibold text-[var(--color-text-gray-normal)]"
                     >
-                      Mobile or WhatsApp Number
+                      Mobile Number
                     </label>
 
                     <MainInput
@@ -474,7 +474,7 @@ export function createLoginScreen({
                       <ShieldCheckIcon />
                       <div>
                         <p>Used only for login and exam updates. No spam.</p>
-                        <p>OTP sent via SMS and WhatsApp.</p>
+                        <p>OTP sent via SMS.</p>
                       </div>
                     </div>
 

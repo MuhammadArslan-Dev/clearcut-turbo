@@ -56,9 +56,9 @@ export type StartCopy = {
 export const START_COPY: Record<Locale, StartCopy> = {
   en: {
     say: {
-      hello: "Namaste! Number daalo, FREE padhai shuru karo 👇",
+      hello: "Enter your number. OTP will come by SMS 👇",
       idle: [
-        "Arre, ruk kyun gaye? Bas apna number likho 👇",
+        "2 steps: number, then OTP from SMS 👇",
         "Sirf 10 second lagenge. 3 din bilkul FREE!",
         "10,000+ students padh rahe hain. Aap bhi aa jao!",
       ],
@@ -72,8 +72,8 @@ export const START_COPY: Record<Locale, StartCopy> = {
       valid: "Shabaash! OTP bhej raha hoon…",
       ready: "Number sahi hai! Ab button dabao 👇",
       sendFail: "OTP nahi gaya. Internet check karke dobara try karo",
-      otp: "OTP bhej diya! SMS ya WhatsApp dekho",
-      otpIdle: "OTP nahi aaya? Thoda ruko, phir Resend dabao",
+      otp: "OTP sent by SMS. Check Messages.",
+      otpIdle: "No SMS yet? Tap Resend.",
       otpType: (n) => `Bas ${n} digit aur…`,
       otpShort: "Poore 4 digit likho",
       otpCheck: "Check kar raha hoon…",
@@ -106,9 +106,9 @@ export const START_COPY: Record<Locale, StartCopy> = {
   },
   hi: {
     say: {
-      hello: "नमस्ते! नंबर डालो, FREE पढ़ाई शुरू करो 👇",
+      hello: "नंबर डालो, SMS पर OTP आएगा 👇",
       idle: [
-        "अरे, रुक क्यों गए? बस अपना नंबर लिखो 👇",
+        "बस 2 स्टेप: नंबर, फिर SMS वाला OTP 👇",
         "सिर्फ़ 10 सेकंड लगेंगे। 3 दिन बिल्कुल FREE!",
         "10,000+ छात्र पढ़ रहे हैं। आप भी आ जाओ!",
       ],
@@ -122,8 +122,8 @@ export const START_COPY: Record<Locale, StartCopy> = {
       valid: "शाबाश! OTP भेज रहा हूँ…",
       ready: "नंबर सही है! अब बटन दबाओ 👇",
       sendFail: "OTP नहीं गया। इंटरनेट चेक करके दोबारा कोशिश करो",
-      otp: "OTP भेज दिया! SMS या WhatsApp देखो",
-      otpIdle: "OTP नहीं आया? थोड़ा रुको, फिर Resend दबाओ",
+      otp: "SMS पर OTP भेजा, Messages देखो",
+      otpIdle: "SMS नहीं आया? Resend दबाओ",
       otpType: (n) => `बस ${n} अंक और…`,
       otpShort: "पूरे 4 अंक लिखो",
       otpCheck: "चेक कर रहा हूँ…",
@@ -156,9 +156,9 @@ export const START_COPY: Record<Locale, StartCopy> = {
   },
   mr: {
     say: {
-      hello: "नमस्कार! नंबर टाका, FREE अभ्यास सुरू करा 👇",
+      hello: "नंबर टाका, SMS वर OTP येईल 👇",
       idle: [
-        "अरे, थांबलात का? फक्त तुमचा नंबर लिहा 👇",
+        "फक्त 2 स्टेप: नंबर, मग SMS वरचा OTP 👇",
         "फक्त 10 सेकंद लागतील. 3 दिवस पूर्ण FREE!",
         "10,000+ विद्यार्थी शिकत आहेत. तुम्हीपण या!",
       ],
@@ -172,8 +172,8 @@ export const START_COPY: Record<Locale, StartCopy> = {
       valid: "शाब्बास! OTP पाठवतोय…",
       ready: "नंबर बरोबर आहे! आता बटण दाबा 👇",
       sendFail: "OTP गेला नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा",
-      otp: "OTP पाठवला! SMS किंवा WhatsApp पाहा",
-      otpIdle: "OTP आला नाही? थोडं थांबा, मग Resend दाबा",
+      otp: "SMS वर OTP पाठवला, Messages बघा",
+      otpIdle: "SMS आला नाही? Resend दाबा",
       otpType: (n) => `फक्त ${n} अंक अजून…`,
       otpShort: "पूर्ण 4 अंक लिहा",
       otpCheck: "तपासतोय…",

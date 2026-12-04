@@ -337,7 +337,7 @@ export function createInlineAuthFlow({
               <div className="space-y-2">
                 <div className="flex gap-3 items-center">
                   <Image src="/images/indian-flage.webp" alt="" width={24} height={24} priority unoptimized />
-                  <label htmlFor="inline-phone" className="body-small font-semibold text-gray-500">Mobile or WhatsApp Number</label>
+                  <label htmlFor="inline-phone" className="body-small font-semibold text-gray-500">Mobile Number</label>
                 </div>
                 <div className="flex gap-2">
                   <div className="w-full flex items-center gap-2">
@@ -353,7 +353,7 @@ export function createInlineAuthFlow({
                 </div>
                 {(error || success) && <p className={`text-sm ${error ? "text-red-500" : "text-green-500"}`}>{error || success}</p>}
                 <Text as="p" variant="body-small" color="gray-muted" className="text-center">
-                  <em>Used only for login &amp; exam updates. No spam. OTP will be sent via SMS &amp; WhatsApp.</em>
+                  <em>Used only for login &amp; exam updates. No spam. OTP will be sent via SMS.</em>
                 </Text>
                 <div className="w-full justify-center">
                   <SubmitButton showIcon={false} fullWidth text="Get my selection plan" disabled={loading} loading={loading} onClick={() => handleLogin()} />
@@ -376,7 +376,7 @@ export function createInlineAuthFlow({
                 </div>
                 {error && <p className={`text-sm w-full text-left max-w-[335px] ${error ? "text-red-600" : "text-green-600"}`}>{error}</p>}
                 <Text as="p" variant="body-small" color="gray-muted" className="text-center mt-2">
-                  <em>Sent via SMS and WhatsApp</em>
+                  <em>Sent via SMS</em>
                 </Text>
               </div>
               <div className="text-sm">
