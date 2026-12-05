@@ -20,7 +20,7 @@ export type AccountEventName =
 export interface AccountEventPayloads {
   'Referral Link Shared': {
     share_method: 'whatsapp' | 'share_sheet' | 'copy' | 'remind';
-    place: 'referral_page' | 'referral_progress' | 'referral_redeem';
+    place: 'referral_page' | 'referral_progress' | 'referral_redeem' | 'learn_banner' | 'payment_success' | 'meter_zone';
     user_type: 'sub' | 'one' | 'free';
   };
 

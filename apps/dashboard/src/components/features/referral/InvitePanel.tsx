@@ -8,7 +8,7 @@ import { trackEvent } from "@/lib/analytics/browser";
 import type { ReferralSummary } from "@/lib/api/referral";
 import { copyText, loadInvitePoster, shareInvite, whatsappShareUrl } from "@/lib/referral/share";
 
-type Place = "referral_page" | "referral_progress" | "referral_redeem";
+type Place = "referral_page" | "referral_progress" | "referral_redeem" | "learn_banner" | "payment_success" | "meter_zone";
 
 /** The invite message for this user (same text for WhatsApp and the share sheet). */
 export function useInviteText(summary: ReferralSummary | undefined) {
@@ -18,7 +18,18 @@ export function useInviteText(summary: ReferralSummary | undefined) {
 }
 
 /** WhatsApp + "Share" (phone share sheet; copies when there is none). Design: shareBtns. */
-export function ShareButtons({ summary, place, compact = false }: { summary: ReferralSummary; place: Place; compact?: boolean }) {
+export function ShareButtons({
+  summary,
+  place,
+  compact = false,
+  posterOnDemand = false,
+}: {
+  summary: ReferralSummary;
+  place: Place;
+  compact?: boolean;
+  /** Load the poster only when the finger touches Share (asks on busy pages: no image download on every visit). */
+  posterOnDemand?: boolean;
+}) {
   const t = useTranslations("Referral");
   const text = useInviteText(summary);
   const [note, setNote] = useState<string | null>(null);
@@ -29,14 +40,18 @@ export function ShareButtons({ summary, place, compact = false }: { summary: Ref
 
   // Poster for the share sheet, loaded once in the background (only where files can be shared at all).
   const poster = useRef<File | null>(null);
-  useEffect(() => {
-    if (typeof navigator === "undefined" || typeof navigator.canShare !== "function") return;
-    const ctrl = new AbortController();
-    loadInvitePoster(summary.link, ctrl.signal).then((f) => {
+  const posterRequested = useRef(false);
+  const requestPoster = () => {
+    if (posterRequested.current || typeof navigator === "undefined" || typeof navigator.canShare !== "function") return;
+    posterRequested.current = true;
+    loadInvitePoster(summary.link).then((f) => {
       poster.current = f;
     });
-    return () => ctrl.abort();
-  }, [summary.link]);
+  };
+  useEffect(() => {
+    if (!posterOnDemand) requestPoster();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary.link, posterOnDemand]);
 
   const track = (share_method: "whatsapp" | "share_sheet" | "copy") =>
     trackEvent("Referral Link Shared", { share_method, place, user_type: summary.user_type });
@@ -70,6 +85,7 @@ export function ShareButtons({ summary, place, compact = false }: { summary: Ref
         <button
           type="button"
           onClick={onShare}
+          onPointerDown={requestPoster}
           className={`flex shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-primary-subtle)] bg-white text-brand !font-bold ${compact ? "px-3.5 py-2.5 body-medium" : "px-4 py-3 body-large"}`}
         >
           <Share2 size={compact ? 17 : 19} aria-hidden="true" />

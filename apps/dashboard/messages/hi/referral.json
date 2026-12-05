@@ -137,5 +137,13 @@
   },
   "backLabel": "वापस",
   "inviteFriends": "दोस्तों को बुलाएँ",
-  "posterNote": "यह तस्वीर हर share के साथ जाती है, ताकि आपका message WhatsApp, Telegram वगैरह पर अच्छा दिखे।"
+  "posterNote": "यह तस्वीर हर share के साथ जाती है, ताकि आपका message WhatsApp, Telegram वगैरह पर अच्छा दिखे।",
+  "ask": {
+    "learnSub": "आपके दोस्त को हर plan पर ₹{amount} की छूट · उसकी payment पर आपको {days} दिन फ्री",
+    "zoneTitle": "दोस्त के साथ पढ़ें",
+    "zoneSub": "आप cutoff के और पास आ रहे हैं। साथ पढ़ने के लिए दोस्त को लाएँ: उसे ₹{amount} की छूट, आपको {days} दिन फ्री।",
+    "paymentSub": "दूसरा exam {days} दिन फ्री जोड़ें — आपका plan वैसा ही रहेगा। आपके दोस्त को ₹{amount} की छूट।",
+    "howItWorks": "यह कैसे काम करता है",
+    "close": "बंद करें"
+  }
 }

@@ -22,6 +22,7 @@ import { trackFacebookEventOnce } from "@/lib/analytics/facebook-pixel";
 import { metaContentParams } from "@/lib/payment/payment";
 import { supportWhatsAppUrl } from "@/lib/support";
 import { invalidateAfterPayment } from "@/lib/payment/invalidateAfterPayment";
+import ReferralAsk from "@/components/features/referral/ReferralAsk";
 
 const FEATURES = ["featureVideos", "featureNotes", "featureTests"] as const;
 
@@ -286,6 +287,8 @@ export default function Success() {
                   </div>
                 </div>
               </div>
+              {/* Phase 163 (design 1B): the best moment to ask — only once the course is really active. */}
+              {!activationPending && <ReferralAsk place="payment" />}
             </div>
           </div>
 

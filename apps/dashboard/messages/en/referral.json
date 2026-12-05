@@ -137,5 +137,13 @@
   },
   "backLabel": "Back",
   "inviteFriends": "Invite friends",
-  "posterNote": "This picture goes with every share, so your message looks good on WhatsApp, Telegram and more."
+  "posterNote": "This picture goes with every share, so your message looks good on WhatsApp, Telegram and more.",
+  "ask": {
+    "learnSub": "Your friend gets ₹{amount} off any plan · you get {days} days free when they pay",
+    "zoneTitle": "Study with a friend",
+    "zoneSub": "You are getting closer. Bring a study partner: they get ₹{amount} off, you get {days} days free.",
+    "paymentSub": "Add another exam free for {days} days — your plan stays as it is. Your friend gets ₹{amount} off.",
+    "howItWorks": "How it works",
+    "close": "Close"
+  }
 }

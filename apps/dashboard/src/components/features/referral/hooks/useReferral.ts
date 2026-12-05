@@ -17,10 +17,11 @@ export const REFERRAL_KEYS = {
   redeemOptions: ["referral", "redeem-options"] as const,
 };
 
-export function useReferralSummary() {
+export function useReferralSummary(options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: REFERRAL_KEYS.summary,
     queryFn: getReferralSummary,
+    enabled: options.enabled ?? true,
     staleTime: 60_000,
     gcTime: 10 * 60_000,
     retry: 1,

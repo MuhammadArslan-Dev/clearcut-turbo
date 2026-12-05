@@ -4,7 +4,7 @@
 **Repos:** BE · CM (apps/dashboard, apps/landing) · admin panel
 **Branch:** `referral-system` in BE (from `main` @ 5347060) and CM (from `docs/algorithm-phases` @ cb5e55a) — not committed, not pushed
 **Created / start date:** 2026-12-05
-**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R8 pushed (branch only, flag OFF); next R9 (asks); Razorpay test-mode check for R4 still open
+**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R9 pushed (branch only, flag OFF); next R10 (admin); Razorpay test-mode check for R4 still open
 
 > Reference design: `clearcutoff-referral (1).html` (user's Downloads; 25 screens 1A–7A). The full approved design (audit, architecture, schema, API, abuse cases) is **Appendix A** below — it is the source of truth; §3 is the work list.
 
@@ -26,7 +26,7 @@ The backend has a half-built, points-based referral system (50 % off + points �
 - [x] **R6 Referrer APIs (BE)** — `summary`, `friends`, `redeem-options`, `redeem` (idempotency key, reward row locks, `EnrollmentAccessService::extendRows`)
 - [x] **R7 Dashboard UI** — referral page (2A, 7A), rules sheet (2D), progress (3A/3B/6A/6B), redeem (4A–4D), Profile menu entry; en/hi/mr
 - [x] **R8 Share** — OG poster image on `/r/<code>`, Web Share with the poster file, WhatsApp, copy; RN WebView checked (no change needed). Hindi poster line waits for a Devanagari font file (approval)
-- [ ] **R9 Asks** — Learn banner (1A, 7-day snooze), payment success (1B), meter zone (1C); max 1 ask / week; analytics properties on existing events
+- [x] **R9 Asks** — Learn banner (1A, × = 7-day snooze), payment success (1B), meter zone-up (1C); Learn asks max one day per week; no summary fetch while the program is off (24 h)
 - [ ] **R10 Admin** — referrals per user, rejected / reversed list with reasons, manual reverse
 
 ## 4. Progress / completed changes
@@ -103,6 +103,14 @@ The backend has a half-built, points-based referral system (50 % off + points �
   - RN app (read only): `AppWebView` hands `target=_blank` links to `Linking.openURL` (`onOpenWindow`), so "Invite on WhatsApp" opens WhatsApp from inside the app; Android WebView has no Web Share API, so Share copies the message there. No RN change
   - Found while testing (not referral code): local `ENROLLMENT_SOURCE` / `ENROLLMENT_WRITE_SOURCE` = `new`, so the R7 restore of the fixture user (legacy table only) had left `u_enrollments` with the redeemed month; fixed with `EnrollmentSyncService::syncKey` (legacy wins) — both stores now trial / no date, user type `free`. The redeem itself wrote both stores correctly
   - Pre-existing, flagged: `app/[locale]/faq/opengraph-image.tsx` renders Hindi text on `/hi/faq` with the same Latin-only font, so its Hindi OG title is very likely empty boxes
+- 2026-12-05 R8 committed + pushed (CM `e161d11`).
+- 2026-12-05 R9 (CM dashboard):
+  - `components/features/referral/ReferralAsk.tsx` (`place="learn" | "payment"`): brand-soft card (D9), gift / people icon, title by user type (payment: the "another exam" line), sub line with discount + days, "How it works" → `/dashboard/referral`, compact WhatsApp + Share (poster only loaded on `pointerdown` — no image download on every Learn visit); × only on Learn
+  - `lib/referral/askState.ts` (per user, localStorage `cc-referral-ask-v1:<uuid>`): Learn ask shows on a day, stays for 24 h, then rests until 7 days pass; × hides 7 days; payment success always shows and counts as the week's ask; program off → no summary fetch for 24 h; `noteZoneUp()` / `recentZoneUp()` (3 days) switch the Learn ask to "Study with a friend" (1C)
+  - `lib/analytics/cutoffMeter.ts`: the existing zone-change tracking calls `noteZoneUp()` when the zone goes up (no new event)
+  - placed in `LearnPage.tsx` under Today's Free Test in both layouts (Option 12: own `order-2` wrapper, `empty:hidden`; design #11: right column) and in `payment/success/page.tsx` under the unlocked card (only when not activation-pending)
+  - `useReferralSummary({ enabled })`; `Referral Link Shared.place` gains `learn_banner` / `payment_success` / `meter_zone` (same event); copy `Referral.ask.*` en/hi/mr
+  - Note: with the program OFF a user's first Learn visit of the day still calls `/summary` once, which creates that user's invite code (one UPDATE per user, ever); codes are needed at launch anyway
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -156,12 +164,15 @@ None planned. New migrations (R2). New settings row `referral.program.default` (
 - [x] R8: landing `tsc` 0 errors; eslint on the new route clean (`next.config.ts` keeps its pre-existing `require()` error, same as the committed file); dashboard new / touched files `tsc` + eslint clean; `check:colors` no new literals (`opengraph-image` files are a listed exception: Satori has no var())
 - [x] R8 run (landing `next dev --webpack` + dashboard dev, local backend with `REFERRAL_LINK_BASE=http://localhost:3000/r/` set temporarily and removed after): poster 200 `image/png` with `Access-Control-Allow-Origin: *`, valid code shows the name, unknown code shows the generic poster (both PNGs checked by eye); `/r/<code>` HTML has `og:image` (Next emits it under `/en/…`, which 307s to the clean URL — same as the existing FAQ image); dashboard fetched the poster cross-origin (200, 77 KB); with `navigator.share` stubbed, a tap on Share sent `{files:[clear-cutoff-invite.png 77 471 B], text: "...₹50 off...: <link>"}`; desktop card shows the poster preview; Profile highlighted on `/dashboard/referral`
 - [ ] Not verified (R8): WhatsApp / Telegram link previews on real phones (needs the deployed landing), the real share sheet on Android / iOS, the `/en/` redirect followed by WhatsApp's crawler, Hindi poster (font not added)
+- [x] R9: dashboard `tsc` no errors in new / touched files; eslint: no warnings in new files (LearnPage and payment success keep their pre-existing hook-dependency warnings); `check:colors` no new literals
+- [x] R9 browser (fixture user, local flag ON then OFF, localStorage reset between runs): Learn 390 px en shows "Bring a friend, get 1 month free" under Today's Free Test (1 summary request); × hides it and a reload shows nothing with 0 summary requests; zone-up flag → "Study with a friend"; Hindi Learn "दोस्त को लाओ, 1 महीना फ्री"; no poster request on Learn; payment success shows "Bring a friend, get another exam free for 1 month" without ×; flag OFF → no ask, 1 summary request, next load 0 requests (`offUntil` stored)
+- [ ] Not verified (R9): a real Cutoff Meter zone-up (the signal is set by the existing zone-change code path; tested by setting the flag directly), the 7-day rest across real days, whether the share file is ready on a real phone when Share is tapped from an ask (on-demand load may lose the race → text + link only)
 - [ ] Baseline: payment create + webhook query count / SQL hash on `main` (before R4/R5)
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1): second user's token → 404 · duplicates / double webhook · two redeems at once · invalid input · migration up AND down · en/hi/mr at 390 px · numbers vs DB · analytics · other callers of `PlanCard` / payment endpoints
 - [ ] **Not verified:** (filled per step)
 
 ## 9. Next steps
-Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R9: asks — Learn banner (1A, closable, back after 7 days), payment success widget (1B), Cutoff Meter zone-up card (1C); at most one ask a week per user; analytics properties on existing events. Then R10 admin. Waiting on the user: Razorpay check method for R4, and approval to add a Noto Sans Devanagari font file (OFL) for the Hindi poster line.
+Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R10: admin panel (backend `/admin`): referrals per user, list of rejected / reversed / review-flagged rewards with reasons, manual reverse. Then launch prep (Razorpay test, prod SQL, flag ON plan). Waiting on the user: Razorpay check method for R4, and approval to add a Noto Sans Devanagari font file (OFL) for the Hindi poster line.
 
 ---
 

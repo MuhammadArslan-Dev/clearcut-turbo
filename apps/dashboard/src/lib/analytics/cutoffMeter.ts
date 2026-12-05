@@ -1,6 +1,7 @@
 import { trackEvent } from "./browser";
 import { type CutoffMeterAction, type CutoffMeterSummary } from "@/lib/dashboard/cutoffMeter";
 import type { CutoffMeterBaseProps, CutoffMeterSurface } from "./events/cutoff_meter";
+import { noteZoneUp } from "@/lib/referral/askState";
 
 /**
  * Cutoff Meter analytics (phase 108) — the one place that builds the payloads, so every
@@ -183,6 +184,8 @@ export function observeMeterState(m: CutoffMeterSummary, ctx: MeterCtx) {
     });
   }
   if (prev.zone && next.zone && prev.zone !== next.zone) {
+    // Phase 163 (design 1C): a zone up lets the Learn page ask "Study with a friend".
+    if ((ZONE_RANK[next.zone] ?? 0) > (ZONE_RANK[prev.zone] ?? 0)) noteZoneUp();
     trackEvent("Cutoff Meter Zone Changed", {
       ...base,
       previous_zone: prev.zone as never,
