@@ -25,5 +25,24 @@
     "title": "{exam} साठी अधिक",
     "resizer": "{exam} फोटो आणि स्वाक्षरी रिसाइझर",
     "ageCalculator": "{exam} वयोमर्यादा कॅल्क्युलेटर"
+  },
+  "referralInvite": {
+    "metaTitle": "{name} यांनी तुम्हाला Clear Cutoff वर बोलावले आहे",
+    "metaTitleNoName": "तुम्हाला Clear Cutoff वर बोलावले आहे",
+    "metaDescription": "कोणत्याही Clear Cutoff plan च्या पहिल्या payment वर ₹{amount} सूट मिळवा.",
+    "invitedBy": "{name} यांनी तुम्हाला बोलावले आहे",
+    "invitedGeneric": "तुमच्या मित्राने तुम्हाला बोलावले आहे",
+    "invitedSub": "तुमच्या मित्राने पाठवले आहे",
+    "offerApplied": "Offer लागू",
+    "offerTitle": "प्रत्येक plan वर ₹{amount} सूट",
+    "offerSub": "तुमच्या पहिल्या payment वर",
+    "offerAuto": "{name} यांच्या link मुळे आपोआप लागू",
+    "offerAutoGeneric": "तुमच्या मित्राच्या link मुळे आपोआप लागू",
+    "benefit1": "सर्व topics हिंदी + English मध्ये",
+    "benefit2": "खऱ्या exam pattern मध्ये mock tests",
+    "benefit3": "Cutoff Meter सांगतो तुम्ही cutoff च्या किती जवळ आहात",
+    "benefit4": "रोज free test, कधीही cancel करा",
+    "cta": "OTP मिळवा आणि पुढे जा",
+    "ctaNote": "पहिल्या payment वर ₹{amount} सूट"
   }
 }

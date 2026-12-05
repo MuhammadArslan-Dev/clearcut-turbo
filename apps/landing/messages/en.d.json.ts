@@ -28,6 +28,25 @@ declare const messages: {
     "title": "More for {exam}",
     "resizer": "{exam} photo & signature resizer",
     "ageCalculator": "{exam} age limit calculator"
+  },
+  "referralInvite": {
+    "metaTitle": "{name} invited you to Clear Cutoff",
+    "metaTitleNoName": "You're invited to Clear Cutoff",
+    "metaDescription": "Get ₹{amount} off your first payment on any Clear Cutoff plan.",
+    "invitedBy": "{name} invited you",
+    "invitedGeneric": "A friend invited you",
+    "invitedSub": "Sent by your friend",
+    "offerApplied": "Offer applied",
+    "offerTitle": "₹{amount} off any plan",
+    "offerSub": "On your first payment",
+    "offerAuto": "Applied automatically through {name}'s link",
+    "offerAutoGeneric": "Applied automatically through your friend's link",
+    "benefit1": "All topics in Hindi + English",
+    "benefit2": "Mock tests in the real exam pattern",
+    "benefit3": "Cutoff Meter shows how close you are",
+    "benefit4": "Daily free test, cancel anytime",
+    "cta": "Get OTP & continue",
+    "ctaNote": "₹{amount} off on your first payment"
   }
 };
 export default messages;

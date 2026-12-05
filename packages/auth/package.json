@@ -8,6 +8,7 @@
   "exports": {
     "./token": "./src/token.ts",
     "./attribution": "./src/attribution.ts",
+    "./referral": "./src/referral.ts",
     "./api": "./src/api.ts",
     "./redirect": "./src/redirect.ts",
     "./context": "./src/context.tsx",

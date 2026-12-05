@@ -4,7 +4,7 @@
 **Repos:** BE · CM (apps/dashboard, apps/landing) · admin panel
 **Branch:** `referral-system` in BE (from `main` @ 5347060) and CM (from `docs/algorithm-phases` @ cb5e55a) — not committed, not pushed
 **Created / start date:** 2026-12-05
-**Status:** In Progress — plan approved 2026-12-05; R1 + R2 built + tested locally (BE, not committed); next R3
+**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R3 built + tested locally; next R4
 
 > Reference design: `clearcutoff-referral (1).html` (user's Downloads; 25 screens 1A–7A). The full approved design (audit, architecture, schema, API, abuse cases) is **Appendix A** below — it is the source of truth; §3 is the work list.
 
@@ -20,7 +20,7 @@ The backend has a half-built, points-based referral system (50 % off + points �
 ## 3. Implementation plan
 - [x] **R1 Security fixes (BE)** — S1 old `POST /v2/referral/redeem` retired (410, IDOR), S2 `/register` builds the user from phone + name only, `referral_code`/`referred_by` out of `$fillable`, `/register` on `throttle:otp` (it sends an SMS). S8 (raw `/points-log`, `/redemptions`) moves to R2, where the points endpoints are deleted
 - [x] **R2 Schema + core (BE)** — points system dropped; `u_referrals` rebuilt; `referral_rewards`, `referral_redemptions`; settings program (JSON in `metadata`); `ReferralService` rewrite (codes, signup linking, ledger read model); `RewardScheduler` (lazy hold + IST monthly cap + expiry)
-- [ ] **R3 Attribution (BE + landing)** — `/r/[code]` page, `GET /public/referral/{code}`, code persisted first-touch into the auth payload, new-user-only linking
+- [x] **R3 Attribution (BE + landing)** — `/r/[code]` page, `GET /v2/referral/public/{code}`, code persisted first-touch and sent with login + Truecaller initiate, new-user-only linking (OTP and Truecaller)
 - [ ] **R4 Friend discount (BE + dashboard)** — one-time price − ₹50; autopay = ₹(plan − 50) upfront addon + `start_at` +1 month (D2), month-1 access on the upfront payment; pricing response; checkout strip + `PlanCard` optional discount prop. ⚠️ Razorpay **test-mode UPI** proof before merge
 - [ ] **R5 Reward engine (BE)** — reward on first captured payment (webhooks, idempotent), same-payer hash check, reversal on refund / dispute / autopay cancel inside 48 h, repeat-offender pause
 - [ ] **R6 Referrer APIs (BE)** — `summary`, `friends`, `redeem-options`, `redeem` (idempotency key, row locks, enrollment write path)
@@ -47,6 +47,15 @@ The backend has a half-built, points-based referral system (50 % off + points �
   - `app/Services/ReferralService.php` rewritten: `ensureReferralCode` (unique key + retry, fills only an empty code), `handleRegistration` (flag-gated, normalized code, self ignored, first link wins via unique `referred_id`), `rewardsWithState`, `statsFor`, `maskedName`; `pendingDiscountFor` = 0 and `completeReferral` = no-op until R4 / R5 (signatures kept for PaymentController / PaymentService)
   - `ReferralController`: `/info` + `/history` via ApiResponse, masked names, uuids; `/points-log` + `/redemptions` routes removed
   - tests: `tests/Unit/ReferralLedgerRulesTest.php` (9), `tests/Feature/ReferralLedgerR2Test.php` (10); `AttributionRuleV2Test` updated to the new columns
+- 2026-12-05 R1+R2 committed and pushed on both `referral-system` branches (BE `d8cb844`).
+- 2026-12-05 R3:
+  - BE `ReferralController::publicLookup` + `routes/Apis/V2/referral-public.php` (`GET /api/v2/referral/public/{code}`, `[A-Za-z0-9]{1,20}`, limiter `referral-lookup` 60/min per IP in `RouteServiceProvider`): `{valid:false}` for unknown code / program OFF; else `{valid, code, referrer_first_name (first word only, null for "User"), friend_discount_rupees}` — no id, surname or phone
+  - BE Truecaller: `truecallerInitiate` caches the normalized `referral_code` with the nonce; `truecallerLogin` and `truecallerIosVerify` pass it to `UserService::loginByPhone(..., $referralCode)`, which links ONLY a user it just created, before `AttributionService::record` (so the signup is classified `referral`); failures logged, never block login. OTP `login()` already linked new users.
+  - CM `packages/auth/src/referral.ts` (new export `@clearcut/auth/referral`): `normalizeReferralCode`, `rememberReferralCode` (first touch; localStorage `cc_ref_code` + 30-day cookie `cc_ref` on `.clearcutoff.in`), `getReferralCode`, `withReferral`; `api.ts` spreads `withReferral()` into `loginUser`, `loginUser2`, `truecallerInitiate` (additive: no stored code = byte-identical body)
+  - CM landing `src/app/[locale]/r/[code]/page.tsx` (`dynamicParams = true` — the root layout sets false), `src/lib/api/referral.ts` (server lookup, `revalidate: 600` per code; backend down → page still stores the code without a name), `src/components/pages/referral/RememberReferralCode.tsx`; invalid / junk code or program OFF → 307 to home; `noindex, nofollow`; CTA → `/start` (locale-aware `Link`)
+  - CM landing messages: namespace `referralInvite` appended to en/hi/mr (existing keys byte-identical); `messages/en.d.json.ts` regenerated by next dev
+  - Design deviation (5A): no phone field on the invite page — the CTA opens the existing `/start` login (one login form to maintain); no price row (prices differ per exam/plan, so only "₹50 off any plan" is shown)
+  - Local `clearcut`: the 4 R2 migrations were run (tables were empty); referral codes created for users 1 and 2 for the browser test; `referral.is_active` set back to `false` after the test
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -78,13 +87,18 @@ None planned. New migrations (R2). New settings row `referral.program.default` (
 - [ ] R1 not run: EnrollmentWritePathTest (skipped in both MySQL and sqlite — needs its own setup; R1 does not touch enrollments)
 - [x] R2 migrations on `clearcut_p132_test`: up → down (points tables back, old u_referrals back) → up again, all DONE
 - [x] R2 tests: Unit ReferralLedgerRulesTest 9 passed (229 assertions); MySQL scratch: ReferralLedgerR2Test + ReferralSecurityR1Test + AttributionRuleV2Test + AttributionTest + UserStateTest → 73 passed, 3 skipped; AdminPanelTest (sqlite) 33 passed; payment suites (PaymentSafety, PaymentRecovery, PaymentReconcile, PaymentAnalyticsExam, MetaPurchaseContent, StuckAuthenticatedSubscription) 57 passed on scratch; EnrollmentPaymentFlowTest 8 passed on `clearcut` (DatabaseTransactions; users/transactions/enrollments counts identical before/after: 21865/2197/16512); `pint --dirty` clean; `route:list` shows only info / history / redeem
-- [ ] Not verified (R2): migrations on the real `clearcut` DB (not run there; only on the scratch DB), production deploy
+- [x] R2 migrations also run on local `clearcut` (2026-12-05, R3 browser test; all 4 DONE)
+- [ ] Not verified (R2): production deploy
+- [x] R3 BE: `ReferralAttributionR3Test` 9 passed (lookup shape + no surname/id/phone, OFF/unknown → valid:false, junk path 404, 61st lookup in a minute 429, OTP login links only a NEW phone, Truecaller loginByPhone links new / ignores existing, bad code still logs in, signup classified `source=referral`); full referral + attribution + UserState + PaymentSafety + PaymentRecovery run: 123 passed, 4 skipped; Pint clean (its reformat of `routes/api.php` reverted, only the one include line added)
+- [x] R3 CM: landing `tsc` 0 errors, `packages/auth` `tsc` clean, eslint clean on landing files, `check:colors` no new literals (landing 108)
+- [x] R3 browser (Playwright, sonnet agent, landing `next dev --webpack` against the local backend; Turbopack's CSS worker crashed with 0xc0000142 — local memory, see DEVELOPMENT_RULES §9): valid page texts + noindex + `cc_ref_code` / `cc_ref` stored; second link does not replace the first; hi/mr texts + `/hi/start`, `/mr/start`; 1280px centred; invalid and junk codes → home; CTA → /start, login body carries `"referral_code":"29KXC2"` once, double tap = 1 request; fresh browser on /start sends no referral_code; only the CTA is clickable; 0 console errors; no horizontal overflow; screenshots en/hi/mr 390 + en 1280 checked by eye
+- [ ] Not verified (R3): real login end to end (login requests were intercepted, no SMS sent), Truecaller on a real Android phone, FB/IG in-app browser, the `.clearcutoff.in` cookie across subdomains (localhost has no domain cookie)
 - [ ] Baseline: payment create + webhook query count / SQL hash on `main` (before R4/R5)
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1): second user's token → 404 · duplicates / double webhook · two redeems at once · invalid input · migration up AND down · en/hi/mr at 390 px · numbers vs DB · analytics · other callers of `PlanCard` / payment endpoints
 - [ ] **Not verified:** (filled per step)
 
 ## 9. Next steps
-R3: public code lookup `GET /public/referral/{code}` (throttled), landing `/r/[code]` page (+ own-link / invalid states), first-touch code storage passed in the existing `referral_code` field of the login / verify payload (`packages/auth`), linking only in the new-user branch.
+R4: baseline query count on `main` for payment create + webhook; then friend discount (one-time price − ₹50, autopay upfront addon + `start_at`), pricing response, checkout strip. Needs a Razorpay test-mode UPI run before merge.
 
 ---
 

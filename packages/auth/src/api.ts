@@ -1,6 +1,7 @@
 import type { AxiosInstance } from "axios";
 
 import { withAttribution } from "./attribution";
+import { withReferral } from "./referral";
 
 /**
  * The zod schemas are loaded ON DEMAND, not at module scope.
@@ -76,11 +77,15 @@ export function createAuthApi(apiClient: AxiosInstance) {
       apiClient.post("/v1/auth/login", {
         ...(await loadLoginSchema()).parse(data),
         ...withAttribution(),
+        // Phase 163: invite code from a /r/<code> link; the backend uses it only for a brand-new user.
+        ...withReferral(),
       }),
     loginUser2: async (data: LoginPayload) =>
       apiClient.post("/v1/auth/login", {
         ...(await loadLoginSchema()).parse(data),
         ...withAttribution(),
+        // Phase 163: invite code from a /r/<code> link; the backend uses it only for a brand-new user.
+        ...withReferral(),
       }),
     verifyMe: () => apiClient.get("/v1/me"),
     verifyUser: async (data: OtpVerifyPayload) =>
@@ -106,7 +111,7 @@ export function createAuthApi(apiClient: AxiosInstance) {
     truecallerInitiate: () =>
       apiClient.post<{ data: TruecallerInitiateResponseData }>(
         "/v1/auth/truecaller/initiate",
-        withAttribution(),
+        { ...withAttribution(), ...withReferral() },
       ),
     truecallerStatus: (requestNonce: string) =>
       apiClient.get<{ data: TruecallerStatusResponseData }>(
