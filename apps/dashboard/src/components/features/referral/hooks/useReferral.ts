@@ -1,0 +1,87 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  getRedeemOptions,
+  getReferralFriends,
+  getReferralSummary,
+  redeemReferralMonths,
+} from "@/lib/api/referral";
+import { isApiError } from "@/lib/api/api-error";
+
+/** Phase 163 (R7): query keys of the referral screens — invalidated together after a redeem. */
+export const REFERRAL_KEYS = {
+  all: ["referral"] as const,
+  summary: ["referral", "summary"] as const,
+  friends: (page: number) => ["referral", "friends", page] as const,
+  redeemOptions: ["referral", "redeem-options"] as const,
+};
+
+export function useReferralSummary(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: REFERRAL_KEYS.summary,
+    queryFn: getReferralSummary,
+    enabled: options.enabled ?? true,
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useReferralFriends(page: number) {
+  return useQuery({
+    queryKey: REFERRAL_KEYS.friends(page),
+    queryFn: () => getReferralFriends(page, 20),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useRedeemOptions() {
+  return useQuery({
+    queryKey: REFERRAL_KEYS.redeemOptions,
+    queryFn: getRedeemOptions,
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Stable error codes from POST /v2/referral/redeem (backend RedeemException). */
+export type RedeemErrorCode = "not_enough_months" | "autopay_course" | "course_not_found" | "invalid_input" | "network" | "unknown";
+
+export function redeemErrorCode(err: unknown): RedeemErrorCode {
+  if (isApiError(err)) {
+    if (err.isNetworkError) return "network";
+    try {
+      const code = JSON.parse(err.responseBody ?? "{}")?.error_code;
+      if (["not_enough_months", "autopay_course", "course_not_found", "invalid_input"].includes(code)) {
+        return code as RedeemErrorCode;
+      }
+    } catch {
+      /* not JSON */
+    }
+  }
+  return "unknown";
+}
+
+/**
+ * One redeem. The caller keeps the idempotency key for the whole confirm
+ * (a retry after a network failure sends the same key, so the server never
+ * applies it twice) and makes a new key only for a new choice.
+ */
+export function useRedeemMonths() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { allocations: { course_id: string; months: number }[]; key: string }) =>
+      redeemReferralMonths(args.allocations, args.key),
+    onSuccess: async () => {
+      // Access changed on the server: courses, summary, options are all stale.
+      await qc.invalidateQueries().catch(() => {});
+    },
+  });
+}

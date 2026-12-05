@@ -34,6 +34,8 @@ export interface PlanCardProps {
   badge?: PlanBadge;
   /** Between the duration and the price in the title. Default "•" (unchanged); phase 140 uses "-". */
   separator?: string;
+  /** Phase 163: small green pill after the price, e.g. "−₹50" (invite discount). Omitted = unchanged. */
+  discountTag?: string;
   selected: boolean;
   onSelect: () => void;
   className?: string;
@@ -54,6 +56,7 @@ export default function PlanCard({
   subtitle,
   badge,
   separator = "•",
+  discountTag,
   selected,
   onSelect,
   className,
@@ -124,6 +127,14 @@ export default function PlanCard({
                   <Text className="line-through" variant="body-small">
                     {strikePrice}
                   </Text>
+                </>
+              )}
+              {discountTag && (
+                <>
+                  {" "}
+                  <span className="inline-flex items-center rounded-full bg-[var(--color-success-bg-soft)] px-2 py-0.5 align-middle body-xsmall !font-bold text-[var(--color-success-strong)] whitespace-nowrap">
+                    {discountTag}
+                  </span>
                 </>
               )}
             </p>

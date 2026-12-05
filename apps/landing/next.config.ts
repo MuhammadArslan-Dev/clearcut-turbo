@@ -88,6 +88,13 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        // Phase 163: the invite poster is a public image the dashboard
+        // (app.clearcutoff.in, another origin) fetches to attach to the phone's
+        // share sheet. Image only; nothing private is served on these paths.
+        source: "/:locale(hi|mr)?/r/:code/opengraph-image",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+      {
         // /public assets are served with no explicit Cache-Control, so browsers
         // revalidate them constantly — Lighthouse flagged ~201 KiB under
         // "efficient cache lifetimes". `_next/static` is already immutable

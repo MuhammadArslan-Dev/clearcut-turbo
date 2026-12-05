@@ -19,6 +19,7 @@ import { useCourseStore } from "@/store/course/useCourseStore";
 import { useRouter } from "@/i18n/navigation";
 import AppDownloadWidget from "@/components/ui/widgets/app-download/app-download-widget";
 import DailyTestWidget from "@/components/ui/widgets/daily-test/DailyTestWidget";
+import ReferralAsk from "@/components/features/referral/ReferralAsk";
 import HomeGreeting from "@/components/features/dashboard/HomeGreeting";
 import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
 import SetupFirstGate from "@/components/features/setup-first/SetupFirstGate";
@@ -191,6 +192,10 @@ export default function LearnPage() {
                     </div>
                     {!hideForSetup && (
                       <>
+                        {/* Phase 163 (design 1A / 1C): referral ask under Today's Free Test; renders nothing when it may not show. */}
+                        <div className={`order-2 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          <ReferralAsk place="learn" />
+                        </div>
                         <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <PriorityPlanCard />
                         </div>
@@ -228,6 +233,7 @@ export default function LearnPage() {
                     <DailyTestWidget />
                     {!hideForSetup && (
                       <>
+                        <ReferralAsk place="learn" />
                         {USE_TARGET_GOALS_ON_LEARN ? <LearnGoalsCard /> : <TodaysPlanCard />}
                         <LearningStreak />
                         <AppDownloadWidget />

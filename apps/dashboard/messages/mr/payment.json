@@ -124,5 +124,12 @@
     "title": "लिंक कालबाह्य",
     "body": "ही लिंक कालबाह्य झाली आहे. पुढे जाण्यासाठी साइन इन करा.",
     "signIn": "साइन इन करा"
+  },
+  "referral": {
+    "inviteApplied": "{name} यांचे invite लागू",
+    "inviteAppliedGeneric": "तुमच्या मित्राचे invite लागू",
+    "discountAnyPlan": "तुम्ही निवडलेल्या कोणत्याही plan वर ₹{amount} सूट",
+    "discountTag": "−₹{amount}",
+    "autopayFirstMonth": "पहिला महिना ₹{first}, नंतर ₹{price}/महिना · Autopay"
   }
 }

@@ -1,0 +1,141 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Check, Copy, Link2, Share2 } from "lucide-react";
+import { WhatsappIcon } from "@/components/ui/icons";
+import { trackEvent } from "@/lib/analytics/browser";
+import type { ReferralSummary } from "@/lib/api/referral";
+import { copyText, loadInvitePoster, shareInvite, whatsappShareUrl } from "@/lib/referral/share";
+
+type Place = "referral_page" | "referral_progress" | "referral_redeem" | "learn_banner" | "payment_success" | "meter_zone";
+
+/** The invite message for this user (same text for WhatsApp and the share sheet). */
+export function useInviteText(summary: ReferralSummary | undefined) {
+  const t = useTranslations("Referral");
+  if (!summary) return "";
+  return t("shareText", { amount: summary.offer.friend_discount_rupees, link: summary.link });
+}
+
+/** WhatsApp + "Share" (phone share sheet; copies when there is none). Design: shareBtns. */
+export function ShareButtons({
+  summary,
+  place,
+  compact = false,
+  posterOnDemand = false,
+}: {
+  summary: ReferralSummary;
+  place: Place;
+  compact?: boolean;
+  /** Load the poster only when the finger touches Share (asks on busy pages: no image download on every visit). */
+  posterOnDemand?: boolean;
+}) {
+  const t = useTranslations("Referral");
+  const text = useInviteText(summary);
+  const [note, setNote] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  // Poster for the share sheet, loaded once in the background (only where files can be shared at all).
+  const poster = useRef<File | null>(null);
+  const posterRequested = useRef(false);
+  const requestPoster = () => {
+    if (posterRequested.current || typeof navigator === "undefined" || typeof navigator.canShare !== "function") return;
+    posterRequested.current = true;
+    loadInvitePoster(summary.link).then((f) => {
+      poster.current = f;
+    });
+  };
+  useEffect(() => {
+    if (!posterOnDemand) requestPoster();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary.link, posterOnDemand]);
+
+  const track = (share_method: "whatsapp" | "share_sheet" | "copy") =>
+    trackEvent("Referral Link Shared", { share_method, place, user_type: summary.user_type });
+
+  const onShare = async () => {
+    const outcome = await shareInvite(text, summary.link, poster.current);
+    if (outcome === "shared") track("share_sheet");
+    if (outcome === "copied") {
+      track("copy");
+      setNote(t("copied"));
+    }
+    if (outcome === "failed") setNote(t("copyFailed"));
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setNote(null), 2500);
+  };
+
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        {/* External link: a plain <a> (DEVELOPMENT_RULES 2.1). */}
+        <a
+          href={whatsappShareUrl(text)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track("whatsapp")}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-full bg-[var(--color-whatsapp-brand)] text-white !font-bold ${compact ? "px-3 py-2.5 body-medium" : "px-4 py-3 body-large"}`}
+        >
+          <WhatsappIcon size={compact ? 18 : 20} color="currentColor" />
+          {compact ? t("whatsapp") : t("inviteOnWhatsApp")}
+        </a>
+        <button
+          type="button"
+          onClick={onShare}
+          onPointerDown={requestPoster}
+          className={`flex shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-primary-subtle)] bg-white text-brand !font-bold ${compact ? "px-3.5 py-2.5 body-medium" : "px-4 py-3 body-large"}`}
+        >
+          <Share2 size={compact ? 17 : 19} aria-hidden="true" />
+          {t("share")}
+        </button>
+      </div>
+      {/* Fixed height: the message never pushes the buttons around (DEVELOPMENT_RULES 8.1 layout). */}
+      <p role="status" className="mt-1 h-5 text-center body-small !font-semibold text-[var(--color-success-strong)]">
+        {note}
+      </p>
+    </div>
+  );
+}
+
+/** Link row with Copy (design linkRow). */
+export function InviteLinkRow({ summary, place }: { summary: ReferralSummary; place: Place }) {
+  const t = useTranslations("Referral");
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  const onCopy = async () => {
+    const ok = await copyText(summary.link);
+    setState(ok ? "copied" : "failed");
+    if (ok) trackEvent("Referral Link Shared", { share_method: "copy", place, user_type: summary.user_type });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState("idle"), 2000);
+  };
+
+  const shown = summary.link.replace(/^https?:\/\//, "");
+
+  return (
+    <div>
+      <div className="flex items-center gap-2 rounded-xl border-[1.5px] border-dashed border-[var(--color-primary-subtle)] bg-[var(--color-primary-bg-soft)] py-1.5 pr-1.5 pl-3">
+        <Link2 size={16} className="shrink-0 text-brand" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate body-medium !font-bold text-surface-gray-normal" title={summary.link}>
+          {shown}
+        </span>
+        <button
+          type="button"
+          onClick={onCopy}
+          className={`flex min-w-[88px] shrink-0 items-center justify-center gap-1 rounded-full px-3 py-1.5 body-small !font-bold text-white ${state === "copied" ? "bg-[var(--color-success)]" : "bg-brand"}`}
+        >
+          {state === "copied" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+          {state === "copied" ? t("copied") : t("copy")}
+        </button>
+      </div>
+      {state === "failed" && <p className="mt-1 body-small text-[var(--color-danger)]">{t("copyFailed")}</p>}
+    </div>
+  );
+}

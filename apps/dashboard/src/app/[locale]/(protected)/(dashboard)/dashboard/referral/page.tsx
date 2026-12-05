@@ -1,10 +1,10 @@
 import { Metadata } from "next";
 import { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import ReferralWrap from "@/components/features/referral/ReferralWrap";
+import ReferralHome from "@/components/features/referral/ReferralHome";
 
 type Props = {
-  params: { locale: Locale };
+  params: Promise<{ locale: Locale }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -17,10 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// Phase 163: Refer & earn (design 2A / 7A).
 export default function ReferralPage() {
-  return (
-    <div className="px-3 py-2">
-      <ReferralWrap />
-    </div>
-  );
+  return <ReferralHome />;
 }

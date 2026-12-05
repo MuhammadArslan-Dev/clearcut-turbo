@@ -70,6 +70,8 @@ export const mainNav: NavItem[] = [
     label: "Profile",
     href: "/dashboard/profile",
     match: "startsWith",
+    // Phase 163: the referral pages sit under Profile (design 7A).
+    activePrefixes: ["/dashboard/referral"],
     icon: ProfileIcon,
   },
   // {
@@ -87,6 +89,8 @@ export const secondaryNav: NavItem[] = [
     label: "Profile",
     href: "/dashboard/profile",
     match: "startsWith",
+    // Phase 163: the referral pages sit under Profile (design 7A).
+    activePrefixes: ["/dashboard/referral"],
   },
 ];
 
@@ -112,6 +116,8 @@ export const mobileNav: NavItem[] = [
     label: "Profile",
     href: "/dashboard/profile",
     match: "startsWith",
+    // Phase 163: the referral pages sit under Profile (design 7A).
+    activePrefixes: ["/dashboard/referral"],
     icon: ProfileIcon,
   },
 ];
