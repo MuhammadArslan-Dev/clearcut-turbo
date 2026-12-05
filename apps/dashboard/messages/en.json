@@ -218,6 +218,10 @@
     }
   },
   "profileMenu": {
+    "referEarn": {
+      "title": "Refer & earn",
+      "subtitle": "Invite friends, get free months"
+    },
     "heading": {
       "title": "Profile",
       "subtitle": "Manage your account and preferences"

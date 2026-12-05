@@ -10,11 +10,26 @@ export type AccountEventName =
   | 'Profile Updated'
   | 'Language Setting Changed'
   // CC-174: the learner hard-deleted their saved Tools photo / signature (also sent by apps/tools).
-  | 'Saved Images Deleted';
+  | 'Saved Images Deleted'
+  // Phase 163: referral. No older event fits sharing an invite or using its reward.
+  | 'Referral Link Shared'
+  | 'Referral Months Redeemed';
 
 // --- Payloads ---
 
 export interface AccountEventPayloads {
+  'Referral Link Shared': {
+    share_method: 'whatsapp' | 'share_sheet' | 'copy' | 'remind';
+    place: 'referral_page' | 'referral_progress' | 'referral_redeem';
+    user_type: 'sub' | 'one' | 'free';
+  };
+
+  'Referral Months Redeemed': {
+    months: number;
+    courses: number;
+    months_left: number;
+  };
+
   'Saved Images Deleted': {
     place: 'dashboard_profile';
   };

@@ -4,7 +4,7 @@
 **Repos:** BE · CM (apps/dashboard, apps/landing) · admin panel
 **Branch:** `referral-system` in BE (from `main` @ 5347060) and CM (from `docs/algorithm-phases` @ cb5e55a) — not committed, not pushed
 **Created / start date:** 2026-12-05
-**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R6 pushed (branch only, flag OFF); next R7 (dashboard UI); Razorpay test-mode check for R4 still open
+**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R7 pushed (branch only, flag OFF); next R8 (share poster / OG image); Razorpay test-mode check for R4 still open
 
 > Reference design: `clearcutoff-referral (1).html` (user's Downloads; 25 screens 1A–7A). The full approved design (audit, architecture, schema, API, abuse cases) is **Appendix A** below — it is the source of truth; §3 is the work list.
 
@@ -24,7 +24,7 @@ The backend has a half-built, points-based referral system (50 % off + points �
 - [x] **R4 Friend discount (BE + dashboard)** — one-time price − ₹50; autopay = ₹(plan − 50) upfront addon + `start_at` +1 period (D2), first-period access from the existing mandate step; `GET /v2/referral/checkout-offer`; checkout strip + `PlanCard` `discountTag`. ⚠️ Razorpay **test-mode UPI** proof still required before merge
 - [x] **R5 Reward engine (BE)** — reward on the friend's first captured payment (one-time activation, autopay upfront, autopay first charge; idempotent), same-payer hash check, reversal on refund / dispute / autopay cancel inside the hold, flag after the hold, repeat-offender pause
 - [x] **R6 Referrer APIs (BE)** — `summary`, `friends`, `redeem-options`, `redeem` (idempotency key, reward row locks, `EnrollmentAccessService::extendRows`)
-- [ ] **R7 Dashboard UI** — referral page (2A, 7A), rules sheet (2D), progress (3A/3B), redeem (4A–4D), nav item; en/hi/mr
+- [x] **R7 Dashboard UI** — referral page (2A, 7A), rules sheet (2D), progress (3A/3B/6A/6B), redeem (4A–4D), Profile menu entry; en/hi/mr
 - [ ] **R8 Share** — OG poster image on `/r/<code>`, Web Share with file, WhatsApp, copy; RN WebView check
 - [ ] **R9 Asks** — Learn banner (1A, 7-day snooze), payment success (1B), meter zone (1C); max 1 ask / week; analytics properties on existing events
 - [ ] **R10 Admin** — referrals per user, rejected / reversed list with reasons, manual reverse
@@ -85,6 +85,16 @@ The backend has a half-built, points-based referral system (50 % off + points �
   - `app/Services/Referral/ReferralRedeemService.php`, `RedeemException.php`; the R1 "retired" 410 is replaced by this endpoint (the old numeric-id body now gets 422 `invalid_input`)
   - Design deviation (4A "use on any exam"): months go only on exams already in the user's course list (trial / ended / one-time). A new exam is added first through the existing add-exam flow (it needs the level picker); then its months can be redeemed. Autopay courses are hidden, as in the design
   - Note: a course activated by referral months is `status=active` with no payment; `AccessReconciler` reports such rows as "active with no payment evidence" (report only)
+- 2026-12-05 R6 committed + pushed (BE `32642f4`).
+- 2026-12-05 R7 (CM dashboard):
+  - routes `dashboard/referral` (rewritten), `dashboard/referral/progress`, `dashboard/referral/redeem`; the old mock `ReferralWrap` / `ReferralTable` deleted
+  - `features/referral/`: `ReferralHome` (hero with you get / friend gets by user type, link card, 3 steps, progress mini with "Use", rules button; desktop 2 columns with a sticky invite card), `ReferralProgress` (4 stats, ready card → redeem, in-hold card with live countdown + "Why 48 hours?", cap card when this month's limit is reached and months are saved, paginated friends list with masked names, status pill / countdown / WhatsApp "Remind" for joined-not-paid, empty state 3B), `ReferralRedeem` (have N months with slots, per-course stepper with live "till" date, hidden autopay note, unlock → confirm sheet with dates / left after / "your autopay plan not changed" for subscribers → success list with Start (preparation link) + saved line; no months / no courses states; error messages per error_code; one idempotency key per confirm, kept for a network retry), `ReferralLayout`, `InvitePanel`, `RulesSheet`, `HoldCountdown`, `ReferralStates` (skeleton; error with cancel-then-refetch Retry), `hooks/useReferral.ts`
+  - `lib/api/referral.ts` (summary, friends, redeem options, redeem + the R4 checkout offer), `lib/referral/share.ts`
+  - Profile menu: "Refer & earn" (`action: "link"`), Profile stays highlighted on `/dashboard/referral*` (`activePrefixes`)
+  - analytics: `Referral Link Shared` (`share_method` whatsapp / share_sheet / copy / remind, `place`, `user_type`), `Referral Months Redeemed` (`months`, `courses`, `months_left`) — new, because no existing event covers sharing an invite or using its reward
+  - copy: new namespace file `messages/{en,hi,mr}/referral.json` (`Referral`, registered in `src/i18n/request.ts`), `profileMenu.referEarn` in the base files
+  - D9: no new colours — hero `--color-brand-dark`, cards / pills from brand, success, warning, danger, highlight-yellow, whatsapp tokens
+  - Not built (design): poster image in the share sheet (R8), phone dock on the progress page is the same share bar as the main page
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -131,12 +141,16 @@ None planned. New migrations (R2). New settings row `referral.program.default` (
 - [ ] Not verified (R5): real Razorpay webhook payloads (the field names `vpa`, `contact`, `email`, `card_id` of the payment entity and `payment_id` on refund / dispute entities are from Razorpay docs); whether those webhook events are enabled on the account
 - [x] R6: `ReferralRedeemR6Test` 11 passed — options (activate / extend / hidden, no group_code leak), split 2 + 1 (both level rows of a trial course active ≈ now + 60 d, paid course end + 30 d, 3 rewards used), same key twice = 1 redemption, over-redeem 422 with nothing changed, in-hold / reversed months unusable, autopay course 422, another user's course and unknown uuid 404 (foreign course untouched), invalid input 422, soonest-expiring used first, summary shape (link, `sub`, offer, counts, `Pooja S.` in hold, cap), user type `one` / `free`, friends pagination + another user sees 0. `ReferralSecurityR1Test` updated (old body → 422). Regression: 207 feature passed / 11 skipped, unit 52, `EnrollmentPaymentFlowTest` on `clearcut` 8; Pint clean
 - [ ] Not verified (R6): two redeems with DIFFERENT keys at the same instant (relies on the reward row lock + recompute inside the transaction; a single-connection test cannot race it)
+- [x] R7: dashboard `tsc` — no errors in the new / touched files (SettingsSidebarNav keeps its 8 pre-existing errors, same as the committed file); eslint clean (one pre-existing unused `ReferralIcon` import warning in `config/navigation.ts`); `check:colors` no new literals
+- [x] R7 browser (Playwright on the user's dev server, fixture user 22283 made a referrer for the test with 3 temporary friends — credited / in hold 17 h / joined — then fully restored): 390 px en main page (hero, link + Copy, steps, progress "3 joined · 2 paid · 2 months earned", "1 month ready" + Use, share bar), rules sheet with the user's case marked YOU, progress (stats 3/2/2/1, ready card, "Amit K. paid · arrives in 31h 0m", friends with Remind / countdown / +1 month), redeem: empty choice tap shows "Choose months", + stops at the available count, confirm sheet, success "1 free month unlocked · till 4 Jan"; DB after: 1 redemption, 1 reward used, the trial course active till 4 Jan; second redeem on the now-paid course extends from its end (4 Jan → 3 Feb). hi + mr main / progress at 390 px with no overflow; 1280 px desktop 2 columns + breadcrumb; Profile → "Refer & earn" opens the page; summary failing with 500 → "Try again" sends exactly +1 request (3 → 4)
+- [x] R7 bug found and fixed in the browser pass: a double tap on "Yes, unlock" sent 2 POSTs (same key, so the server applied it once); a synchronous ref guard now sends 1 (re-tested: 1 POST)
+- [ ] Not verified (R7): RN app WebView (Web Share API and the wa.me link inside the app), real phones, the "cap reached" and "saved" cards with real data (logic covered by backend tests, card rendered only in code review)
 - [ ] Baseline: payment create + webhook query count / SQL hash on `main` (before R4/R5)
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1): second user's token → 404 · duplicates / double webhook · two redeems at once · invalid input · migration up AND down · en/hi/mr at 390 px · numbers vs DB · analytics · other callers of `PlanCard` / payment endpoints
 - [ ] **Not verified:** (filled per step)
 
 ## 9. Next steps
-Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R7: dashboard UI on `/dashboard/referral` (rewrite the mock `features/referral/*`): page 2A / desktop 7A from `summary`, rules sheet 2D, progress 3A / empty 3B from `friends`, redeem 4A–4D from `redeem-options` + `redeem`, nav item; en/hi/mr; existing tokens only (D9).
+Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R8: share poster — Open Graph image on landing `/r/<code>` (WhatsApp link preview), the same poster as a file in the Web Share sheet where supported; RN WebView share check. Then R9 asks (Learn banner, payment success, meter zone) and R10 admin.
 
 ---
 

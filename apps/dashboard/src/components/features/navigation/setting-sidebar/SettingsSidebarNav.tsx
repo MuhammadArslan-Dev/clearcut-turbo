@@ -8,8 +8,10 @@ import {
   ListIcon,
   PaymentCardIcon,
   ProfileIcon,
+  ReferralIcon,
   WarningCircleIcon,
 } from "@/components/ui/icons";
+import { useRouter } from "@/i18n/navigation";
 import { IconProps } from "@/config/navigation";
 import { useModalStore } from "@/store/modal/useModalStore";
 import { useTranslations } from "next-intl";
@@ -18,7 +20,7 @@ import clsx from "clsx";
 
 /* ----------------------------- Types ----------------------------- */
 
-type Tab = "profile" | "payment" | "privacy" | "language" | "helpsport" | "subscription";
+type Tab = "profile" | "payment" | "privacy" | "language" | "helpsport" | "subscription" | "referral";
 
 type SidebarItem = {
   tab: Tab;
@@ -26,7 +28,9 @@ type SidebarItem = {
   subtitle: string;
   icon: ComponentType<IconProps>;
   iconProps?: Partial<IconProps>;
-  action?: "tab" | "modal";
+  /** "link" (phase 163): opens `href` as its own page instead of a profile tab. */
+  action?: "tab" | "modal" | "link";
+  href?: string;
 };
 
 /* ----------------------------- Config ----------------------------- */
@@ -59,6 +63,19 @@ const SECTION_1: SidebarItem[] = [
     title: "subscriptions",
     subtitle: "subtitle",
     icon: ClipBoardIcon,
+    iconProps: {
+      size: 24,
+      color: "var(--icon-gray-subtle)",
+    },
+  },
+  {
+    // Phase 163: the referral page (design 7A breadcrumb "Profile > Refer & earn").
+    tab: "referral",
+    title: "referEarn",
+    subtitle: "subtitle",
+    icon: ReferralIcon,
+    action: "link",
+    href: "/dashboard/referral",
     iconProps: {
       size: 24,
       color: "var(--icon-gray-subtle)",
@@ -119,6 +136,7 @@ type Props = {
 export default function SettingsSidebarNav({ activeTab, onTabChange }: Props) {
   const openModal = useModalStore((s) => s.open);
   const profileMenu = useTranslations("profileMenu");
+  const router = useRouter();
 
   const handleClick = useCallback(
     async (item: SidebarItem) => {
@@ -126,13 +144,15 @@ export default function SettingsSidebarNav({ activeTab, onTabChange }: Props) {
         option_selected: item.title,
       });
 
-      if (item.action === "modal") {
+      if (item.action === "link" && item.href) {
+        router.push(item.href);
+      } else if (item.action === "modal") {
         openModal(item.tab);
       } else {
         onTabChange(item.tab);
       }
     },
-    [onTabChange, openModal]
+    [onTabChange, openModal, router]
   );
 
   const renderItems = (items: SidebarItem[]) =>
