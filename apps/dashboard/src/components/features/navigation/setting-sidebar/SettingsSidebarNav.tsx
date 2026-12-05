@@ -16,6 +16,7 @@ import { IconProps } from "@/config/navigation";
 import { useModalStore } from "@/store/modal/useModalStore";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics/browser";
+import { useReferralSummary } from "@/components/features/referral/hooks/useReferral";
 import clsx from "clsx";
 
 /* ----------------------------- Types ----------------------------- */
@@ -137,6 +138,11 @@ export default function SettingsSidebarNav({ activeTab, onTabChange }: Props) {
   const openModal = useModalStore((s) => s.open);
   const profileMenu = useTranslations("profileMenu");
   const router = useRouter();
+  // Phase 163: "Refer & earn" only when the backend says the program is ON for
+  // this user (global switch + the `referral.testers` list while testing).
+  // Hidden while loading or on error, so nobody else ever sees it flash.
+  const { data: referral } = useReferralSummary();
+  const section1 = referral?.is_active ? SECTION_1 : SECTION_1.filter((item) => item.tab !== "referral");
 
   const handleClick = useCallback(
     async (item: SidebarItem) => {
@@ -200,7 +206,7 @@ export default function SettingsSidebarNav({ activeTab, onTabChange }: Props) {
         </p>
       </div>
 
-      {renderItems(SECTION_1)}
+      {renderItems(section1)}
 
       <div className={clsx("block md:hidden", SPACE_Y)}>
         <div className="w-full h-0.5 bg-[var(--border-gray-subtle)]" />
