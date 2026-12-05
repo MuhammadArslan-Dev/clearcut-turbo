@@ -16,6 +16,7 @@ import { Meter } from "@clearcut/motion/meters/meter";
 import ShimmerButton from "@/components/ui/button/shimmer-button";
 import { ArrowIcon, GraduationCapIcon, LockIcon, WhatsappIcon } from "@/components/ui/icons";
 import PlanCard from "@/components/features/payment/PlanCard";
+import ReferralInviteStrip from "@/components/features/payment/ReferralInviteStrip";
 import { useProgressCapabilities } from "@/components/features/preparation/hooks/useProgressCapabilities";
 import { cachedCourseMeter, useCoursesCutoffMeter } from "@/hooks/course/useCoursesCutoffMeter";
 import type { CutoffMeterSummary } from "@/lib/dashboard/cutoffMeter";
@@ -58,6 +59,15 @@ export interface PaymentDesignNewProps {
   onMeterState: (state: MeterState) => void;
   /** The page's sheets (autopay fallback, UPI waiting, continue free): rendered as in the current design. */
   sheets: ReactNode;
+  /**
+   * Phase 163: the invite offer. `prices` are then already discounted; the cards show the list price struck
+   * through with "−₹50" and the autopay line says "first month ₹X, then ₹Y". Omitted = unchanged.
+   */
+  referral?: {
+    referrerFirstName: string | null;
+    discountRupees: number;
+    listPrices: { onetime: number; autopay: number; year: number };
+  };
 }
 
 type ScoreCardState =
@@ -216,7 +226,13 @@ export default function PaymentDesignNew({
   helpUrl,
   onMeterState,
   sheets,
+  referral,
 }: PaymentDesignNewProps) {
+  const referralT = useTranslations("payment.referral");
+  const strike = (key: "onetime" | "autopay" | "year", promo: number) =>
+    referral && prices[key] < referral.listPrices[key]
+      ? { strikePrice: `₹${referral.listPrices[key]}`, discountTag: referralT("discountTag", { amount: referral.discountRupees }) }
+      : { strikePrice: `₹${promo}` };
   const t = useTranslations("payment.design");
   const modalT = useTranslations("modals.unlockFullAccessModal");
   const checkoutT = useTranslations("payment.checkout");
@@ -309,12 +325,15 @@ export default function PaymentDesignNew({
         <div className="w-full px-4 pt-4 pb-4 lg:col-start-2 lg:row-start-2 lg:p-0">
           <div className="flex flex-col gap-3 lg:h-full lg:rounded-t-xl lg:bg-white lg:p-5 lg:pb-3">
             <p className="heading-large !font-bold text-surface-gray-normal">{modalT("choosePlan")}</p>
+            {referral && (
+              <ReferralInviteStrip referrerFirstName={referral.referrerFirstName} discountRupees={referral.discountRupees} />
+            )}
             <div className="flex flex-col gap-2.5" role="radiogroup" aria-label={modalT("choosePlan")}>
               <PlanCard
                 separator="-"
                 durationLabel={t("plan1Month")}
                 price={`₹${prices.onetime}`}
-                strikePrice={`₹${NEW_DESIGN_STRIKE_1MONTH_PRICE}`}
+                {...strike("onetime", NEW_DESIGN_STRIKE_1MONTH_PRICE)}
                 subtitle={t("sub1Month")}
                 selected={selected === "1month-onetime"}
                 onSelect={() => onSelect("1month-onetime")}
@@ -323,8 +342,12 @@ export default function PaymentDesignNew({
                 separator="-"
                 durationLabel={t("planAutopay")}
                 price={`₹${prices.autopay}`}
-                strikePrice={`₹${NEW_DESIGN_STRIKE_AUTOPAY_PRICE}`}
-                subtitle={t("subAutopay", { price: `₹${prices.autopay}` })}
+                {...strike("autopay", NEW_DESIGN_STRIKE_AUTOPAY_PRICE)}
+                subtitle={
+                  referral && prices.autopay < referral.listPrices.autopay
+                    ? referralT("autopayFirstMonth", { first: prices.autopay, price: referral.listPrices.autopay })
+                    : t("subAutopay", { price: `₹${prices.autopay}` })
+                }
                 badge={{ label: t("recommended"), placement: "ribbon", tone: "info" }}
                 selected={selected === "1month"}
                 onSelect={() => onSelect("1month")}
@@ -333,7 +356,7 @@ export default function PaymentDesignNew({
                 separator="-"
                 durationLabel={t("plan12Months")}
                 price={`₹${prices.year}`}
-                strikePrice={`₹${NEW_DESIGN_STRIKE_1YEAR_PRICE}`}
+                {...strike("year", NEW_DESIGN_STRIKE_1YEAR_PRICE)}
                 subtitle={t("sub12Months")}
                 selected={selected === "1year"}
                 onSelect={() => onSelect("1year")}

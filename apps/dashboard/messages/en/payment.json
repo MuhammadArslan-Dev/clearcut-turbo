@@ -125,5 +125,12 @@
     "title": "Link expired",
     "body": "This link has expired. Sign in to continue.",
     "signIn": "Sign in"
+  },
+  "referral": {
+    "inviteApplied": "{name}'s invite applied",
+    "inviteAppliedGeneric": "Your friend's invite applied",
+    "discountAnyPlan": "₹{amount} off on any plan you pick",
+    "discountTag": "−₹{amount}",
+    "autopayFirstMonth": "First month ₹{first}, then ₹{price}/month · Autopay"
   }
 }
