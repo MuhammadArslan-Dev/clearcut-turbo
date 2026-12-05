@@ -4,7 +4,7 @@
 **Repos:** BE · CM (apps/dashboard, apps/landing) · admin panel
 **Branch:** `referral-system` in BE (from `main` @ 5347060) and CM (from `docs/algorithm-phases` @ cb5e55a) — not committed, not pushed
 **Created / start date:** 2026-12-05
-**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R9 pushed (branch only, flag OFF); next R10 (admin); Razorpay test-mode check for R4 still open
+**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R10 built and pushed (branch only, flag OFF); next: launch prep; Razorpay test-mode check for R4 still open
 
 > Reference design: `clearcutoff-referral (1).html` (user's Downloads; 25 screens 1A–7A). The full approved design (audit, architecture, schema, API, abuse cases) is **Appendix A** below — it is the source of truth; §3 is the work list.
 
@@ -27,7 +27,7 @@ The backend has a half-built, points-based referral system (50 % off + points �
 - [x] **R7 Dashboard UI** — referral page (2A, 7A), rules sheet (2D), progress (3A/3B/6A/6B), redeem (4A–4D), Profile menu entry; en/hi/mr
 - [x] **R8 Share** — OG poster image on `/r/<code>`, Web Share with the poster file, WhatsApp, copy; RN WebView checked (no change needed). Hindi poster line waits for a Devanagari font file (approval)
 - [x] **R9 Asks** — Learn banner (1A, × = 7-day snooze), payment success (1B), meter zone-up (1C); Learn asks max one day per week; no summary fetch while the program is off (24 h)
-- [ ] **R10 Admin** — referrals per user, rejected / reversed list with reasons, manual reverse
+- [x] **R10 Admin** — `/admin/referrals` (filters, search, detail), manual reverse of an unused reward, mark review flags reviewed, referral facts on the user page; every write audited in `u_events`
 
 ## 4. Progress / completed changes
 - 2026-12-05: audit + proposal; decisions D1–D9 taken (§5); Razorpay dashboard checked read-only (Appendix A §11a D2); branches created; this file written.
@@ -111,6 +111,15 @@ The backend has a half-built, points-based referral system (50 % off + points �
   - placed in `LearnPage.tsx` under Today's Free Test in both layouts (Option 12: own `order-2` wrapper, `empty:hidden`; design #11: right column) and in `payment/success/page.tsx` under the unlocked card (only when not activation-pending)
   - `useReferralSummary({ enabled })`; `Referral Link Shared.place` gains `learn_banner` / `payment_success` / `meter_zone` (same event); copy `Referral.ask.*` en/hi/mr
   - Note: with the program OFF a user's first Learn visit of the day still calls `/summary` once, which creates that user's invite code (one UPDATE per user, ever); codes are needed at launch anyway
+- 2026-12-05 R9 committed + pushed (CM `b620f5c`).
+- 2026-12-05 R10 (BE admin panel):
+  - `app/Services/Admin/ReferralAdminService.php`: `list(filter, q)` (all / joined / in hold / credited — derived / cancelled / rejected / needs review; search by name, phone, invite code, Razorpay payment id; LIKE wildcards escaped), `summary()` (counts per filter, months used, program ON/OFF), `reverse()` (row locks; only a reward that is not used / not already reversed; reward `reversed` with `meta.reversed_reason=admin`, admin id + note; referral `cancelled`, `reject_reason=admin`; `u_events` `admin_referral_reversed` with before / after, admin, ip, on the referrer), `markReviewed()` (only an open review flag; `u_events` `admin_referral_reviewed`), `forUser()` (invited by, friends, paid, months in hold / ready or saved / used / reversed)
+  - `app/Http/Controllers/Admin/ReferralController.php` + `routes/admin.php` (`admin.referrals.index|show|reverse|reviewed`, writes on `throttle:admin-widgets`); note required (3–300), reverse needs the confirm box; refusals redirect to the referral page with the message
+  - views `resources/views/admin/referrals/{index,show}.blade.php` (same cards / table / stack-on-phone markup as Users), "Referrals" in the admin nav, "Invited by" + "Referrals" rows on `admin/users/show`
+  - admin layout: on phones the section nav is now its own horizontally scrollable row (adding the 6th link pushed every admin page 86 px wider than a 375 px screen); desktop sidebar unchanged
+  - `public/admin-assets/admin.css` rebuilt (`npm run build:admin`)
+  - `tests/Feature/AdminPanelTest.php`: its hand-built sqlite schema gains `u_referrals` + `referral_rewards` (the user page now reads them)
+  - A used month is NOT reversed here: the page says to end that course's access on the user page (existing CourseAccess flow)
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -167,12 +176,19 @@ None planned. New migrations (R2). New settings row `referral.program.default` (
 - [x] R9: dashboard `tsc` no errors in new / touched files; eslint: no warnings in new files (LearnPage and payment success keep their pre-existing hook-dependency warnings); `check:colors` no new literals
 - [x] R9 browser (fixture user, local flag ON then OFF, localStorage reset between runs): Learn 390 px en shows "Bring a friend, get 1 month free" under Today's Free Test (1 summary request); × hides it and a reload shows nothing with 0 summary requests; zone-up flag → "Study with a friend"; Hindi Learn "दोस्त को लाओ, 1 महीना फ्री"; no poster request on Learn; payment success shows "Bring a friend, get another exam free for 1 month" without ×; flag OFF → no ask, 1 summary request, next load 0 requests (`offUntil` stored)
 - [ ] Not verified (R9): a real Cutoff Meter zone-up (the signal is set by the existing zone-change code path; tested by setting the flag directly), the 7-day rest across real days, whether the share file is ready on a real phone when Share is tapped from an ask (on-demand load may lose the race → text + link only)
+- [x] R10: `ReferralAdminR10Test` 7 passed on the scratch DB (real admin login + cookie, like AdminPanelTest) — student session / no session redirected to login; list + every filter + search by name / code + junk filter / 200 `%`; reverse refused without the confirm box, then reversed with note + `u_events` row (admin id, before) and refused a second time with no extra log; a used month is refused; review flag listed, marked reviewed (logged), then gone from the filter and refused again; unknown uuid 404 for show and reverse; user page shows "1 joined · 1 paid" and "Invited by". AdminPanelTest 33 passed (sqlite); R5 / R6 / R10 suites 32 passed; Pint clean
+- [x] R10 browser (local `.test` backend, temporary admin + 3 temporary referrals, all deleted after): list at 1280 (cards, table, Credited + Needs review), detail with review box and reverse form, empty-note error shown once; status on the detail page now derived like the list ("Credited"); 390 px: every admin page (users, referrals, dashboard) has 0 horizontal overflow after the nav fix
+- [ ] Not verified (R10): reverse / review submitted from the real browser (covered by the feature tests); the admin nav fix on a real phone
 - [ ] Baseline: payment create + webhook query count / SQL hash on `main` (before R4/R5)
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1): second user's token → 404 · duplicates / double webhook · two redeems at once · invalid input · migration up AND down · en/hi/mr at 390 px · numbers vs DB · analytics · other callers of `PlanCard` / payment endpoints
 - [ ] **Not verified:** (filled per step)
 
 ## 9. Next steps
-Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R10: admin panel (backend `/admin`): referrals per user, list of rejected / reversed / review-flagged rewards with reasons, manual reverse. Then launch prep (Razorpay test, prod SQL, flag ON plan). Waiting on the user: Razorpay check method for R4, and approval to add a Noto Sans Devanagari font file (OFL) for the Hindi poster line.
+Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). All build phases done. Launch prep, in order:
+1. User decisions still open: Razorpay check method for R4 (test-key path for subscriptions vs live ₹49 test); Noto Sans Devanagari font for the Hindi poster.
+2. Razorpay: prove upfront (plan − ₹50) + `start_at` on UPI / card; check that `refund.processed`, `payment.dispute.created`, `payment.dispute.lost` webhooks are enabled.
+3. Merge order (user's go-ahead; pushing main deploys): backend first (4 migrations run on deploy; flag stays OFF), then CM (landing `/r/<code>`, dashboard). Tools / blog pick up the `@clearcut/auth` change on their next deploy.
+4. Smoke test in production with the flag OFF (pages show "not open yet", checkout unchanged), then switch `referral.is_active` ON in the settings table, test one real invite end to end with a team phone, watch Sentry / Amplitude. Waiting on the user: Razorpay check method for R4, and approval to add a Noto Sans Devanagari font file (OFL) for the Hindi poster line.
 
 ---
 
