@@ -6,7 +6,7 @@ import { Check, Copy, Link2, Share2 } from "lucide-react";
 import { WhatsappIcon } from "@/components/ui/icons";
 import { trackEvent } from "@/lib/analytics/browser";
 import type { ReferralSummary } from "@/lib/api/referral";
-import { copyText, shareInvite, whatsappShareUrl } from "@/lib/referral/share";
+import { copyText, loadInvitePoster, shareInvite, whatsappShareUrl } from "@/lib/referral/share";
 
 type Place = "referral_page" | "referral_progress" | "referral_redeem";
 
@@ -27,11 +27,22 @@ export function ShareButtons({ summary, place, compact = false }: { summary: Ref
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
+  // Poster for the share sheet, loaded once in the background (only where files can be shared at all).
+  const poster = useRef<File | null>(null);
+  useEffect(() => {
+    if (typeof navigator === "undefined" || typeof navigator.canShare !== "function") return;
+    const ctrl = new AbortController();
+    loadInvitePoster(summary.link, ctrl.signal).then((f) => {
+      poster.current = f;
+    });
+    return () => ctrl.abort();
+  }, [summary.link]);
+
   const track = (share_method: "whatsapp" | "share_sheet" | "copy") =>
     trackEvent("Referral Link Shared", { share_method, place, user_type: summary.user_type });
 
   const onShare = async () => {
-    const outcome = await shareInvite(text, summary.link);
+    const outcome = await shareInvite(text, summary.link, poster.current);
     if (outcome === "shared") track("share_sheet");
     if (outcome === "copied") {
       track("copy");

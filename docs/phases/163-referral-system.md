@@ -4,7 +4,7 @@
 **Repos:** BE · CM (apps/dashboard, apps/landing) · admin panel
 **Branch:** `referral-system` in BE (from `main` @ 5347060) and CM (from `docs/algorithm-phases` @ cb5e55a) — not committed, not pushed
 **Created / start date:** 2026-12-05
-**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R7 pushed (branch only, flag OFF); next R8 (share poster / OG image); Razorpay test-mode check for R4 still open
+**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R8 pushed (branch only, flag OFF); next R9 (asks); Razorpay test-mode check for R4 still open
 
 > Reference design: `clearcutoff-referral (1).html` (user's Downloads; 25 screens 1A–7A). The full approved design (audit, architecture, schema, API, abuse cases) is **Appendix A** below — it is the source of truth; §3 is the work list.
 
@@ -25,7 +25,7 @@ The backend has a half-built, points-based referral system (50 % off + points �
 - [x] **R5 Reward engine (BE)** — reward on the friend's first captured payment (one-time activation, autopay upfront, autopay first charge; idempotent), same-payer hash check, reversal on refund / dispute / autopay cancel inside the hold, flag after the hold, repeat-offender pause
 - [x] **R6 Referrer APIs (BE)** — `summary`, `friends`, `redeem-options`, `redeem` (idempotency key, reward row locks, `EnrollmentAccessService::extendRows`)
 - [x] **R7 Dashboard UI** — referral page (2A, 7A), rules sheet (2D), progress (3A/3B/6A/6B), redeem (4A–4D), Profile menu entry; en/hi/mr
-- [ ] **R8 Share** — OG poster image on `/r/<code>`, Web Share with file, WhatsApp, copy; RN WebView check
+- [x] **R8 Share** — OG poster image on `/r/<code>`, Web Share with the poster file, WhatsApp, copy; RN WebView checked (no change needed). Hindi poster line waits for a Devanagari font file (approval)
 - [ ] **R9 Asks** — Learn banner (1A, 7-day snooze), payment success (1B), meter zone (1C); max 1 ask / week; analytics properties on existing events
 - [ ] **R10 Admin** — referrals per user, rejected / reversed list with reasons, manual reverse
 
@@ -95,6 +95,14 @@ The backend has a half-built, points-based referral system (50 % off + points �
   - copy: new namespace file `messages/{en,hi,mr}/referral.json` (`Referral`, registered in `src/i18n/request.ts`), `profileMenu.referEarn` in the base files
   - D9: no new colours — hero `--color-brand-dark`, cards / pills from brand, success, warning, danger, highlight-yellow, whatsapp tokens
   - Not built (design): poster image in the share sheet (R8), phone dock on the progress page is the same share bar as the main page
+- 2026-12-05 R7 committed + pushed (CM `0d255f9`).
+- 2026-12-05 R8:
+  - CM landing `src/app/[locale]/r/[code]/opengraph-image.tsx` (1200×630, `revalidate` 1 day): brand gradient, "Clear Cutoff", "<Name> invited you", "₹50 OFF" (amount from the program), "on your first payment · any plan", exam chips, footer "Invited by <Name>" + link; unknown code → generic poster with just `clearcutoff.in`. Next adds it as `og:image` of `/r/<code>` automatically. English only: next/og bundles Geist (Latin + ₹ — checked with fontTools) and no Devanagari font
+  - CM landing `next.config.ts`: `Access-Control-Allow-Origin: *` on `/:locale(hi|mr)?/r/:code/opengraph-image` (public image; the dashboard fetches it cross-origin)
+  - CM dashboard `lib/referral/share.ts`: `loadInvitePoster(link)` (fetch `<link>/opengraph-image` with CORS → File), `shareInvite(text, url, poster)` shares `{files:[poster], text}` when `navigator.canShare({files})`, else `{text, url}`, else copy; `InvitePanel` pre-loads the poster once (only where `navigator.canShare` exists) so `share()` still runs inside the tap; desktop invite card shows a poster preview with a one-line note (hidden if the image fails to load); copy `posterNote` en/hi/mr
+  - RN app (read only): `AppWebView` hands `target=_blank` links to `Linking.openURL` (`onOpenWindow`), so "Invite on WhatsApp" opens WhatsApp from inside the app; Android WebView has no Web Share API, so Share copies the message there. No RN change
+  - Found while testing (not referral code): local `ENROLLMENT_SOURCE` / `ENROLLMENT_WRITE_SOURCE` = `new`, so the R7 restore of the fixture user (legacy table only) had left `u_enrollments` with the redeemed month; fixed with `EnrollmentSyncService::syncKey` (legacy wins) — both stores now trial / no date, user type `free`. The redeem itself wrote both stores correctly
+  - Pre-existing, flagged: `app/[locale]/faq/opengraph-image.tsx` renders Hindi text on `/hi/faq` with the same Latin-only font, so its Hindi OG title is very likely empty boxes
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -145,12 +153,15 @@ None planned. New migrations (R2). New settings row `referral.program.default` (
 - [x] R7 browser (Playwright on the user's dev server, fixture user 22283 made a referrer for the test with 3 temporary friends — credited / in hold 17 h / joined — then fully restored): 390 px en main page (hero, link + Copy, steps, progress "3 joined · 2 paid · 2 months earned", "1 month ready" + Use, share bar), rules sheet with the user's case marked YOU, progress (stats 3/2/2/1, ready card, "Amit K. paid · arrives in 31h 0m", friends with Remind / countdown / +1 month), redeem: empty choice tap shows "Choose months", + stops at the available count, confirm sheet, success "1 free month unlocked · till 4 Jan"; DB after: 1 redemption, 1 reward used, the trial course active till 4 Jan; second redeem on the now-paid course extends from its end (4 Jan → 3 Feb). hi + mr main / progress at 390 px with no overflow; 1280 px desktop 2 columns + breadcrumb; Profile → "Refer & earn" opens the page; summary failing with 500 → "Try again" sends exactly +1 request (3 → 4)
 - [x] R7 bug found and fixed in the browser pass: a double tap on "Yes, unlock" sent 2 POSTs (same key, so the server applied it once); a synchronous ref guard now sends 1 (re-tested: 1 POST)
 - [ ] Not verified (R7): RN app WebView (Web Share API and the wa.me link inside the app), real phones, the "cap reached" and "saved" cards with real data (logic covered by backend tests, card rendered only in code review)
+- [x] R8: landing `tsc` 0 errors; eslint on the new route clean (`next.config.ts` keeps its pre-existing `require()` error, same as the committed file); dashboard new / touched files `tsc` + eslint clean; `check:colors` no new literals (`opengraph-image` files are a listed exception: Satori has no var())
+- [x] R8 run (landing `next dev --webpack` + dashboard dev, local backend with `REFERRAL_LINK_BASE=http://localhost:3000/r/` set temporarily and removed after): poster 200 `image/png` with `Access-Control-Allow-Origin: *`, valid code shows the name, unknown code shows the generic poster (both PNGs checked by eye); `/r/<code>` HTML has `og:image` (Next emits it under `/en/…`, which 307s to the clean URL — same as the existing FAQ image); dashboard fetched the poster cross-origin (200, 77 KB); with `navigator.share` stubbed, a tap on Share sent `{files:[clear-cutoff-invite.png 77 471 B], text: "...₹50 off...: <link>"}`; desktop card shows the poster preview; Profile highlighted on `/dashboard/referral`
+- [ ] Not verified (R8): WhatsApp / Telegram link previews on real phones (needs the deployed landing), the real share sheet on Android / iOS, the `/en/` redirect followed by WhatsApp's crawler, Hindi poster (font not added)
 - [ ] Baseline: payment create + webhook query count / SQL hash on `main` (before R4/R5)
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1): second user's token → 404 · duplicates / double webhook · two redeems at once · invalid input · migration up AND down · en/hi/mr at 390 px · numbers vs DB · analytics · other callers of `PlanCard` / payment endpoints
 - [ ] **Not verified:** (filled per step)
 
 ## 9. Next steps
-Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R8: share poster — Open Graph image on landing `/r/<code>` (WhatsApp link preview), the same poster as a file in the Web Share sheet where supported; RN WebView share check. Then R9 asks (Learn banner, payment success, meter zone) and R10 admin.
+Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R9: asks — Learn banner (1A, closable, back after 7 days), payment success widget (1B), Cutoff Meter zone-up card (1C); at most one ask a week per user; analytics properties on existing events. Then R10 admin. Waiting on the user: Razorpay check method for R4, and approval to add a Noto Sans Devanagari font file (OFL) for the Hindi poster line.
 
 ---
 

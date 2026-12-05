@@ -136,5 +136,6 @@
     "monthsCount": "{count, plural, one {# महीना} other {# महीने}}"
   },
   "backLabel": "वापस",
-  "inviteFriends": "दोस्तों को बुलाएँ"
+  "inviteFriends": "दोस्तों को बुलाएँ",
+  "posterNote": "यह तस्वीर हर share के साथ जाती है, ताकि आपका message WhatsApp, Telegram वगैरह पर अच्छा दिखे।"
 }

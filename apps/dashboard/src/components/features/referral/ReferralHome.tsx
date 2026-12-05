@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { ChevronRight, Gift, Info, Share2, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -85,6 +86,7 @@ export default function ReferralHome() {
                   <InviteLinkRow summary={summary} place="referral_page" />
                 </div>
                 <div className="mt-3">{share}</div>
+                <PosterPreview link={summary.link} />
               </div>
             )}
             <ProgressMini summary={summary} />
@@ -94,6 +96,27 @@ export default function ReferralHome() {
 
       <RulesSheet open={rulesOpen} onClose={() => setRulesOpen(false)} summary={summary} />
     </ReferralLayout>
+  );
+}
+
+/** Design 7A: the poster that goes with every share. Hidden if it cannot load (e.g. before landing is deployed). */
+function PosterPreview({ link }: { link: string }) {
+  const t = useTranslations("Referral");
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <div className="mt-1 flex items-center gap-2.5 rounded-xl bg-[var(--background-gray-subtle)] p-2">
+      <Image
+        src={`${link.replace(/\/$/, "")}/opengraph-image`}
+        alt=""
+        width={96}
+        height={50}
+        unoptimized
+        onError={() => setFailed(true)}
+        className="h-[50px] w-[96px] shrink-0 rounded-md object-cover"
+      />
+      <p className="body-xsmall text-surface-gray-muted">{t("posterNote")}</p>
+    </div>
   );
 }
 

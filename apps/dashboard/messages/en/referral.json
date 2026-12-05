@@ -136,5 +136,6 @@
     "monthsCount": "{count, plural, one {# month} other {# months}}"
   },
   "backLabel": "Back",
-  "inviteFriends": "Invite friends"
+  "inviteFriends": "Invite friends",
+  "posterNote": "This picture goes with every share, so your message looks good on WhatsApp, Telegram and more."
 }
