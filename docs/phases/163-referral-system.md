@@ -4,7 +4,7 @@
 **Repos:** BE · CM (apps/dashboard, apps/landing) · admin panel
 **Branch:** `referral-system` in BE (from `main` @ 5347060) and CM (from `docs/algorithm-phases` @ cb5e55a) — not committed, not pushed
 **Created / start date:** 2026-12-05
-**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R5 pushed (branch only, flag OFF); next R6; Razorpay test-mode check for R4 still open
+**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R6 pushed (branch only, flag OFF); next R7 (dashboard UI); Razorpay test-mode check for R4 still open
 
 > Reference design: `clearcutoff-referral (1).html` (user's Downloads; 25 screens 1A–7A). The full approved design (audit, architecture, schema, API, abuse cases) is **Appendix A** below — it is the source of truth; §3 is the work list.
 
@@ -23,7 +23,7 @@ The backend has a half-built, points-based referral system (50 % off + points �
 - [x] **R3 Attribution (BE + landing)** — `/r/[code]` page, `GET /v2/referral/public/{code}`, code persisted first-touch and sent with login + Truecaller initiate, new-user-only linking (OTP and Truecaller)
 - [x] **R4 Friend discount (BE + dashboard)** — one-time price − ₹50; autopay = ₹(plan − 50) upfront addon + `start_at` +1 period (D2), first-period access from the existing mandate step; `GET /v2/referral/checkout-offer`; checkout strip + `PlanCard` `discountTag`. ⚠️ Razorpay **test-mode UPI** proof still required before merge
 - [x] **R5 Reward engine (BE)** — reward on the friend's first captured payment (one-time activation, autopay upfront, autopay first charge; idempotent), same-payer hash check, reversal on refund / dispute / autopay cancel inside the hold, flag after the hold, repeat-offender pause
-- [ ] **R6 Referrer APIs (BE)** — `summary`, `friends`, `redeem-options`, `redeem` (idempotency key, row locks, enrollment write path)
+- [x] **R6 Referrer APIs (BE)** — `summary`, `friends`, `redeem-options`, `redeem` (idempotency key, reward row locks, `EnrollmentAccessService::extendRows`)
 - [ ] **R7 Dashboard UI** — referral page (2A, 7A), rules sheet (2D), progress (3A/3B), redeem (4A–4D), nav item; en/hi/mr
 - [ ] **R8 Share** — OG poster image on `/r/<code>`, Web Share with file, WhatsApp, copy; RN WebView check
 - [ ] **R9 Asks** — Learn banner (1A, 7-day snooze), payment success (1B), meter zone (1C); max 1 ask / week; analytics properties on existing events
@@ -76,6 +76,15 @@ The backend has a half-built, points-based referral system (50 % off + points �
   - `/v2/referral/history`: status `credited` derived once the hold passed (no cron); adds `reward_state`, `reward_hold_until`, `reward_available_from`
   - test `tests/Feature/ReferralRewardR5Test.php` (14)
   - ⚠️ Razorpay dashboard → Webhooks must have `refund.processed`, `payment.dispute.created`, `payment.dispute.lost` enabled (not checked; refunds made through our own RefundService work without it)
+- 2026-12-05 R5 committed + pushed (BE `c07253f`).
+- 2026-12-05 R6 (BE):
+  - `GET /v2/referral/summary`: `is_active`, `referral_code`, `link` (`config('services.referral.link_base')`, env `REFERRAL_LINK_BASE`, default `https://clearcutoff.in/r/`), `user_type` (`sub` live autopay / `one` paid access / `free`), `offer` (discount, reward days, hold, cap, expiry), `stats` (joined, paid, earned, ready, in hold, saved, used), `in_hold[]` (masked friend name + hold end, for the countdown), `saved[]` (available_from), `cap` (this IST month: used / limit)
+  - `GET /v2/referral/friends?page=&per_page=` (5–50, default 20): masked names, derived `credited`, reward state / hold end / available_from; `/history` kept (first 200)
+  - `GET /v2/referral/redeem-options`: `available_months`, `days_per_month`, `courses[]` (`course_id` = enrollment uuid of the course's first row, exam name / short name / logo, status, valid_till, `mode` `extend` (paid access running → from its end date) or `activate` (trial / ended → from now)), `hidden[]` (live autopay, reason `autopay` — design "you already pay for it"); never exposes group_code
+  - `POST /v2/referral/redeem` `{allocations: [{course_id, months}], idempotency_key}` (throttle 20/min): same key → the same redemption (`replayed: true`), a simultaneous same-key insert caught on the unique key; locks the user's pending rewards, recomputes the ready ones (hold + monthly cap) inside the lock, uses the ones that expire first; errors `invalid_input` / `nothing_chosen` / `not_enough_months` (+ `available_months`) / `autopay_course` (422) / `course_not_found` (404, also for another user's course); writes access with `EnrollmentAccessService::extendRows` (every level row of the course, status `active`, never shortens a date), months back to back; rewards → `used` with `available_from`, `redemption_id`, `meta.course_id`; redemption `applied` with per-course from / till
+  - `app/Services/Referral/ReferralRedeemService.php`, `RedeemException.php`; the R1 "retired" 410 is replaced by this endpoint (the old numeric-id body now gets 422 `invalid_input`)
+  - Design deviation (4A "use on any exam"): months go only on exams already in the user's course list (trial / ended / one-time). A new exam is added first through the existing add-exam flow (it needs the level picker); then its months can be redeemed. Autopay courses are hidden, as in the design
+  - Note: a course activated by referral months is `status=active` with no payment; `AccessReconciler` reports such rows as "active with no payment evidence" (report only)
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -120,12 +129,14 @@ None planned. New migrations (R2). New settings row `referral.program.default` (
 - Env note (R4): the user's dashboard dev server on :3020 died during the hi check ("Jest worker encountered 2 child process exceptions", every route then 404). Restarted it with `NODE_OPTIONS=--max-old-space-size=4096` and a cleared `.next/dev` (DEVELOPMENT_RULES §9); it is left running
 - [x] R5: `ReferralRewardR5Test` 14 passed — reward once (+48 h, +12 months), second call no-op, no referral / program OFF, one-time activation twice = 1 reward, same payer as referrer (phone) and two friends on one UPI id rejected while a different payer keeps the reward (positive control), refund inside vs after hold, autopay cancel inside vs after hold, pause after 2 reversals, upfront then first charge = 1 reward with payer hash, first charge without offer = 1 reward, after 48 h `months_ready` 1 + history `credited`, hashes never contain raw values, signed webhook `refund.processed` / dispute reverse and `refund.failed` does not. Regression: 195 feature passed / 11 skipped (scratch DB), unit 52 passed, `EnrollmentPaymentFlowTest` on `clearcut` 8 passed, AdminPanelTest 33 passed; Pint clean
 - [ ] Not verified (R5): real Razorpay webhook payloads (the field names `vpa`, `contact`, `email`, `card_id` of the payment entity and `payment_id` on refund / dispute entities are from Razorpay docs); whether those webhook events are enabled on the account
+- [x] R6: `ReferralRedeemR6Test` 11 passed — options (activate / extend / hidden, no group_code leak), split 2 + 1 (both level rows of a trial course active ≈ now + 60 d, paid course end + 30 d, 3 rewards used), same key twice = 1 redemption, over-redeem 422 with nothing changed, in-hold / reversed months unusable, autopay course 422, another user's course and unknown uuid 404 (foreign course untouched), invalid input 422, soonest-expiring used first, summary shape (link, `sub`, offer, counts, `Pooja S.` in hold, cap), user type `one` / `free`, friends pagination + another user sees 0. `ReferralSecurityR1Test` updated (old body → 422). Regression: 207 feature passed / 11 skipped, unit 52, `EnrollmentPaymentFlowTest` on `clearcut` 8; Pint clean
+- [ ] Not verified (R6): two redeems with DIFFERENT keys at the same instant (relies on the reward row lock + recompute inside the transaction; a single-connection test cannot race it)
 - [ ] Baseline: payment create + webhook query count / SQL hash on `main` (before R4/R5)
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1): second user's token → 404 · duplicates / double webhook · two redeems at once · invalid input · migration up AND down · en/hi/mr at 390 px · numbers vs DB · analytics · other callers of `PlanCard` / payment endpoints
 - [ ] **Not verified:** (filled per step)
 
 ## 9. Next steps
-Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R6: `GET /v2/referral/summary`, `friends` (paginated), `redeem-options`, `POST /v2/referral/redeem` (idempotency key, reward row locks, monthly cap, enrollment write path, per user-type rules), then R7 dashboard UI.
+Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R7: dashboard UI on `/dashboard/referral` (rewrite the mock `features/referral/*`): page 2A / desktop 7A from `summary`, rules sheet 2D, progress 3A / empty 3B from `friends`, redeem 4A–4D from `redeem-options` + `redeem`, nav item; en/hi/mr; existing tokens only (D9).
 
 ---
 
