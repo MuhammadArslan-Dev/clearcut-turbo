@@ -21,9 +21,12 @@ export async function lookupReferralCode(code: string): Promise<ReferralLookup> 
   try {
     const res = await fetch(`${API_BASE}/api/v2/referral/public/${encodeURIComponent(code)}`, {
       headers: { Accept: "application/json" },
-      // One backend call per code per 10 minutes per server, not per visitor
-      // (the endpoint is limited per IP and every visitor shares this server's IP).
-      next: { revalidate: 600, tags: [`referral-code-${code}`] },
+      // One backend call per code per minute per server, not per visitor (the
+      // endpoint is limited per IP and every visitor shares this server's IP).
+      // Short on purpose: an answer cached while the program was OFF (or before a
+      // tester was added in /admin/settings) would send the friend home without
+      // storing the code until it expires.
+      next: { revalidate: 60, tags: [`referral-code-${code}`] },
     });
     if (!res.ok) return { status: "unknown" };
     const body = (await res.json()) as {

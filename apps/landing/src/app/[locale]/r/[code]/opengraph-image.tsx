@@ -19,8 +19,8 @@ import { lookupReferralCode } from "@/lib/api/referral";
 export const alt = "Clear Cutoff invite: ₹50 off your first payment";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-// One render per code per day per server; the backend lookup is cached too.
-export const revalidate = 86400;
+// Same reason as page.tsx: per request, or the layout's dynamicParams = false 404s every code.
+export const dynamic = "force-dynamic";
 
 const BRAND = "#0083ff"; // --color-brand
 const BRAND_DARK = "#0053a2"; // --color-brand-dark

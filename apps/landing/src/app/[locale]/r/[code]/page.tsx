@@ -19,12 +19,12 @@ import { pageTitle } from "@/lib/seo/metadata";
  * shows the normal site (design 6). Not indexed — every URL is personal.
  */
 
-// The root [locale] layout sets dynamicParams = false; every invite code is a new param.
-export const dynamicParams = true;
-
-export function generateStaticParams() {
-  return [];
-}
+// Every invite code is a new param, but the root [locale] layout sets
+// dynamicParams = false and Next applies the most restrictive value of the whole
+// route (build/static-paths/app.js), so a page-level `dynamicParams = true` is
+// ignored and unknown codes got the prerendered 404 in production. Rendering per
+// request skips static params entirely; the lookup is a cheap, throttled API call.
+export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ locale: string; code: string }> };
 
