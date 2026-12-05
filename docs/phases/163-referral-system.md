@@ -4,7 +4,7 @@
 **Repos:** BE · CM (apps/dashboard, apps/landing) · admin panel
 **Branch:** `referral-system` in BE (from `main` @ 5347060) and CM (from `docs/algorithm-phases` @ cb5e55a) — not committed, not pushed
 **Created / start date:** 2026-12-05
-**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R3 pushed (branch only); R4 built + tested locally; next R5
+**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R5 pushed (branch only, flag OFF); next R6; Razorpay test-mode check for R4 still open
 
 > Reference design: `clearcutoff-referral (1).html` (user's Downloads; 25 screens 1A–7A). The full approved design (audit, architecture, schema, API, abuse cases) is **Appendix A** below — it is the source of truth; §3 is the work list.
 
@@ -22,7 +22,7 @@ The backend has a half-built, points-based referral system (50 % off + points �
 - [x] **R2 Schema + core (BE)** — points system dropped; `u_referrals` rebuilt; `referral_rewards`, `referral_redemptions`; settings program (JSON in `metadata`); `ReferralService` rewrite (codes, signup linking, ledger read model); `RewardScheduler` (lazy hold + IST monthly cap + expiry)
 - [x] **R3 Attribution (BE + landing)** — `/r/[code]` page, `GET /v2/referral/public/{code}`, code persisted first-touch and sent with login + Truecaller initiate, new-user-only linking (OTP and Truecaller)
 - [x] **R4 Friend discount (BE + dashboard)** — one-time price − ₹50; autopay = ₹(plan − 50) upfront addon + `start_at` +1 period (D2), first-period access from the existing mandate step; `GET /v2/referral/checkout-offer`; checkout strip + `PlanCard` `discountTag`. ⚠️ Razorpay **test-mode UPI** proof still required before merge
-- [ ] **R5 Reward engine (BE)** — reward on first captured payment (webhooks, idempotent), same-payer hash check, reversal on refund / dispute / autopay cancel inside 48 h, repeat-offender pause
+- [x] **R5 Reward engine (BE)** — reward on the friend's first captured payment (one-time activation, autopay upfront, autopay first charge; idempotent), same-payer hash check, reversal on refund / dispute / autopay cancel inside the hold, flag after the hold, repeat-offender pause
 - [ ] **R6 Referrer APIs (BE)** — `summary`, `friends`, `redeem-options`, `redeem` (idempotency key, row locks, enrollment write path)
 - [ ] **R7 Dashboard UI** — referral page (2A, 7A), rules sheet (2D), progress (3A/3B), redeem (4A–4D), nav item; en/hi/mr
 - [ ] **R8 Share** — OG poster image on `/r/<code>`, Web Share with file, WhatsApp, copy; RN WebView check
@@ -65,6 +65,17 @@ The backend has a half-built, points-based referral system (50 % off + points �
   - BE `GET /v2/referral/checkout-offer` → `{applied, referrer_first_name, discount_rupees}` (display only)
   - CM dashboard: `lib/api/referral.ts`, `hooks/payment/useReferralCheckoutOffer.ts` (react-query, 5 min stale; the global post-payment invalidation refreshes it), `lib/payment/referralPrice.ts` (`applyReferralDiscount`, same rule as the backend), `components/features/payment/ReferralInviteStrip.tsx`, `PlanCard` optional `discountTag` (omitted = unchanged); `payment/initiated/page.tsx`: the page-local `getPriceForVariant` wraps the shared list price with the discount (one place for display, the one-time amount sent, button text and analytics prices), struck list price + "−₹50" on each card, autopay line "First month ₹49, then ₹99/month · Autopay", strip above the plans; `PaymentDesignNew` (phase 140 arm) gets an optional `referral` prop with the same behaviour; copy `payment.referral.*` appended to `messages/{en,hi,mr}/payment.json`
   - Not changed: MainPaywall / PreparationPaywall / other price displays still show list prices (the server still charges the referral price if the user pays from there); `getPlanAnalytics` plan ids keep the list price
+- 2026-12-05 R4 committed + pushed (BE `6bd4b49`, CM `e7a5989`).
+- 2026-12-05 R5 (BE):
+  - `ReferralService::recordFriendPayment(friendId, paymentId, paidAt)`: only a referral in `joined` (row lock) → `paid` + `qualifying_payment_id` (unique) + reward `pending`, `hold_until = paid_at + hold_hours`, `expires_at = hold_until + saved_expiry_months`; program OFF → `rejected:program_off`; referrer paused → `rejected:referrer_paused`; never throws (logged + reported), so a payment is never broken by it
+  - called from `PaymentService::activateEnrollment` (replaces the old points `completeReferral`), `SubscriptionService::recordReferralUpfront` and `handleRenewalSuccess` on the first charge (no-op when the upfront already qualified)
+  - `checkPayer(paymentId, entity)`: HMAC-SHA256 (app key) of UPI id / payer phone (last 10) / email (Razorpay `void@` placeholder ignored) / card id, stored in `u_referrals.meta.payer_hashes`; rejected `same_payer` (reward reversed) when it matches the referrer's phone, a payer hash in the referrer's last 50 successful payments, or another paid/credited friend of the same referrer. Runs from the webhooks (one-time `payment.captured` + QR keep working; the one-time activation also stores `payer_hashes` in the transaction metadata), the upfront and the first charge
+  - `reverseForPayment(paymentId, reason)`: inside the hold → reward `reversed` + referral `cancelled`; after the hold → reward kept, `meta.review[]` flag (no clawback, D4). Hooked into `RefundService::refund` and new webhook branch for `refund.processed`, `payment.dispute.created`, `payment.dispute.lost` (`refund.failed`, dispute won/closed ignored)
+  - `onSubscriptionCancelled(subscription)`: from `SubscriptionWebhookService::onCancelled` (not the silent fallback cancel); reverses only inside the hold and only when the qualifying payment belongs to that subscription
+  - `referrerPaused()`: ≥ `pause_after_reversals` (2) rewards reversed for refund / dispute / same payer within `pause_window_days` (90), derived from the ledger
+  - `/v2/referral/history`: status `credited` derived once the hold passed (no cron); adds `reward_state`, `reward_hold_until`, `reward_available_from`
+  - test `tests/Feature/ReferralRewardR5Test.php` (14)
+  - ⚠️ Razorpay dashboard → Webhooks must have `refund.processed`, `payment.dispute.created`, `payment.dispute.lost` enabled (not checked; refunds made through our own RefundService work without it)
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -107,12 +118,14 @@ None planned. New migrations (R2). New settings row `referral.program.default` (
 - [x] R4 browser (Playwright, fixture user 22283 temporarily linked as a friend, payment/subscription create intercepted so nothing reached Razorpay): new design (the fixture user's phase 140 arm) at 390 px en + hi — strip "Admin's invite applied", cards ₹89 ~~₹139~~ −₹50, ₹49 ~~₹99~~ −₹50 with "First month ₹49, then ₹99/month · Autopay", ₹649 ~~₹699~~ −₹50, button "Unlock Full Access for ₹89" / "₹49"; one-time POST body `amount: 89`; autopay POST body `{course_id, plan_id}` (server applies the upfront); no horizontal overflow. After removing the link: original page (₹139 ~~₹499~~, ₹99 ~~₹499~~ "₹99 charged every month", ₹699 ~~₹1999~~), POST `amount: 139`. Link removed, test token deleted, local flag back OFF
 - [ ] Not verified (R4): **Razorpay test mode** (upfront + `start_at` sequence on UPI / card, which webhooks arrive for the upfront); the CURRENT design (control arm) in a browser (tsc only — the fixture user is in the new-design arm); Marathi screen (copy present, not opened); MainPaywall / PreparationPaywall still show list prices
 - Env note (R4): the user's dashboard dev server on :3020 died during the hi check ("Jest worker encountered 2 child process exceptions", every route then 404). Restarted it with `NODE_OPTIONS=--max-old-space-size=4096` and a cleared `.next/dev` (DEVELOPMENT_RULES §9); it is left running
+- [x] R5: `ReferralRewardR5Test` 14 passed — reward once (+48 h, +12 months), second call no-op, no referral / program OFF, one-time activation twice = 1 reward, same payer as referrer (phone) and two friends on one UPI id rejected while a different payer keeps the reward (positive control), refund inside vs after hold, autopay cancel inside vs after hold, pause after 2 reversals, upfront then first charge = 1 reward with payer hash, first charge without offer = 1 reward, after 48 h `months_ready` 1 + history `credited`, hashes never contain raw values, signed webhook `refund.processed` / dispute reverse and `refund.failed` does not. Regression: 195 feature passed / 11 skipped (scratch DB), unit 52 passed, `EnrollmentPaymentFlowTest` on `clearcut` 8 passed, AdminPanelTest 33 passed; Pint clean
+- [ ] Not verified (R5): real Razorpay webhook payloads (the field names `vpa`, `contact`, `email`, `card_id` of the payment entity and `payment_id` on refund / dispute entities are from Razorpay docs); whether those webhook events are enabled on the account
 - [ ] Baseline: payment create + webhook query count / SQL hash on `main` (before R4/R5)
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1): second user's token → 404 · duplicates / double webhook · two redeems at once · invalid input · migration up AND down · en/hi/mr at 390 px · numbers vs DB · analytics · other callers of `PlanCard` / payment endpoints
 - [ ] **Not verified:** (filled per step)
 
 ## 9. Next steps
-Before merging R4: Razorpay test-mode run (needs test keys + a test plan). Next build step R5: create the referrer's reward from the friend's first captured payment (one-time `activateEnrollment`, autopay upfront / first charge), same-payer hash check, 48 h hold, reversal on refund / dispute / autopay cancel inside the hold, repeat-offender pause.
+Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). Next build step R6: `GET /v2/referral/summary`, `friends` (paginated), `redeem-options`, `POST /v2/referral/redeem` (idempotency key, reward row locks, monthly cap, enrollment write path, per user-type rules), then R7 dashboard UI.
 
 ---
 
