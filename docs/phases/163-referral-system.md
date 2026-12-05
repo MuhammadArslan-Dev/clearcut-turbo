@@ -186,7 +186,7 @@ None planned. New migrations (R2). New settings row `referral.program.default` (
 ## 9. Next steps
 Before merging R4: Razorpay test-mode run (user decision pending: test-key path for subscriptions vs a live ₹49 test). All build phases done. Launch prep, in order:
 1. User decisions still open: Razorpay check method for R4 (test-key path for subscriptions vs live ₹49 test); Noto Sans Devanagari font for the Hindi poster.
-2. Razorpay: prove upfront (plan − ₹50) + `start_at` on UPI / card; check that `refund.processed`, `payment.dispute.created`, `payment.dispute.lost` webhooks are enabled.
+2. Razorpay: prove upfront (plan − ₹50) + `start_at` on UPI / card; webhooks: DONE 2026-12-05 — `refund.processed`, `payment.dispute.created`, `payment.dispute.lost` added to the live webhook `apptest.clearcutoff.in/api/webhooks/razorpay` (now 19 events; was 16). Safe before the backend deploy: the live controller answers 200 to events it does not handle.
 3. Merge order (user's go-ahead; pushing main deploys): backend first (4 migrations run on deploy; flag stays OFF), then CM (landing `/r/<code>`, dashboard). Tools / blog pick up the `@clearcut/auth` change on their next deploy.
 4. Smoke test in production with the flag OFF (pages show "not open yet", checkout unchanged), then switch `referral.is_active` ON in the settings table, test one real invite end to end with a team phone, watch Sentry / Amplitude. Waiting on the user: Razorpay check method for R4, and approval to add a Noto Sans Devanagari font file (OFL) for the Hindi poster line.
 
