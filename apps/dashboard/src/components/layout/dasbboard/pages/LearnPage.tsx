@@ -192,12 +192,13 @@ export default function LearnPage() {
                     </div>
                     {!hideForSetup && (
                       <>
-                        {/* Phase 163 (design 1A / 1C): referral ask under Today's Free Test; renders nothing when it may not show. */}
-                        <div className={`order-2 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
-                          <ReferralAsk place="learn" />
-                        </div>
                         <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <PriorityPlanCard />
+                        </div>
+                        {/* Phase 163: referral banner AFTER Today's Free Test and Today's goals (the two daily must-dos, client
+                            2026-12-06); the whole banner opens Refer & earn. Renders nothing when it may not show. */}
+                        <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          <ReferralAsk place="learn" />
                         </div>
                         <div className={`order-6 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <AppDownloadWidget />
@@ -233,8 +234,8 @@ export default function LearnPage() {
                     <DailyTestWidget />
                     {!hideForSetup && (
                       <>
-                        <ReferralAsk place="learn" />
                         {USE_TARGET_GOALS_ON_LEARN ? <LearnGoalsCard /> : <TodaysPlanCard />}
+                        <ReferralAsk place="learn" />
                         <LearningStreak />
                         <AppDownloadWidget />
                       </>

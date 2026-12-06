@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Gift, Users, X } from "lucide-react";
+import { ChevronRight, Gift, Users, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/providers/AuthProvider";
 import { claimAsk, markProgramOff, recentZoneUp, snoozeAsk, type AskPlace } from "@/lib/referral/askState";
@@ -18,6 +18,9 @@ import { friendOfferAmount } from "@/lib/payment/referralPrice";
  * summary is only fetched once the ask may show, and never while the program
  * is off (24 h).
  */
+/** Banner artwork (public path) — set only after the client approves the image. */
+const BANNER_ART: string | null = null;
+
 export default function ReferralAsk({ place }: { place: AskPlace }) {
   const t = useTranslations("Referral");
   const at = useTranslations("Referral.ask");
@@ -50,6 +53,52 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
   const sub = offer.kind === "flat" ? at(subKey, { amount: offer.amount, days }) : t(`special.${subKey}`, { days });
   const analyticsPlace = variant === "zone" ? "meter_zone" : variant === "payment" ? "payment_success" : "learn_banner";
   const closable = place === "learn";
+
+  // Learn (client 2026-12-06): a banner; the whole banner opens Refer & earn. The × sits outside the link
+  // (no button inside an <a>). Artwork: BANNER_ART stays null until the client approves an image.
+  if (place === "learn") {
+    const close = () => {
+      if (uid) snoozeAsk(uid);
+      setClosed(true);
+    };
+    return (
+      <section aria-label={t("title")} className="relative">
+        <Link
+          href="/dashboard/referral"
+          className="group relative flex min-h-[112px] items-center gap-3 overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] p-4 pr-12 text-white no-underline md:p-5 md:pr-14"
+        >
+          <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-highlight-yellow-bg)] px-2.5 py-0.5 body-xsmall !font-bold text-[var(--color-highlight-yellow-text)]">
+              <Gift size={12} aria-hidden="true" />
+              {t("heroPill")}
+            </span>
+            <p className="mt-1.5 heading-small !font-extrabold leading-snug text-white">{title}</p>
+            <p className="mt-0.5 body-small text-white/80">{sub}</p>
+            <span className="mt-2.5 inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 body-small !font-bold text-[var(--color-brand-dark)] group-hover:bg-[var(--color-primary-subtle)]">
+              {t("inviteFriends")}
+              <ChevronRight size={16} aria-hidden="true" />
+            </span>
+          </div>
+          {BANNER_ART ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={BANNER_ART} alt="" className="h-[96px] w-[96px] shrink-0 object-contain md:h-[112px] md:w-[112px]" />
+          ) : (
+            <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/10 md:h-20 md:w-20">
+              {variant === "zone" ? <Users size={32} /> : <Gift size={32} />}
+            </span>
+          )}
+        </Link>
+        <button
+          type="button"
+          onClick={close}
+          aria-label={at("close")}
+          className="absolute top-2.5 right-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+        >
+          <X size={14} aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section
