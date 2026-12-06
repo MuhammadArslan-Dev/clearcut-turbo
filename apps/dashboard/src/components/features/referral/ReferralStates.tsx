@@ -32,12 +32,27 @@ export function ReferralSkeleton({ page = "home" }: { page?: "home" | "progress"
   }
   if (page === "redeem") {
     return (
-      <div className="mx-auto w-full max-w-[1100px] px-4 pt-4 pb-6 md:px-6">
-        <div className="flex flex-col gap-3 md:max-w-[640px]">
-          <Skeleton className="h-[120px] w-full rounded-2xl" />
-          <Skeleton className="h-4 w-48 rounded" />
-          <Skeleton className="h-[66px] w-full rounded-2xl" />
-          <Skeleton className="h-[66px] w-full rounded-2xl" />
+      // Same shape as "Use free months": blue summary card (+ desktop "Your choice") | YOUR EXAMS, ADD A NEW EXAM cards.
+      <div className="mx-auto w-full max-w-[1100px] px-4 pt-4 pb-6 md:px-6 md:pt-2">
+        <Skeleton className="mb-4 hidden h-9 w-60 rounded-lg md:block" />
+        <div className="md:grid md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:items-start md:gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-[152px] w-full rounded-2xl md:h-[196px]" />
+            <Skeleton className="hidden h-[230px] w-full rounded-2xl md:block" />
+          </div>
+          <div className="mt-5 flex flex-col gap-2.5 md:mt-0 md:rounded-2xl md:border md:border-[var(--border-gray-subtle)] md:bg-white md:p-5">
+            <Skeleton className="h-7 w-28 rounded-full" />
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
+              <Skeleton className="h-[66px] w-full rounded-2xl" />
+              <Skeleton className="h-[66px] w-full rounded-2xl" />
+            </div>
+            <Skeleton className="mt-3 h-7 w-36 rounded-full" />
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-[66px] w-full rounded-2xl" />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );

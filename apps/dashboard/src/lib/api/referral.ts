@@ -150,12 +150,29 @@ export interface RedeemCourse {
   mode: "extend" | "activate";
 }
 
+/** An active exam the user has not joined: a free month can start it (created + activated from now). */
+export interface RedeemNewExam {
+  exam_id: number;
+  exam_name: string | null;
+  exam_short_name: string | null;
+  exam_logo: string | null;
+  /** Several papers: the app asks which one (same tree as "add exam", GET /v1/exam/all-levels/{id}). */
+  needs_paper: boolean;
+}
+
 export interface RedeemOptions {
   available_months: number;
   days_per_month: number;
   courses: RedeemCourse[];
   hidden: { course_id: string; exam_name: string | null; reason: "autopay" }[];
+  /** Absent on an older backend. */
+  new_exams?: RedeemNewExam[];
 }
+
+/** One line of a redeem: an own course, or a new exam (+ the chosen paper path root -> leaf). */
+export type RedeemAllocation =
+  | { course_id: string; months: number }
+  | { exam_id: number; selection?: number[]; months: number };
 
 export interface RedeemResult {
   id: string;
@@ -166,7 +183,7 @@ export interface RedeemResult {
     exam_name: string | null;
     months: number;
     days: number;
-    mode: "extend" | "activate";
+    mode: "extend" | "activate" | "new";
     from: string | null;
     till: string | null;
   }[];
@@ -191,7 +208,7 @@ export async function getRedeemOptions(): Promise<RedeemOptions> {
 }
 
 export async function redeemReferralMonths(
-  allocations: { course_id: string; months: number }[],
+  allocations: RedeemAllocation[],
   idempotencyKey: string,
 ): Promise<RedeemResult> {
   const res = await apiFetch<Envelope<RedeemResult>>("/v2/referral/redeem", {

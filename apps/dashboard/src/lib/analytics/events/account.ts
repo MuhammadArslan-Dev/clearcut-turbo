@@ -28,6 +28,8 @@ export interface AccountEventPayloads {
     months: number;
     courses: number;
     months_left: number;
+    /** How many of `courses` are exams started with free months (not joined before). */
+    new_exams?: number;
   };
 
   'Saved Images Deleted': {

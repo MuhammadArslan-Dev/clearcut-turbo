@@ -12,7 +12,7 @@ import { friendOfferAmount } from "@/lib/payment/referralPrice";
 import { cta } from "./cta";
 
 /** Yellow section label ("WHAT YOU GET", "RULES") - same pill as the Refer & earn page's labels. */
-function SectionPill({ children }: { children: React.ReactNode }) {
+export function SectionPill({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex items-center rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1 body-small !font-bold tracking-wide text-[var(--color-highlight-yellow-text)]">
       {children}

@@ -7,7 +7,7 @@ import {
   getReferralSummary,
   redeemReferralMonths,
 } from "@/lib/api/referral";
-import type { ReferralFriendFilter } from "@/lib/api/referral";
+import type { RedeemAllocation, ReferralFriendFilter } from "@/lib/api/referral";
 import { isApiError } from "@/lib/api/api-error";
 
 /** Phase 163 (R7): query keys of the referral screens — invalidated together after a redeem. */
@@ -53,14 +53,34 @@ export function useRedeemOptions() {
 }
 
 /** Stable error codes from POST /v2/referral/redeem (backend RedeemException). */
-export type RedeemErrorCode = "not_enough_months" | "autopay_course" | "course_not_found" | "invalid_input" | "network" | "unknown";
+export type RedeemErrorCode =
+  | "not_enough_months"
+  | "autopay_course"
+  | "course_not_found"
+  | "invalid_input"
+  // New exams: no longer startable, a paper is missing, or the paper does not belong to the exam.
+  | "exam_not_available"
+  | "paper_required"
+  | "invalid_paper"
+  | "network"
+  | "unknown";
+
+const KNOWN_CODES: string[] = [
+  "not_enough_months",
+  "autopay_course",
+  "course_not_found",
+  "invalid_input",
+  "exam_not_available",
+  "paper_required",
+  "invalid_paper",
+];
 
 export function redeemErrorCode(err: unknown): RedeemErrorCode {
   if (isApiError(err)) {
     if (err.isNetworkError) return "network";
     try {
       const code = JSON.parse(err.responseBody ?? "{}")?.error_code;
-      if (["not_enough_months", "autopay_course", "course_not_found", "invalid_input"].includes(code)) {
+      if (KNOWN_CODES.includes(code)) {
         return code as RedeemErrorCode;
       }
     } catch {
@@ -78,7 +98,7 @@ export function redeemErrorCode(err: unknown): RedeemErrorCode {
 export function useRedeemMonths() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (args: { allocations: { course_id: string; months: number }[]; key: string }) =>
+    mutationFn: (args: { allocations: RedeemAllocation[]; key: string }) =>
       redeemReferralMonths(args.allocations, args.key),
     onSuccess: async () => {
       // Access changed on the server: courses, summary, options are all stale.
