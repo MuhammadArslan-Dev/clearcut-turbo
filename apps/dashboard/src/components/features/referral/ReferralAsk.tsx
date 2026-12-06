@@ -18,8 +18,8 @@ import { friendOfferAmount } from "@/lib/payment/referralPrice";
  * summary is only fetched once the ask may show, and never while the program
  * is off (24 h).
  */
-/** Banner artwork (public path) — set only after the client approves the image. */
-const BANNER_ART: string | null = null;
+/** Banner artwork (client-approved 2026-12-06, ChatGPT illustration, 288px WebP). */
+const BANNER_ART: string | null = "/images/referral/refer-students.webp";
 
 export default function ReferralAsk({ place }: { place: AskPlace }) {
   const t = useTranslations("Referral");
@@ -65,9 +65,11 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
       <section aria-label={t("title")} className="relative">
         <Link
           href="/dashboard/referral"
-          className="group relative flex min-h-[112px] items-center gap-3 overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] p-4 pr-12 text-white no-underline md:p-5 md:pr-14"
+          className="group relative flex min-h-[132px] items-stretch gap-2 overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] p-4 pr-2 text-white no-underline md:min-h-[150px] md:p-5 md:pr-4"
         >
-          <div className="min-w-0 flex-1">
+          {/* Lighter blue glow behind the picture (approved GPT banner design). */}
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_55%,var(--color-brand)_0%,transparent_58%)] opacity-70" />
+          <div className="relative min-w-0 flex-1 self-center">
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-highlight-yellow-bg)] px-2.5 py-0.5 body-xsmall !font-bold text-[var(--color-highlight-yellow-text)]">
               <Gift size={12} aria-hidden="true" />
               {t("heroPill")}
@@ -81,7 +83,14 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
           </div>
           {BANNER_ART ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={BANNER_ART} alt="" className="h-[96px] w-[96px] shrink-0 object-contain md:h-[112px] md:w-[112px]" />
+            <img
+              src={BANNER_ART}
+              alt=""
+              width={144}
+              height={144}
+              loading="lazy"
+              className="relative -mb-4 h-[118px] w-[118px] shrink-0 self-end object-contain md:-mb-5 md:h-[144px] md:w-[144px]"
+            />
           ) : (
             <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/10 md:h-20 md:w-20">
               {variant === "zone" ? <Users size={32} /> : <Gift size={32} />}
