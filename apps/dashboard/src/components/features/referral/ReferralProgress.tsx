@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Clock, Gift, Save, Users } from "lucide-react";
+import { Check, Clock, Gift, Phone, Save, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { WhatsappIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -216,7 +216,8 @@ function FriendRow({ friend, summary, first }: { friend: ReferralFriend; summary
   const locale = useLocale();
   const fmt = (iso: string | null) =>
     iso ? new Intl.DateTimeFormat(INTL_LOCALE[locale] ?? "en-GB", { day: "numeric", month: "short" }).format(new Date(iso)) : "";
-  const name = friend.name ?? "—";
+  // No name on the account yet ("User"): show the masked number instead of a dash.
+  const name = friend.name ?? friend.phone_masked ?? "—";
   const initials = (friend.name ?? "?")
     .split(/\s+/)
     .map((p) => p[0])
@@ -274,7 +275,7 @@ function FriendRow({ friend, summary, first }: { friend: ReferralFriend; summary
   return (
     <div className={`flex items-center gap-3 py-3 ${first ? "" : "border-t border-[var(--border-gray-subtle)]"}`}>
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-bg-soft)] body-small !font-bold text-brand">
-        {initials}
+        {friend.name ? initials : <Phone size={15} aria-hidden="true" />}
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate body-medium !font-bold text-surface-gray-normal">{name}</p>

@@ -114,6 +114,8 @@ export type ReferralFriendStatus = "joined" | "paid" | "credited" | "cancelled" 
 export interface ReferralFriend {
   id: string;
   name: string | null;
+  /** "+91******6565": shown when the friend has no name yet. */
+  phone_masked?: string | null;
   status: ReferralFriendStatus;
   joined_at: string | null;
   paid_at: string | null;
