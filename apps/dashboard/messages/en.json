@@ -227,6 +227,9 @@
       },
       "usedToLogin": "Used to log in",
       "deleteSubtitle": "Permanently remove your account and data",
+      "editIntro": "Keep your details correct - they help us personalise your prep",
+      "phoneLocked": "Phone can't be changed - it's used to log in",
+      "saveChanges": "Save changes",
       "genderValue": {
         "male": "Male",
         "female": "Female",

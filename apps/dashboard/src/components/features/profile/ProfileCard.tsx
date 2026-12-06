@@ -1,10 +1,9 @@
 import React, { ComponentType, memo, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
-import { Button } from "@clearcut/ui/button";
 import { Input } from "@clearcut/ui/input";
-import { Select, SelectOption } from "@clearcut/ui/select";
 import Skeleton from "@clearcut/ui/skeleton";
-import { PencilLineIcon, Check, X, AlertCircle, UsersRound, Plus, ChevronRight } from "lucide-react";
+import { PencilLineIcon, Check, AlertCircle, UsersRound, Plus, ChevronRight, Loader2 } from "lucide-react";
+import { cta } from "@/components/features/referral/cta";
 import { CalendarIcon, EmailIcon, LockIcon, PhoneIcon, ProfileIcon, TrashIcon } from "@/components/ui/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics/browser";
@@ -333,6 +332,8 @@ function ProfileCard({
 
   return (
     <div className="w-full pb-6">
+      {!isEditing && (
+        <>
       {/* ===== Identity header: deep blue, edge to edge under the phone app bar ===== */}
       <section
         className={`relative -mx-3 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 text-white md:mx-0 md:rounded-2xl md:px-6 md:py-5 ${
@@ -374,6 +375,8 @@ function ProfileCard({
           {!isEditing && editDetailsButton("hidden md:inline-flex")}
         </div>
       </section>
+        </>
+      )}
 
       {/* ===== Completion: overlaps the header bottom on phones ===== */}
       {!isEditing && percent < 100 && (
@@ -400,7 +403,13 @@ function ProfileCard({
         </div>
       )}
 
+      {/* Edit form intro (the phone app bar says "Edit details"). */}
+      {isEditing && (
+        <p className="pt-4 body-small text-surface-gray-muted md:pt-0">{profileT("personalDetails.editIntro")}</p>
+      )}
+
       {/* ===== Basic information ===== */}
+      {!isEditing && (
       <div className="mt-5">
         <span className="inline-flex items-center rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1 body-small !font-bold uppercase tracking-wide text-[var(--color-highlight-yellow-text)]">
           {profileT("personalDetails.basicInfo")}
@@ -409,6 +418,7 @@ function ProfileCard({
           {profileT("personalDetails.basicInfoSubtitle")}
         </p>
       </div>
+      )}
 
       {!isEditing ? (
         <ul className="mt-3 divide-y divide-[var(--border-gray-subtle)] rounded-2xl border border-[var(--border-gray-subtle)] bg-white">
@@ -475,87 +485,132 @@ function ProfileCard({
           })}
         </ul>
       ) : (
-        /* The original edit form, unchanged apart from its card and the
-           per-field focus target. */
-        <div className="mt-3 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 md:p-5">
-          {serverError && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              <AlertCircle size={16} className="mt-0.5 shrink-0" />
-              <span>{serverError}</span>
-            </div>
-          )}
+        /* Edit form (approved design, client 2026-12-06): big inputs with an icon
+           chip, gender as three pills, native date picker, locked phone, sticky
+           Save on phones. Same draft / validation / save path as before. */
+        /* Phone: the column fills the screen so Save sits at the very bottom even
+           when the form is short (client 2026-12-06). */
+        <div className="mt-3 flex min-h-[calc(100dvh-7.5rem)] flex-col md:min-h-0">
+          <div className="mb-4 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 md:mb-0 md:p-5">
+            {serverError && (
+              <div className="mb-4 flex items-start gap-2.5 rounded-xl bg-[var(--color-danger-bg-soft)] px-4 py-3 body-small text-[var(--color-danger)]">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{serverError}</span>
+              </div>
+            )}
 
-          <div className="flex flex-col gap-4">
-            {FIELD_CONFIG.map(({ key, placeholder }) => {
-              const value = String(draft[key] ?? "");
-              const error = mergedErrors[key];
+            <div className="flex flex-col gap-5">
+              {FIELD_CONFIG.map(({ key, placeholder, icon: Icon }) => {
+                const value = String(draft[key] ?? "");
+                const error = mergedErrors[key];
+                const labelId = `pd-label-${key}`;
+                const errorId = `pd-error-${key}`;
 
-              return (
-                <div key={key} id={`pd-field-${key}`}>
-                  <p className="body-medium !font-normal text-surface-gray-muted mb-1">
-                    {profileT(`personalDetails.${key}`)}
-                  </p>
-
-                  {key === "gender" ? (
-                    // `size="md"` is dropped because md is the only size the
-                    // repository used and the shared Select bakes those exact
-                    // measured metrics in. `color` becomes the boolean `error`.
-                    <Select
-                      value={draft.gender || ""}
-                      placeholder={placeholder}
-                      error={Boolean(error)}
-                      onValueChange={handleGenderChange}
-                    >
-                      {GENDER_OPTIONS.map((opt) => (
-                        <SelectOption key={opt} value={opt}>
-                          {genderLabel(opt)}
-                        </SelectOption>
-                      ))}
-                    </Select>
-                  ) : (
-                    // Joy's `error` prop becomes `aria-invalid`, which the
-                    // shared Input already styles and announces.
-                    <Input
-                      readOnly={key === "phone"}
-                      value={value}
-                      placeholder={placeholder}
-                      aria-invalid={Boolean(error) || undefined}
-                      onChange={(e) => handleChange(key, e.target.value)}
-                    />
-                  )}
-
-                  {error && (
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-red-600">
-                      <AlertCircle size={12} className="shrink-0" />
-                      {error}
+                return (
+                  <div key={key} id={`pd-field-${key}`}>
+                    <p id={labelId} className="mb-1.5 body-medium !font-bold text-surface-gray-normal">
+                      {profileT(`personalDetails.${key}`)}
                     </p>
-                  )}
-                </div>
-              );
-            })}
+
+                    {key === "gender" ? (
+                      <div role="radiogroup" aria-labelledby={labelId} className="grid grid-cols-3 gap-2">
+                        {GENDER_OPTIONS.map((opt) => {
+                          const on = draft.gender?.toLowerCase() === opt;
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              onClick={() => handleGenderChange(opt)}
+                              className={`inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border-[1.5px] px-2 body-medium !font-bold transition-colors ${
+                                on
+                                  ? "border-brand bg-brand text-white"
+                                  : error
+                                    ? "border-[var(--color-danger)] bg-white text-surface-gray-normal"
+                                    : "border-[var(--border-gray-subtle)] bg-white text-surface-gray-normal hover:border-brand"
+                              }`}
+                            >
+                              {on && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+                              {genderLabel(opt)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="relative">
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-1/2 left-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg bg-[var(--color-primary-bg-soft)]"
+                        >
+                          <Icon size={17} color="var(--color-brand)" />
+                        </span>
+                        <Input
+                          readOnly={key === "phone"}
+                          type={key === "dob" ? "date" : key === "email" ? "email" : "text"}
+                          inputMode={key === "email" ? "email" : undefined}
+                          autoComplete={key === "name" ? "name" : key === "email" ? "email" : key === "dob" ? "bday" : undefined}
+                          max={key === "dob" ? new Date().toISOString().slice(0, 10) : undefined}
+                          value={key === "phone" ? phone || value : value}
+                          placeholder={key === "dob" ? undefined : placeholder}
+                          aria-labelledby={labelId}
+                          aria-invalid={Boolean(error) || undefined}
+                          aria-describedby={error ? errorId : undefined}
+                          onChange={(e) => handleChange(key, e.target.value)}
+                          className={`!h-12 !rounded-xl !pl-12 !text-base !font-semibold text-surface-gray-normal ${
+                            key === "phone"
+                              ? "!border-transparent !bg-[var(--background-gray-subtle)] !pr-10 text-surface-gray-muted"
+                              : "!border-[var(--border-gray-subtle)] bg-white focus-visible:!border-brand focus-visible:!ring-[var(--color-primary-bg-soft)]"
+                          }`}
+                        />
+                        {key === "phone" && (
+                          <span aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2">
+                            <LockIcon size={16} variant="outline" color="var(--color-surface-gray-muted)" />
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {key === "phone" && (
+                      <p className="mt-1.5 body-xsmall text-surface-gray-muted">{profileT("personalDetails.phoneLocked")}</p>
+                    )}
+                    {error && (
+                      <p id={errorId} role="alert" className="mt-1.5 flex items-center gap-1.5 body-small !font-semibold text-[var(--color-danger)]">
+                        <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
+                        {error}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop: actions at the bottom of the card. */}
+            <div className="mt-6 hidden justify-end gap-2 md:flex">
+              <button type="button" onClick={handleCancel} disabled={isSaving} className={cta("outline", "lg", false)}>
+                {t("actions.cancel")}
+              </button>
+              <button type="button" onClick={handleSave} disabled={!isDirty || isSaving} className={cta(!isDirty || isSaving ? "disabled" : "brand", "lg", false)}>
+                {isSaving ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+                {profileT("personalDetails.saveChanges")}
+              </button>
+            </div>
           </div>
 
-          <div className="mt-5 flex justify-end gap-2">
-            <Button
-              size="sm"
-              sx={{ borderRadius: "50px" }}
-              startDecorator={<Check size={16} />}
-              loading={isSaving}
-              disabled={!isDirty || isSaving}
-              onClick={handleSave}
-            >
-              {t("actions.save")}
-            </Button>
-            <Button
-              size="sm"
-              sx={{ borderRadius: "50px" }}
-              color="neutral"
-              startDecorator={<X size={16} />}
-              disabled={isSaving}
+          {/* Phone: sticky Save / Cancel at the bottom (approved design). */}
+          <div className="sticky bottom-0 z-10 -mx-3 -mb-6 mt-auto border-t border-[var(--border-gray-subtle)] bg-white px-4 pt-3 pb-3 md:hidden">
+            <button type="button" onClick={handleSave} disabled={!isDirty || isSaving} className={cta(!isDirty || isSaving ? "disabled" : "brand")}>
+              {isSaving && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
+              {profileT("personalDetails.saveChanges")}
+            </button>
+            <button
+              type="button"
               onClick={handleCancel}
+              disabled={isSaving}
+              className="mt-1 min-h-11 w-full cursor-pointer rounded-full body-medium !font-bold text-surface-gray-muted hover:bg-[var(--background-gray-subtle)]"
             >
               {t("actions.cancel")}
-            </Button>
+            </button>
           </div>
         </div>
       )}
