@@ -115,11 +115,6 @@ function SummaryCard({ summary }: { summary: ReferralSummary }) {
       <div className="relative flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <h2 className="heading-xlarge !font-extrabold !leading-tight text-white">{headline}</h2>
-          {ready && (
-            <Link href="/dashboard/referral/redeem" className={`mt-4 md:!hidden ${cta("success")}`}>
-              {pt("readyCta")}
-            </Link>
-          )}
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -130,9 +125,9 @@ function SummaryCard({ summary }: { summary: ReferralSummary }) {
           className="-mr-2 h-[124px] w-[124px] shrink-0 object-contain md:h-[150px] md:w-[150px]"
         />
       </div>
-      {/* Desktop: Use spans the card under the picture (approved design); phone: beside the picture. */}
+      {/* Use spans the full card width under the picture (desktop design; phone too, client 2026-12-06). */}
       {ready && (
-        <Link href="/dashboard/referral/redeem" className={`relative mt-4 !hidden md:!flex ${cta("success")}`}>
+        <Link href="/dashboard/referral/redeem" className={`relative mt-4 ${cta("success")}`}>
           {pt("readyCta")}
         </Link>
       )}
