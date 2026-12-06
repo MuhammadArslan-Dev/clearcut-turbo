@@ -10,7 +10,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import MainAppLogo from "@/components/icons/main-app-logo";
 import RememberReferralCode from "@/components/pages/referral/RememberReferralCode";
 import { lookupReferralCode } from "@/lib/api/referral";
-import { STATIC_EXAMS } from "@/lib/data/staticExams";
+import { getActiveExams } from "@/lib/api/exams";
 import { toLocale } from "@/lib/i18n/config";
 import { pageTitle } from "@/lib/seo/metadata";
 
@@ -31,9 +31,6 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ locale: string; code: string }> };
 
 const DEFAULT_DISCOUNT = 50;
-
-/** The exams shown on the invite (the four with the most students). */
-const EXAM_SHORT_NAMES = ["HTET", "CTET", "UPTET", "REET"];
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, code } = await params;
@@ -70,7 +67,8 @@ export default async function ReferralInvitePage({ params }: Params) {
   const amount = lookup.status === "valid" ? lookup.discountRupees : DEFAULT_DISCOUNT;
   const storedCode = lookup.status === "valid" ? lookup.code : (normalized as string);
   const benefits = [t("benefit1"), t("benefit2"), t("benefit3"), t("benefit4")];
-  const exams = EXAM_SHORT_NAMES.flatMap((n) => STATIC_EXAMS.filter((e) => e.short_name === n && e.logo_url).slice(0, 1));
+  // Every exam that is active in the backend (cached 1 h; static snapshot if the API is down).
+  const exams = await getActiveExams();
 
   return (
     <main className="min-h-screen bg-background-gray-subtle pb-28 md:pb-12">
@@ -132,11 +130,11 @@ export default async function ReferralInvitePage({ params }: Params) {
           <p id="ref-exams" className="body-xsmall !font-bold tracking-wide text-text-gray-muted uppercase">
             {t("examsTitle")}
           </p>
-          <ul className="mt-3 grid grid-cols-4 gap-2">
+          <ul className="mt-3 grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-5">
             {exams.map((e) => (
-              <li key={e.short_name} className="flex flex-col items-center gap-1.5">
-                <Image src={e.logo_url as string} alt="" width={44} height={44} className="size-11 rounded-full object-cover" />
-                <span className="body-xsmall !font-bold text-text-gray-normal">{e.short_name}</span>
+              <li key={e.id} className="flex min-w-0 flex-col items-center gap-1.5" title={e.name}>
+                <Image src={e.logoUrl} alt="" width={44} height={44} className="size-11 rounded-full object-cover" />
+                <span className="w-full truncate text-center body-xsmall !font-bold text-text-gray-normal">{e.shortName}</span>
               </li>
             ))}
           </ul>
