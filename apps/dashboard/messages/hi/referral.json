@@ -105,7 +105,21 @@
     "remindText": "Clear Cutoff पर आपकी ₹{amount} की छूट अभी भी बाकी है: {link}",
     "emptyTitle": "अभी कोई दोस्त नहीं",
     "emptyBody": "अपना link भेजें। जब कोई दोस्त उससे payment करेगा, आपको 1 महीना फ्री मिलेगा।",
-    "loadMore": "और दिखाएँ"
+    "loadMore": "और दिखाएँ",
+    "statShort": {
+      "joined": "जुड़े",
+      "paid": "पेमेंट किया",
+      "earned": "कमाए"
+    },
+    "capSaved": "{count} अगले महीने के लिए save",
+    "filter": {
+      "all": "सभी",
+      "not_paid": "पेमेंट बाकी",
+      "waiting": "इंतज़ार में",
+      "earned": "मिल गया",
+      "no_reward": "कोई reward नहीं"
+    },
+    "filterLabel": "दोस्तों को filter करें"
   },
   "redeem": {
     "title": "फ्री महीने इस्तेमाल करें",

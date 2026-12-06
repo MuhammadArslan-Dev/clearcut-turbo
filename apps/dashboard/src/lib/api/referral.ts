@@ -127,11 +127,16 @@ export interface ReferralFriend {
   reward_available_from: string | null;
 }
 
+/** "Your referrals" filter chips; each friend is in exactly one (backend ReferralController::FRIEND_FILTERS). */
+export type ReferralFriendFilter = "not_paid" | "waiting" | "earned" | "no_reward";
+
 export interface ReferralFriendsPage {
   items: ReferralFriend[];
   page: number;
   last_page: number;
   total: number;
+  /** Friends per chip across ALL the caller's friends (+ `all`). Absent on an older backend. */
+  counts?: Record<ReferralFriendFilter | "all", number>;
 }
 
 export interface RedeemCourse {
@@ -173,8 +178,9 @@ export async function getReferralSummary(): Promise<ReferralSummary> {
   return res.data;
 }
 
-export async function getReferralFriends(page = 1, perPage = 20): Promise<ReferralFriendsPage> {
-  const res = await apiFetch<Envelope<ReferralFriendsPage>>(`/v2/referral/friends?page=${page}&per_page=${perPage}`);
+export async function getReferralFriends(page = 1, perPage = 20, status?: ReferralFriendFilter): Promise<ReferralFriendsPage> {
+  const filter = status ? `&status=${status}` : "";
+  const res = await apiFetch<Envelope<ReferralFriendsPage>>(`/v2/referral/friends?page=${page}&per_page=${perPage}${filter}`);
   return res?.data ?? { items: [], page: 1, last_page: 1, total: 0 };
 }
 

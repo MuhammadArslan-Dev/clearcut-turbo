@@ -11,19 +11,21 @@ import { cta } from "./cta";
 export function ReferralSkeleton({ page = "home" }: { page?: "home" | "progress" | "redeem" }) {
   if (page === "progress") {
     return (
-      <div className="mx-auto w-full max-w-[1100px] px-4 pt-4 pb-6 md:grid md:grid-cols-2 md:gap-6 md:px-6">
+      // Same shape as "Your referrals": blue summary card, on-the-way row, limit card | Friends header, chips, list.
+      <div className="mx-auto w-full max-w-[1100px] px-4 pt-4 pb-6 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start md:gap-6 md:px-6 md:pt-5">
         <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-4 gap-2">
+          <Skeleton className="h-[236px] w-full rounded-2xl md:h-[262px]" />
+          <Skeleton className="h-[76px] w-full rounded-2xl" />
+          <Skeleton className="h-[150px] w-full rounded-2xl" />
+        </div>
+        <div className="mt-6 flex flex-col gap-3 md:mt-0 md:rounded-2xl md:border md:border-[var(--border-gray-subtle)] md:bg-white md:p-5">
+          <Skeleton className="h-12 w-44 rounded-lg" />
+          <div className="flex gap-2 overflow-hidden">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-[62px] w-full rounded-xl" />
+              <Skeleton key={i} className="h-9 w-24 shrink-0 rounded-full" />
             ))}
           </div>
-          <Skeleton className="h-[120px] w-full rounded-2xl" />
-          <Skeleton className="h-[96px] w-full rounded-2xl" />
-        </div>
-        <div className="mt-6 flex flex-col gap-3 md:mt-0">
-          <Skeleton className="h-10 w-40 rounded-lg" />
-          <Skeleton className="h-[300px] w-full rounded-2xl" />
+          <Skeleton className="h-[360px] w-full rounded-2xl" />
         </div>
       </div>
     );

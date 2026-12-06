@@ -105,7 +105,21 @@
     "remindText": "Your ₹{amount} off on Clear Cutoff is still waiting for you: {link}",
     "emptyTitle": "No friends yet",
     "emptyBody": "Share your link. When a friend pays through it, you get 1 month free.",
-    "loadMore": "Show more"
+    "loadMore": "Show more",
+    "statShort": {
+      "joined": "joined",
+      "paid": "paid",
+      "earned": "earned"
+    },
+    "capSaved": "{count} saved for next month",
+    "filter": {
+      "all": "All",
+      "not_paid": "Not paid",
+      "waiting": "Waiting",
+      "earned": "Earned",
+      "no_reward": "No reward"
+    },
+    "filterLabel": "Filter friends"
   },
   "redeem": {
     "title": "Redeem free months",

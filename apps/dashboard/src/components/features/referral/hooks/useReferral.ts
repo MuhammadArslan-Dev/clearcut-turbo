@@ -7,13 +7,14 @@ import {
   getReferralSummary,
   redeemReferralMonths,
 } from "@/lib/api/referral";
+import type { ReferralFriendFilter } from "@/lib/api/referral";
 import { isApiError } from "@/lib/api/api-error";
 
 /** Phase 163 (R7): query keys of the referral screens — invalidated together after a redeem. */
 export const REFERRAL_KEYS = {
   all: ["referral"] as const,
   summary: ["referral", "summary"] as const,
-  friends: (page: number) => ["referral", "friends", page] as const,
+  friends: (page: number, status: ReferralFriendFilter | "all" = "all") => ["referral", "friends", status, page] as const,
   redeemOptions: ["referral", "redeem-options"] as const,
 };
 
@@ -29,10 +30,10 @@ export function useReferralSummary(options: { enabled?: boolean } = {}) {
   });
 }
 
-export function useReferralFriends(page: number) {
+export function useReferralFriends(page: number, status?: ReferralFriendFilter) {
   return useQuery({
-    queryKey: REFERRAL_KEYS.friends(page),
-    queryFn: () => getReferralFriends(page, 20),
+    queryKey: REFERRAL_KEYS.friends(page, status ?? "all"),
+    queryFn: () => getReferralFriends(page, 20, status),
     staleTime: 60_000,
     gcTime: 10 * 60_000,
     retry: 1,

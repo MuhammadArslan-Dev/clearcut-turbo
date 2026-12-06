@@ -51,6 +51,7 @@ export function ShareButtons({
   compact = false,
   posterOnDemand = false,
   stacked = false,
+  inline = false,
 }: {
   summary: ReferralSummary;
   place: Place;
@@ -59,6 +60,8 @@ export function ShareButtons({
   posterOnDemand?: boolean;
   /** Desktop invite card (approved referral page design): both buttons full width, Share below WhatsApp. */
   stacked?: boolean;
+  /** "Your referrals" desktop header (approved design): both buttons sized to their label, side by side; a message replaces the Share label (no line below). */
+  inline?: boolean;
 }) {
   const t = useTranslations("Referral");
   const text = useInviteText(summary);
@@ -100,14 +103,14 @@ export function ShareButtons({
 
   return (
     <div>
-      <div className={stacked ? "flex flex-col gap-3" : "flex items-center gap-2"}>
+      <div className={stacked ? "flex flex-col gap-3" : inline ? "flex flex-wrap items-center justify-end gap-2" : "flex items-center gap-2"}>
         {/* External link: a plain <a> (DEVELOPMENT_RULES 2.1). */}
         <a
           href={whatsappShareUrl(text)}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => track("whatsapp")}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-full bg-[var(--color-whatsapp-brand)] text-white !font-bold ${compact ? "min-h-11 px-3 body-medium" : "min-h-12 px-4 body-large"}`}
+          className={`flex ${inline ? "" : "flex-1"} items-center justify-center gap-2 rounded-full bg-[var(--color-whatsapp-brand)] text-white !font-bold ${compact || inline ? "min-h-11 px-4 body-medium" : "min-h-12 px-4 body-large"}`}
         >
           <WhatsappIcon size={compact ? 18 : 20} color="currentColor" />
           {compact ? t("whatsapp") : t("inviteOnWhatsApp")}
@@ -116,15 +119,15 @@ export function ShareButtons({
           type="button"
           onClick={onShare}
           onPointerDown={requestPoster}
-          className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-primary-subtle)] bg-white text-brand !font-bold hover:bg-[var(--color-primary-bg-soft)] ${compact ? "min-h-11 px-3.5 body-medium" : "min-h-12 px-4 body-large"}`}
+          className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-primary-subtle)] bg-white text-brand !font-bold hover:bg-[var(--color-primary-bg-soft)] ${compact || inline ? "min-h-11 px-4 body-medium" : "min-h-12 px-4 body-large"}`}
         >
-          {compact && note ? <Check size={17} aria-hidden="true" /> : <Share2 size={compact ? 17 : 19} aria-hidden="true" />}
-          {/* Compact (cards inside other pages): the message replaces the label, so the card needs no empty line below the buttons. */}
-          <span role={compact ? "status" : undefined}>{compact && note ? note : t("share")}</span>
+          {(compact || inline) && note ? <Check size={17} aria-hidden="true" /> : <Share2 size={compact || inline ? 17 : 19} aria-hidden="true" />}
+          {/* Compact (cards inside other pages) / inline: the message replaces the label, so no empty line below the buttons. */}
+          <span role={compact || inline ? "status" : undefined}>{(compact || inline) && note ? note : t("share")}</span>
         </button>
       </div>
       {/* Fixed height: the message never pushes the buttons around (DEVELOPMENT_RULES 8.1 layout). */}
-      {!compact && (
+      {!compact && !inline && (
         <p role="status" className="mt-1 h-5 text-center body-small !font-semibold text-[var(--color-success-strong)]">
           {note}
         </p>
