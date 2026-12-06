@@ -11,6 +11,7 @@ import { InviteLinkRow, ShareButtons } from "./InvitePanel";
 import { ReferralError, ReferralSkeleton } from "./ReferralStates";
 import { useReferralSummary } from "./hooks/useReferral";
 import type { ReferralSummary } from "@/lib/api/referral";
+import { cta } from "./cta";
 
 /** Phase 163: the referral page — design 2A (phones) and 7A (desktop). */
 export default function ReferralHome() {
@@ -204,7 +205,7 @@ function ProgressMini({ summary }: { summary: ReferralSummary }) {
         <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-[var(--color-success-bg-soft)] px-3 py-2.5">
           <Gift size={20} className="shrink-0 text-[var(--color-success-strong)]" aria-hidden="true" />
           <p className="min-w-0 flex-1 body-medium !font-bold text-surface-gray-normal">{t("readyLine", { count: s.months_ready })}</p>
-          <Link href="/dashboard/referral/redeem" className="shrink-0 rounded-full bg-[var(--color-success)] px-3.5 py-1.5 body-small !font-bold text-white">
+          <Link href="/dashboard/referral/redeem" className={cta("success", "sm")}>
             {t("use")}
           </Link>
         </div>

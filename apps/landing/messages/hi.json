@@ -43,6 +43,7 @@
     "benefit3": "Cutoff Meter बताता है कि आप cutoff के कितने पास हैं",
     "benefit4": "रोज़ free test, कभी भी cancel करें",
     "cta": "OTP पाएँ और आगे बढ़ें",
-    "ctaNote": "पहली payment पर ₹{amount} की छूट"
+    "ctaNote": "पहली payment पर ₹{amount} की छूट",
+    "examsTitle": "इनकी तैयारी करें"
   }
 }

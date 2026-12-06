@@ -8,6 +8,7 @@ import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
 import { Modal } from "@/components/features/Sheets/Modal";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { ReferralSummary, ReferralUserType } from "@/lib/api/referral";
+import { cta } from "./cta";
 
 /** Phase 163 (design 2D): every rule in one sheet; the user's own case is marked "YOU". BottomSheet on phones, Modal on desktop (app pattern). */
 export default function RulesSheet({ open, onClose, summary }: { open: boolean; onClose: () => void; summary: ReferralSummary }) {
@@ -72,7 +73,7 @@ export default function RulesSheet({ open, onClose, summary }: { open: boolean; 
           ))}
         </ul>
 
-        <button type="button" onClick={onClose} className="mt-5 w-full rounded-full bg-brand py-3 body-large !font-bold text-white">
+        <button type="button" onClick={onClose} className={`mt-5 ${cta("brand")}`}>
           {t("gotIt")}
         </button>
       </div>

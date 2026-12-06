@@ -15,6 +15,7 @@ import type { RedeemCourse, RedeemResult } from "@/lib/api/referral";
 import ReferralLayout from "./ReferralLayout";
 import { ReferralError, ReferralSkeleton } from "./ReferralStates";
 import { redeemErrorCode, useRedeemMonths, useRedeemOptions, useReferralSummary } from "./hooks/useReferral";
+import { cta } from "./cta";
 
 const INTL_LOCALE: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
 const DAY = 86_400_000;
@@ -127,7 +128,7 @@ export default function ReferralRedeem() {
     </ReferralLayout>
   );
 
-  if (isLoading) return frame(<ReferralSkeleton />);
+  if (isLoading) return frame(<ReferralSkeleton page="redeem" />);
   if (isError || !options) return frame(<ReferralError />);
 
   if (result) {
@@ -150,7 +151,7 @@ export default function ReferralRedeem() {
               </div>
               <Link
                 href={preparationHref(a.course_id)}
-                className="shrink-0 rounded-full bg-[var(--color-primary-bg-soft)] px-3 py-1.5 body-small !font-bold text-brand"
+                className={cta("soft", "sm")}
               >
                 {rt("start")}
               </Link>
@@ -164,7 +165,7 @@ export default function ReferralRedeem() {
         )}
         <Link
           href="/dashboard/referral"
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[var(--border-gray-subtle)] bg-white py-3 body-medium !font-bold text-surface-gray-muted"
+          className={`mt-4 ${cta("outline")}`}
         >
           <Share2 size={16} className="text-brand" aria-hidden="true" /> {rt("inviteMore")}
         </Link>
@@ -180,7 +181,7 @@ export default function ReferralRedeem() {
         </span>
         <p className="mt-3 heading-medium !font-bold text-surface-gray-normal">{rt("noMonths")}</p>
         <p className="mt-1 body-medium text-surface-gray-muted">{rt("noMonthsBody")}</p>
-        <Link href="/dashboard/referral" className="mt-5 inline-flex rounded-full bg-brand px-6 py-2.5 body-medium !font-bold text-white">
+        <Link href="/dashboard/referral" className={`mt-5 ${cta("brand", "lg", false)}`}>
           {rt("inviteMore")}
         </Link>
       </div>,
@@ -192,7 +193,7 @@ export default function ReferralRedeem() {
       <button
         type="button"
         onClick={openConfirm}
-        className={`flex w-full items-center justify-center gap-2 rounded-full py-3 body-large !font-bold text-white ${used ? "bg-brand" : "bg-[var(--color-text-gray-disabled)]"}`}
+        className={cta(used ? "brand" : "disabled")}
       >
         <Unlock size={17} aria-hidden="true" />
         {used ? rt("unlock", { count: used }) : rt("choose")}
@@ -204,7 +205,8 @@ export default function ReferralRedeem() {
   );
 
   return frame(
-    <div className="mx-auto max-w-[640px] px-4 pt-4 pb-6 md:px-6">
+    <div className="mx-auto w-full max-w-[1100px] px-4 pt-4 pb-6 md:px-6">
+      <div className="md:max-w-[640px]">
       <div className="rounded-2xl border-[1.5px] border-[var(--color-success-faded)] bg-[var(--color-success-bg-soft)] p-3.5">
         <div className="flex items-center gap-2.5">
           <Gift size={22} className="text-[var(--color-success-strong)]" aria-hidden="true" />
@@ -234,7 +236,7 @@ export default function ReferralRedeem() {
       {options.courses.length === 0 ? (
         <div className="mt-4 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 text-center">
           <p className="body-medium text-surface-gray-muted">{rt("noCourses")}</p>
-          <Link href="/dashboard/my-courses" className="mt-3 inline-flex rounded-full bg-brand px-5 py-2 body-medium !font-bold text-white">
+          <Link href="/dashboard/my-courses" className={`mt-3 ${cta("brand", "sm")}`}>
             {rt("addExam")}
           </Link>
         </div>
@@ -245,6 +247,7 @@ export default function ReferralRedeem() {
             {options.courses.map((c) => {
               const m = alloc[c.course_id] ?? 0;
               const exam = c.exam_name ?? c.exam_short_name ?? "";
+              const label = c.exam_short_name ?? exam;
               return (
                 <li
                   key={c.course_id}
@@ -254,7 +257,9 @@ export default function ReferralRedeem() {
                     {c.exam_logo && <Image src={c.exam_logo} alt="" fill sizes="40px" className="object-cover" unoptimized />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate body-medium !font-bold text-surface-gray-normal">{exam}</p>
+                    <p className="truncate body-large !font-bold text-surface-gray-normal" title={exam}>
+                      {label}
+                    </p>
                     <p className={`truncate body-xsmall ${m ? "!font-bold text-[var(--color-success-strong)]" : "text-surface-gray-muted"}`}>
                       {m
                         ? rt("chosenLine", { months: m, date: fmt(tillFor(c, m)) })
@@ -301,6 +306,7 @@ export default function ReferralRedeem() {
       )}
 
       <div className="mt-5 hidden md:block">{unlockButton}</div>
+      </div>
 
       <AnimatePresence>
         {confirmOpen && (
@@ -350,7 +356,7 @@ export default function ReferralRedeem() {
             type="button"
             onClick={submit}
             disabled={redeem.isPending}
-            className="mt-2 w-full rounded-full bg-[var(--color-success)] py-3 body-large !font-bold text-white disabled:opacity-70"
+            className={`mt-2 ${cta("success")}`}
           >
             {rt("yesUnlock")}
           </button>
@@ -358,7 +364,7 @@ export default function ReferralRedeem() {
             type="button"
             onClick={() => setConfirmOpen(false)}
             disabled={redeem.isPending}
-            className="mt-1 w-full py-2.5 body-medium !font-bold text-surface-gray-muted"
+            className="mt-1 min-h-11 w-full cursor-pointer rounded-full body-medium !font-bold text-surface-gray-muted hover:bg-[var(--background-gray-subtle)]"
           >
             {rt("change")}
           </button>

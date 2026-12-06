@@ -14,6 +14,7 @@ import HoldCountdown from "./HoldCountdown";
 import { InviteLinkRow, ShareButtons } from "./InvitePanel";
 import { ReferralError, ReferralSkeleton } from "./ReferralStates";
 import { useReferralFriends, useReferralSummary } from "./hooks/useReferral";
+import { cta } from "./cta";
 
 const INTL_LOCALE: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
 
@@ -29,14 +30,14 @@ export default function ReferralProgress() {
     </ReferralLayout>
   );
 
-  if (isLoading) return frame(<ReferralSkeleton />);
+  if (isLoading) return frame(<ReferralSkeleton page="progress" />);
   if (isError || !summary) return frame(<ReferralError />);
 
   const share = summary.is_active ? <ShareButtons summary={summary} place="referral_progress" /> : undefined;
 
   if (summary.stats.friends_joined === 0) {
     return frame(
-      <div className="mx-auto max-w-[560px] px-4 pt-8 pb-6 md:px-6">
+      <div className="mx-auto w-full max-w-[560px] px-4 pt-8 pb-6 md:px-6">
         <div className="text-center">
           <span className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[var(--color-primary-bg-soft)] text-brand">
             <Users size={40} aria-hidden="true" />
@@ -61,7 +62,8 @@ export default function ReferralProgress() {
   const capReached = summary.cap.used >= summary.cap.limit && summary.saved.length > 0;
 
   return frame(
-    <div className="mx-auto flex max-w-[720px] flex-col gap-3 px-4 pt-4 pb-6 md:px-6">
+    <div className="mx-auto w-full max-w-[1100px] px-4 pt-4 pb-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-6 md:px-6">
+      <div className="flex flex-col gap-3">
       <div className="grid grid-cols-4 gap-2">
         <Stat value={s.friends_joined} label={pt("statJoined")} />
         <Stat value={s.friends_paid} label={pt("statPaid")} tone="brand" />
@@ -79,7 +81,7 @@ export default function ReferralProgress() {
           </div>
           <Link
             href="/dashboard/referral/redeem"
-            className="mt-3 flex w-full items-center justify-center rounded-full bg-[var(--color-success)] py-2.5 body-medium !font-bold text-white"
+            className={`mt-3 ${cta("success")}`}
           >
             {pt("readyCta")}
           </Link>
@@ -87,9 +89,9 @@ export default function ReferralProgress() {
       )}
 
       {summary.in_hold.length > 0 && (
-        <div className="rounded-2xl border-[1.5px] border-[var(--color-warning-subtle)] bg-[var(--color-warning-bg-soft)] p-3.5">
+        <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[var(--color-warning-strong)]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-highlight-yellow-bg)] text-[var(--color-highlight-yellow-text)]">
               <Clock size={19} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
@@ -99,15 +101,15 @@ export default function ReferralProgress() {
                   {pt.rich(h.friend_name ? "pendingLine" : "pendingLineNoName", {
                     name: h.friend_name ?? "",
                     time: () => (
-                      <b className="text-[var(--color-warning-strong)]">
+                      <b className="text-[var(--color-highlight-yellow-text)]">
                         <HoldCountdown until={h.hold_until} onDone={() => refetch()} />
                       </b>
                     ),
                   })}
                 </p>
               ))}
-              <p className="mt-2 body-xsmall text-surface-gray-muted">
-                <b>{pt("why48Title", { hours: summary.offer.hold_hours })}</b> {pt("why48Body")}
+              <p className="mt-2 rounded-lg bg-[var(--background-gray-subtle)] px-2.5 py-2 body-xsmall text-surface-gray-muted">
+                <b className="text-surface-gray-normal">{pt("why48Title", { hours: summary.offer.hold_hours })}</b> {pt("why48Body")}
               </p>
             </div>
           </div>
@@ -115,8 +117,8 @@ export default function ReferralProgress() {
       )}
 
       {capReached && (
-        <div className="rounded-2xl border-[1.5px] border-[var(--color-warning-subtle)] bg-[var(--color-warning-bg-soft)] p-3.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 body-xsmall !font-bold text-[var(--color-warning-strong)]">
+        <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-highlight-yellow-bg)] px-2 py-0.5 body-xsmall !font-bold text-[var(--color-highlight-yellow-text)]">
             <Save size={11} aria-hidden="true" /> {pt("capBadge")}
           </span>
           <p className="mt-2 body-large !font-bold text-surface-gray-normal">{pt("capTitle", { used: summary.cap.used, limit: summary.cap.limit })}</p>
@@ -129,7 +131,7 @@ export default function ReferralProgress() {
             ))}
             <span className="px-1 text-surface-gray-muted">+</span>
             {summary.saved.map((_, i) => (
-              <span key={`s${i}`} className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[var(--color-warning-subtle)] bg-white text-[var(--color-warning-strong)]">
+              <span key={`s${i}`} className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-dashed border-[var(--color-highlight-yellow-border)] bg-[var(--color-highlight-yellow-bg)] text-[var(--color-highlight-yellow-text)]">
                 <Save size={14} />
               </span>
             ))}
@@ -137,13 +139,15 @@ export default function ReferralProgress() {
         </div>
       )}
 
-      <div className="mt-3 flex items-end">
+      </div>
+
+      <div className="mt-6 flex flex-col gap-3 md:mt-0">
         <div>
           <h2 className="heading-medium !font-bold text-surface-gray-normal">{pt("friendsTitle")}</h2>
           <p className="body-small text-surface-gray-muted">{pt("friendsSub", { count: s.friends_joined })}</p>
         </div>
+        <FriendsList summary={summary} />
       </div>
-      <FriendsList summary={summary} />
     </div>,
     share,
   );
@@ -243,7 +247,7 @@ function FriendRow({ friend, summary, first }: { friend: ReferralFriend; summary
       key === "credited"
         ? "bg-[var(--color-success-bg-soft)] text-[var(--color-success-strong)]"
         : key === "paid" || key === "saved"
-          ? "bg-[var(--color-warning-bg-soft)] text-[var(--color-warning-strong)]"
+          ? "bg-[var(--color-highlight-yellow-bg)] text-[var(--color-highlight-yellow-text)]"
           : "bg-[var(--color-danger-bg-soft)] text-[var(--color-danger)]";
     right = (
       <span className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 body-xsmall !font-bold whitespace-nowrap ${tone}`}>

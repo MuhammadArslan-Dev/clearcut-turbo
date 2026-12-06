@@ -52,7 +52,7 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
   return (
     <section
       aria-label={t("title")}
-      className="relative rounded-2xl border-[1.5px] border-[var(--color-primary-subtle)] bg-[var(--color-primary-bg-soft)] p-3.5"
+      className="relative rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5 md:p-4"
     >
       {closable && (
         <button
@@ -62,7 +62,7 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
             setClosed(true);
           }}
           aria-label={at("close")}
-          className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-surface-gray-muted"
+          className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--background-gray-subtle)] text-surface-gray-muted"
         >
           <X size={14} aria-hidden="true" />
         </button>
@@ -79,7 +79,7 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
           </Link>
         </div>
       </div>
-      <div className="mt-2.5">
+      <div className="mt-3">
         <ShareButtons summary={summary} place={analyticsPlace} compact posterOnDemand />
       </div>
     </section>

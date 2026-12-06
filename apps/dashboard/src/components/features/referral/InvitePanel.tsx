@@ -77,7 +77,7 @@ export function ShareButtons({
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => track("whatsapp")}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-full bg-[var(--color-whatsapp-brand)] text-white !font-bold ${compact ? "px-3 py-2.5 body-medium" : "px-4 py-3 body-large"}`}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-full bg-[var(--color-whatsapp-brand)] text-white !font-bold ${compact ? "min-h-11 px-3 body-medium" : "min-h-12 px-4 body-large"}`}
         >
           <WhatsappIcon size={compact ? 18 : 20} color="currentColor" />
           {compact ? t("whatsapp") : t("inviteOnWhatsApp")}
@@ -86,16 +86,19 @@ export function ShareButtons({
           type="button"
           onClick={onShare}
           onPointerDown={requestPoster}
-          className={`flex shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-primary-subtle)] bg-white text-brand !font-bold ${compact ? "px-3.5 py-2.5 body-medium" : "px-4 py-3 body-large"}`}
+          className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-primary-subtle)] bg-white text-brand !font-bold hover:bg-[var(--color-primary-bg-soft)] ${compact ? "min-h-11 px-3.5 body-medium" : "min-h-12 px-4 body-large"}`}
         >
-          <Share2 size={compact ? 17 : 19} aria-hidden="true" />
-          {t("share")}
+          {compact && note ? <Check size={17} aria-hidden="true" /> : <Share2 size={compact ? 17 : 19} aria-hidden="true" />}
+          {/* Compact (cards inside other pages): the message replaces the label, so the card needs no empty line below the buttons. */}
+          <span role={compact ? "status" : undefined}>{compact && note ? note : t("share")}</span>
         </button>
       </div>
       {/* Fixed height: the message never pushes the buttons around (DEVELOPMENT_RULES 8.1 layout). */}
-      <p role="status" className="mt-1 h-5 text-center body-small !font-semibold text-[var(--color-success-strong)]">
-        {note}
-      </p>
+      {!compact && (
+        <p role="status" className="mt-1 h-5 text-center body-small !font-semibold text-[var(--color-success-strong)]">
+          {note}
+        </p>
+      )}
     </div>
   );
 }
