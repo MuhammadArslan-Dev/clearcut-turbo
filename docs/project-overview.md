@@ -45,4 +45,4 @@ pnpm check:colors             # hardcoded-colour guard vs scripts/hardcoded-colo
 
 ## Other files worth knowing
 
-`CLAUDE.md` / `AGENTS.md` (agent guidance), `ROLES.md`, `TEST-ISSUE-REPORT.md` (exam-flow audit), `TOOLS_DEPLOY.md` (tools deploy runbook), `SYLLABUS_TRACKER_PLAN.md`, `apps/landing/project-style-guide.md`, `lhout/` (Lighthouse output, appears to be stray artifacts).
+`CLAUDE.md` / `AGENTS.md` (agent guidance), `ROLES.md`, `TEST-ISSUE-REPORT.md` (exam-flow audit), `TOOLS_DEPLOY.md` (tools deploy runbook), `SYLLABUS_TRACKER_PLAN.md`, `apps/landing/project-style-guide.md`.
