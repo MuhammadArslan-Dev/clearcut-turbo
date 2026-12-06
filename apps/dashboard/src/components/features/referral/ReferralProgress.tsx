@@ -58,7 +58,7 @@ export default function ReferralProgress() {
           {summary.is_active && (
             <div className="mt-5 text-left">
               <p className="mb-2 body-small !font-bold text-surface-gray-muted">{offerCopy("linkLabel")}</p>
-              <InviteLinkRow summary={summary} place="referral_progress" bar />
+              <InviteLinkRow summary={summary} place="referral_progress" />
               <div className="mt-3 hidden md:block">{share}</div>
             </div>
           )}
