@@ -102,7 +102,7 @@ export function ProfileQuickTiles({ activeTab, onTabChange, className }: Props &
   return (
     <div
       className={clsx(
-        "grid rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-1",
+        "grid rounded-xl border border-[var(--border-gray-subtle)] bg-white p-1",
         tiles.length === 3 ? "grid-cols-3" : "grid-cols-2",
         className,
       )}
@@ -151,7 +151,7 @@ export default function SettingsSidebarNav({ activeTab, onTabChange }: Props) {
   return (
     <nav
       data-nav-no-indicator
-      className="overflow-hidden rounded-2xl border border-[var(--border-gray-subtle)] bg-white"
+      className="overflow-hidden rounded-xl border border-[var(--border-gray-subtle)] bg-white"
     >
       {LIST.map((item, i) => {
         const isActive = activeTab === item.tab;
