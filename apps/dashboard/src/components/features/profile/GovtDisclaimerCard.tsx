@@ -10,17 +10,21 @@ import { Info } from "lucide-react";
 export default function GovtDisclaimerCard() {
   const t = useTranslations("profileMenu.disclaimer");
 
+  // Profile redesign (client 2026-12-06): a small grey info line under the menu, no card.
   return (
     <section
       aria-labelledby="govt-disclaimer-title"
-      className="mx-3 mb-3 rounded-xl border border-[var(--color-primary-soft)] bg-[var(--color-primary-bg-soft)] p-3"
+      className="flex items-start gap-2 px-1"
       data-testid="govt-disclaimer"
     >
-      <h2 id="govt-disclaimer-title" className="body-medium flex items-center gap-1.5 !font-bold text-brand-dark">
-        <Info size={16} aria-hidden="true" className="shrink-0 text-brand" />
-        {t("title")}
-      </h2>
-      <p className="body-xsmall mt-1 text-surface-gray-subtle">{t("body")}</p>
+      <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-surface-gray-muted" />
+      <p className="body-xsmall text-surface-gray-muted">
+        <span id="govt-disclaimer-title" className="!font-bold text-surface-gray-subtle">
+          {t("title")}
+        </span>
+        {" - "}
+        {t("body")}
+      </p>
     </section>
   );
 }

@@ -21,12 +21,6 @@ import { useSearchParams } from "next/navigation";
 
 export type Tab = "profile" | "payment" | "privacy" | "subscription";
 
-/* ---------------- TopBar animation variants ---------------- */
-const topBarVariants = {
-  hidden: { x: "-100%", opacity: 0 },
-  visible: { x: 0, opacity: 1 },
-};
-
 export default function DashboardLayout() {
   const { activeTab, isMobile, handleTabChange, handleBack } =
     useResponsiveTabs<Tab>({
@@ -66,33 +60,16 @@ export default function DashboardLayout() {
       >
         {/* ================= TOP BAR ================= */}
 
-        {/* Desktop → static */}
+        {/* Desktop only. On a phone the menu screen carries its own deep-blue
+            identity header (approved redesign, client 2026-12-06). */}
         {!isMobile && <MemoSettingTopBar />}
-
-        {/* Mobile → animated, but NEVER on reload */}
-        {isMobile && (
-          <AnimatePresence initial={false}>
-            {!activeTab && (
-              <motion.div
-                key="topbar"
-                variants={topBarVariants}
-                initial="visible" // ⬅️ force visible on reload
-                animate="visible"
-                exit="hidden"
-                transition={{ duration: 0.25, ease: "easeInOut" }}
-              >
-                <MemoSettingTopBar />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        )}
 
         <main className="flex-1 overflow-y-auto md:px-3 md:pt-2 md:pb-5 relative">
           <div className="relative flex h-full overflow-hidden">
             {/* ================= DESKTOP ================= */}
             {!isMobile && (
               <>
-                <div className="w-72 shrink-0">
+                <div className="w-80 shrink-0 overflow-y-auto">
                   <MemoSettingNav
                     activeTab={activeTab}
                     onTabChange={handleTabChange}
@@ -123,6 +100,7 @@ export default function DashboardLayout() {
                     <MemoSettingNav
                       activeTab={activeTab}
                       onTabChange={handleTabChange}
+                      showIdentity
                     />
                   </motion.div>
                 )}

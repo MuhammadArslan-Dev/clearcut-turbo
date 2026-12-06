@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics/browser";
 import { useModalStore } from "@/store/modal/useModalStore";
 import ProgressBar from "@/components/ui/ProgressBar";
+import { formatPhone, initialsOf } from "./identity";
 
 /* =======================
    Types
@@ -111,25 +112,6 @@ function validate(draft: Profile): Partial<Record<keyof Profile, string>> {
   }
 
   return errs;
-}
-
-/** "Rohit Kumar" -> "RK"; one word -> its first letter; no name -> "". */
-function initialsOf(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => Array.from(w)[0] ?? "")
-    .join("")
-    .toUpperCase();
-}
-
-/** "+919988776655" / "9988776655" -> "+91 99887 76655"; anything else unchanged. */
-function formatPhone(raw: string) {
-  const digits = raw.replace(/\D/g, "");
-  const local = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
-  return local.length === 10 ? `+91 ${local.slice(0, 5)} ${local.slice(5)}` : raw;
 }
 
 const isFilled = (v: unknown) => String(v ?? "").trim() !== "";

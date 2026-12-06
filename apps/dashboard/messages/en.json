@@ -247,7 +247,7 @@
       "subtitle": "Manage your account and preferences"
     },
     "personalDetails": {
-      "title": "Personal Details",
+      "title": "Personal details",
       "subtitle": "Name, age, gender and more"
     },
     "payments": {
@@ -255,15 +255,15 @@
       "subtitle": "Courses purchased from us"
     },
     "changeLanguage": {
-      "title": "Change Language",
+      "title": "Change language",
       "subtitle": "English, हिंदी, मराठी"
     },
     "helpSupport": {
-      "title": "Help & Support",
+      "title": "Help & support",
       "subtitle": "Call and chat with us"
     },
     "tncAndSocial": {
-      "title": "TnC & Social Media",
+      "title": "Terms & social media",
       "subtitle": "Terms, social media and more"
     },
     "subscriptions": {
@@ -273,7 +273,10 @@
     "disclaimer": {
       "title": "Not a government app",
       "body": "ClearCutoff is a private app, not linked to any government or exam board. Exam details come from official websites — please check there."
-    }
+    },
+    "viewProfile": "View profile",
+    "logout": "Log out",
+    "version": "Version {version}"
   },
   "course": {
     "courseStatus": {

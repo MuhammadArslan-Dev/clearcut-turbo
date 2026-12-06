@@ -1,34 +1,33 @@
 "use client";
 
 import React, { ComponentType, useCallback } from "react";
-import ProfileItemList from "@/components/ui/widgets/ProfileItemList";
 import {
-  ClipBoardIcon,
-  LanguageIcon,
-  ListIcon,
-  PaymentCardIcon,
-  ProfileIcon,
-  ReferralIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons";
+  CalendarDays,
+  ChevronRight,
+  CircleHelp,
+  ExternalLink,
+  Gift,
+  Languages,
+  UserRound,
+  Wallet,
+  type LucideProps,
+} from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
-import { IconProps } from "@/config/navigation";
 import { useModalStore } from "@/store/modal/useModalStore";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics/browser";
 import { useReferralSummary } from "@/components/features/referral/hooks/useReferral";
 import clsx from "clsx";
 
 /* ----------------------------- Types ----------------------------- */
 
-type Tab = "profile" | "payment" | "privacy" | "language" | "helpsport" | "subscription" | "referral";
+export type MenuTab = "profile" | "payment" | "privacy" | "language" | "helpsport" | "subscription" | "referral";
 
-type SidebarItem = {
-  tab: Tab;
+type MenuItem = {
+  tab: MenuTab;
+  /** `profileMenu.<title>.title` + the `option_selected` value of "Profile Option Clicked". */
   title: string;
-  subtitle: string;
-  icon: ComponentType<IconProps>;
-  iconProps?: Partial<IconProps>;
+  icon: ComponentType<LucideProps>;
   /** "link" (phase 163): opens `href` as its own page instead of a profile tab. */
   action?: "tab" | "modal" | "link";
   href?: string;
@@ -36,188 +35,156 @@ type SidebarItem = {
 
 /* ----------------------------- Config ----------------------------- */
 
-const SECTION_1: SidebarItem[] = [
-  {
-    tab: "profile",
-    title: "personalDetails",
-    subtitle: "subtitle",
-    icon: ProfileIcon,
-    iconProps: {
-      size: 24,
-      variant: "person",
-      color: "var(--icon-gray-subtle)",
-    },
-  },
-  {
-    tab: "payment",
-    title: "payments",
-    subtitle: "subtitle",
-    icon: PaymentCardIcon,
-    iconProps: {
-      size: 24,
-      variant: "outline",
-      color: "var(--icon-gray-subtle)",
-    },
-  },
-  {
-    tab: "subscription",
-    title: "subscriptions",
-    subtitle: "subtitle",
-    icon: ClipBoardIcon,
-    iconProps: {
-      size: 24,
-      color: "var(--icon-gray-subtle)",
-    },
-  },
-  {
-    // Phase 163: the referral page (design 7A breadcrumb "Profile > Refer & earn").
-    tab: "referral",
-    title: "referEarn",
-    subtitle: "subtitle",
-    icon: ReferralIcon,
-    action: "link",
-    href: "/dashboard/referral",
-    iconProps: {
-      size: 24,
-      color: "var(--icon-gray-subtle)",
-    },
-  },
+/**
+ * Approved Profile redesign (client 2026-12-06): Payments, Subscriptions and
+ * Refer & earn are quick tiles; the rest is one list card. Icons are the
+ * lucide outline set the design is drawn with (no matching dashboard icons).
+ */
+const TILES: MenuItem[] = [
+  { tab: "payment", title: "payments", icon: Wallet },
+  { tab: "subscription", title: "subscriptions", icon: CalendarDays },
+  // Phase 163: the referral page (design 7A breadcrumb "Profile > Refer & earn").
+  { tab: "referral", title: "referEarn", icon: Gift, action: "link", href: "/dashboard/referral" },
 ];
 
-const SECTION_2: SidebarItem[] = [
-  {
-    tab: "language",
-    title: "changeLanguage",
-    subtitle: "subtitle",
-    icon: LanguageIcon,
-    action: "modal",
-    iconProps: {
-      size: 24,
-      variant: "without-border",
-      color: "var(--icon-gray-subtle)",
-    },
-  },
-  {
-    tab: "helpsport",
-    title: "helpSupport",
-    subtitle: "subtitle",
-    icon: WarningCircleIcon,
-    action: "modal",
-    iconProps: {
-      size: 24,
-      variant: "help",
-      color: "var(--icon-gray-subtle)",
-    },
-  },
+const LIST: MenuItem[] = [
+  { tab: "profile", title: "personalDetails", icon: UserRound },
+  { tab: "language", title: "changeLanguage", icon: Languages, action: "modal" },
+  { tab: "helpsport", title: "helpSupport", icon: CircleHelp, action: "modal" },
+  { tab: "privacy", title: "tncAndSocial", icon: ExternalLink },
 ];
 
-const SECTION_3: SidebarItem[] = [
-  {
-    tab: "privacy",
-    title: "tncAndSocial",
-    subtitle: "subtitle",
-    icon: ListIcon,
-    iconProps: {
-      size: 24,
-      variant: "person",
-      color: "var(--color-surface-gray-subtle)",
-    },
-  },
-];
+/** Native names, as the language modal lists them. */
+const LANGUAGE_NAMES: Record<string, string> = { en: "English", hi: "हिंदी", mr: "मराठी" };
 
-const SPACE_Y = "space-y-3";
+/* ----------------------------- Hook ----------------------------- */
 
-/* ----------------------------- Component ----------------------------- */
-
-type Props = {
-  activeTab?: Tab | null;
-  onTabChange: (tab: Tab) => void;
-};
-
-export default function SettingsSidebarNav({ activeTab, onTabChange }: Props) {
+/** One click handler for tiles, rows and "View profile": same event and action as the old menu. */
+export function useMenuAction(onTabChange: (tab: MenuTab) => void) {
   const openModal = useModalStore((s) => s.open);
-  const profileMenu = useTranslations("profileMenu");
   const router = useRouter();
-  // Phase 163: "Refer & earn" only when the backend says the program is ON for
-  // this user (global switch + the `referral.testers` list while testing).
-  // Hidden while loading or on error, so nobody else ever sees it flash.
-  const { data: referral } = useReferralSummary();
-  const section1 = referral?.is_active ? SECTION_1 : SECTION_1.filter((item) => item.tab !== "referral");
 
-  const handleClick = useCallback(
-    async (item: SidebarItem) => {
+  return useCallback(
+    async (item: Pick<MenuItem, "tab" | "title" | "action" | "href">) => {
       await trackEvent("Profile Option Clicked", {
         option_selected: item.title,
       });
 
       if (item.action === "link" && item.href) {
         router.push(item.href);
-      } else if (item.action === "modal") {
+      } else if (item.action === "modal" && (item.tab === "language" || item.tab === "helpsport")) {
         openModal(item.tab);
       } else {
         onTabChange(item.tab);
       }
     },
-    [onTabChange, openModal, router]
+    [onTabChange, openModal, router],
   );
+}
 
-  const renderItems = (items: SidebarItem[]) =>
-    items.map((item) => {
-      const isActive = activeTab === item.tab;
-      const Icon = item.icon;
+/* ----------------------------- Components ----------------------------- */
 
-      return (
-        <div
-          key={item.tab}
-          onClick={() => handleClick(item)}
-          // The active item gains a brand-blue left bar, as the design shows.
-          // border-l-4 is always present (transparent when inactive) so the
-          // row's text never shifts sideways as the selection moves.
-          className={`p-2 rounded-[4px] cursor-pointer transition border-l-4
-            ${isActive ? "bg-[#006bd1]/9 border-l-brand" : "border-l-transparent hover:bg-[#006bd1]/9"}`}
-        >
-          <ProfileItemList
-            icon={
-              <Icon
-                {...item.iconProps}
-                variant={item.iconProps?.variant}
-                color={item.iconProps?.color}
-              />
-            }
-            title={profileMenu(`${item.title}.title`)}
-            subtitle={profileMenu(`${item.title}.subtitle`)}
-            titleClass="body-large !font-semibold"
-            showEditIcon
-          />
-        </div>
-      );
-    });
+type Props = {
+  activeTab?: MenuTab | null;
+  onTabChange: (tab: MenuTab) => void;
+};
+
+/** Payments · Subscriptions · Refer & earn, each a light-blue round icon over its label. */
+export function ProfileQuickTiles({ activeTab, onTabChange, className }: Props & { className?: string }) {
+  const profileMenu = useTranslations("profileMenu");
+  const handleClick = useMenuAction(onTabChange);
+  // Phase 163: "Refer & earn" only when the backend says the program is ON for
+  // this user (global switch + the `referral.testers` list while testing).
+  // Hidden while loading or on error, so nobody else ever sees it flash.
+  const { data: referral } = useReferralSummary();
+  const tiles = referral?.is_active ? TILES : TILES.filter((item) => item.tab !== "referral");
 
   return (
-    <div data-nav-no-indicator className={clsx("p-3", SPACE_Y)}>
-      {/* Desktop-only: on mobile this card IS the screen and the topbar
-          already names it, so a second heading would just repeat. */}
-      <div className="hidden md:block px-2 pb-1">
-        <p className="heading-large !font-semibold text-surface-gray-normal">
-          {profileMenu("heading.title")}
-        </p>
-        <p className="body-small !font-normal text-surface-gray-muted">
-          {profileMenu("heading.subtitle")}
-        </p>
-      </div>
-
-      {renderItems(section1)}
-
-      <div className={clsx("block md:hidden", SPACE_Y)}>
-        <div className="w-full h-0.5 bg-[var(--border-gray-subtle)]" />
-        {renderItems(SECTION_2)}
-        <div className="w-full h-0.5 bg-[var(--border-gray-subtle)]" />
-      </div>
-
-      <div className={clsx("block md:hidden", SPACE_Y)}>
-        {renderItems(SECTION_3)}
-        <div className="w-full h-0.5 bg-[var(--border-gray-subtle)]" />
-      </div>
+    <div
+      className={clsx(
+        "grid rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-1",
+        tiles.length === 3 ? "grid-cols-3" : "grid-cols-2",
+        className,
+      )}
+    >
+      {tiles.map((item, i) => {
+        const Icon = item.icon;
+        // Desktop: the open tab's tile reads as selected, like the list's selected row.
+        const isActive = activeTab === item.tab;
+        return (
+          <div key={item.tab} className={clsx("min-w-0 py-1.5", i > 0 && "border-l border-[var(--border-gray-subtle)]")}>
+          <button
+            type="button"
+            onClick={() => handleClick(item)}
+            aria-current={isActive ? "page" : undefined}
+            className={clsx(
+              "mx-0.5 flex w-[calc(100%-0.25rem)] min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-xl px-0.5 py-1.5 active:opacity-70",
+              isActive && "bg-[var(--color-primary-bg-soft)]",
+            )}
+          >
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-primary-bg-soft)] text-brand">
+              <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+              {item.tab === "referral" && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[var(--color-success)]"
+                />
+              )}
+            </span>
+            <span className="body-small !font-semibold text-center leading-tight text-surface-gray-normal">
+              {profileMenu(`${item.title}.title`)}
+            </span>
+          </button>
+          </div>
+        );
+      })}
     </div>
+  );
+}
+
+/** The menu list card: brand outline icon · title · (value) · chevron. Selected row (desktop) = light blue + brand left bar. */
+export default function SettingsSidebarNav({ activeTab, onTabChange }: Props) {
+  const profileMenu = useTranslations("profileMenu");
+  const locale = useLocale();
+  const handleClick = useMenuAction(onTabChange);
+
+  return (
+    <nav
+      data-nav-no-indicator
+      className="overflow-hidden rounded-2xl border border-[var(--border-gray-subtle)] bg-white"
+    >
+      {LIST.map((item, i) => {
+        const isActive = activeTab === item.tab;
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.tab}
+            type="button"
+            onClick={() => handleClick(item)}
+            aria-current={isActive ? "page" : undefined}
+            // border-l-4 is always present (transparent when inactive) so the
+            // row's text never shifts sideways as the selection moves.
+            className={clsx(
+              "flex min-h-14 w-full cursor-pointer items-center gap-3 border-l-4 py-3 pl-3 pr-3 text-left transition-colors",
+              i > 0 && "border-t border-t-[var(--border-gray-subtle)]",
+              isActive
+                ? "border-l-brand bg-[var(--color-primary-bg-soft)]"
+                : "border-l-transparent hover:bg-[var(--background-gray-subtle)] active:bg-[var(--background-gray-subtle)]",
+            )}
+          >
+            <Icon size={22} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-brand" />
+            <span className="min-w-0 flex-1 body-large !font-semibold text-surface-gray-normal">
+              {profileMenu(`${item.title}.title`)}
+            </span>
+            {item.tab === "language" && (
+              <span className="shrink-0 body-small text-surface-gray-muted">
+                {LANGUAGE_NAMES[locale] ?? LANGUAGE_NAMES.en}
+              </span>
+            )}
+            <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-surface-gray-subtle" />
+          </button>
+        );
+      })}
+    </nav>
   );
 }
