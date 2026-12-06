@@ -151,7 +151,7 @@ function Hero({ summary }: { summary: ReferralSummary }) {
       {/* Lighter blue glow behind the picture (same treatment as the Learn banner). */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70 [mask-image:linear-gradient(to_bottom,transparent,black_72px)] md:[mask-image:none]"
       />
       <div className="relative flex items-center gap-1">
         <div className="min-w-0 flex-1">

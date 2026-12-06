@@ -111,7 +111,7 @@ function SummaryCard({ summary }: { summary: ReferralSummary }) {
     <section className="relative -mx-4 -mt-4 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-4 text-white md:mx-0 md:mt-0 md:rounded-2xl md:px-6 md:pt-6">
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70 [mask-image:linear-gradient(to_bottom,transparent,black_72px)] md:[mask-image:none]"
       />
       <div className="relative flex items-center gap-2">
         <div className="min-w-0 flex-1">

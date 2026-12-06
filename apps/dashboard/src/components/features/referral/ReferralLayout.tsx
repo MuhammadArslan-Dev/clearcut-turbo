@@ -33,7 +33,7 @@ export default function ReferralLayout({
   return (
     <div className="flex h-dvh w-full min-w-0 flex-col bg-[var(--background-gray-subtle)]">
       {/* Deep blue, flowing into the blue hero / summary card under it (client 2026-12-06). */}
-      <header className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--color-brand-dark)] px-2 py-2 text-white md:hidden">
+      <header className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--color-brand-dark)] px-2 py-2 text-white shadow-[0_1px_0_var(--color-brand-dark)] md:hidden">
         <button
           type="button"
           onClick={() => (window.history.length > 1 ? router.back() : router.push(backHref))}

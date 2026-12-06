@@ -14,7 +14,7 @@ export function ReferralSkeleton({ page = "home" }: { page?: "home" | "progress"
       // Same shape as "Your referrals": blue summary card, on-the-way row, limit card | Friends header, chips, list.
       <div className="mx-auto w-full max-w-[1100px] px-4 pt-4 pb-6 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start md:gap-6 md:px-6 md:pt-5">
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-[236px] w-full rounded-2xl md:h-[262px]" />
+          <Skeleton className="-mx-4 -mt-4 h-[236px] w-[calc(100%+2rem)] rounded-none md:mx-0 md:mt-0 md:h-[262px] md:w-full md:rounded-2xl" />
           <Skeleton className="h-[76px] w-full rounded-2xl" />
           <Skeleton className="h-[150px] w-full rounded-2xl" />
         </div>
