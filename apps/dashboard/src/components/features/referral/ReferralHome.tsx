@@ -40,7 +40,7 @@ export default function ReferralHome() {
     <ReferralLayout
       title={t("title")}
       backHref="/dashboard/profile"
-      footer={summary.is_active ? <ShareButtons summary={summary} place="referral_page" /> : undefined}
+      footer={summary.is_active ? <ShareButtons summary={summary} place="referral_page" bar /> : undefined}
     >
       <div className="mx-auto w-full max-w-[1100px] pb-6 md:px-6 md:pt-5">
         {!summary.is_active && (

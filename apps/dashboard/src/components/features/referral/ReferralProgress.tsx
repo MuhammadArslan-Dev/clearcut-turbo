@@ -43,7 +43,7 @@ export default function ReferralProgress() {
   if (isLoading) return frame(<ReferralSkeleton page="progress" />);
   if (isError || !summary) return frame(<ReferralError />);
 
-  const share = summary.is_active ? <ShareButtons summary={summary} place="referral_progress" /> : undefined;
+  const share = summary.is_active ? <ShareButtons summary={summary} place="referral_progress" bar /> : undefined;
 
   if (summary.stats.friends_joined === 0) {
     return frame(
@@ -58,7 +58,7 @@ export default function ReferralProgress() {
           {summary.is_active && (
             <div className="mt-5 text-left">
               <p className="mb-2 body-small !font-bold text-surface-gray-muted">{offerCopy("linkLabel")}</p>
-              <InviteLinkRow summary={summary} place="referral_progress" />
+              <InviteLinkRow summary={summary} place="referral_progress" bar />
               <div className="mt-3 hidden md:block">{share}</div>
             </div>
           )}

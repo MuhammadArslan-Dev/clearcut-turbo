@@ -75,7 +75,7 @@ export default function ReferralLayout({
       </main>
 
       {footer && (
-        <div className="border-t border-[var(--border-gray-subtle)] bg-white px-4 pt-3 pb-4 shadow-[0_-10px_20px_-16px_var(--color-text-gray-subtle)] md:hidden">
+        <div className="border-t border-[var(--border-gray-subtle)] bg-white px-4 pt-2.5 pb-3 shadow-[0_-10px_20px_-16px_var(--color-text-gray-subtle)] md:hidden">
           {footer}
         </div>
       )}

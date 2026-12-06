@@ -52,6 +52,7 @@ export function ShareButtons({
   posterOnDemand = false,
   stacked = false,
   inline = false,
+  bar = false,
 }: {
   summary: ReferralSummary;
   place: Place;
@@ -62,9 +63,12 @@ export function ShareButtons({
   stacked?: boolean;
   /** "Your referrals" desktop header (approved design): both buttons sized to their label, side by side; a message replaces the Share label (no line below). */
   inline?: boolean;
+  /** Phone bottom bar of the referral screens: full-size buttons, the message replaces the Share label (no reserved line, lower bar). */
+  bar?: boolean;
 }) {
   const t = useTranslations("Referral");
   const text = useInviteText(summary);
+  const noteInLabel = compact || inline || bar;
   const [note, setNote] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -121,13 +125,13 @@ export function ShareButtons({
           onPointerDown={requestPoster}
           className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-primary-subtle)] bg-white text-brand !font-bold hover:bg-[var(--color-primary-bg-soft)] ${compact || inline ? "min-h-11 px-4 body-medium" : "min-h-12 px-4 body-large"}`}
         >
-          {(compact || inline) && note ? <Check size={17} aria-hidden="true" /> : <Share2 size={compact || inline ? 17 : 19} aria-hidden="true" />}
+          {noteInLabel && note ? <Check size={17} aria-hidden="true" /> : <Share2 size={compact || inline ? 17 : 19} aria-hidden="true" />}
           {/* Compact (cards inside other pages) / inline: the message replaces the label, so no empty line below the buttons. */}
-          <span role={compact || inline ? "status" : undefined}>{(compact || inline) && note ? note : t("share")}</span>
+          <span role={noteInLabel ? "status" : undefined}>{noteInLabel && note ? note : t("share")}</span>
         </button>
       </div>
       {/* Fixed height: the message never pushes the buttons around (DEVELOPMENT_RULES 8.1 layout). */}
-      {!compact && !inline && (
+      {!noteInLabel && (
         <p role="status" className="mt-1 h-5 text-center body-small !font-semibold text-[var(--color-success-strong)]">
           {note}
         </p>
