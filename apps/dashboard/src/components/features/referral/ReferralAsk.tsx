@@ -2,10 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Gift, Users, X } from "lucide-react";
+import { ChevronRight, Gift, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/providers/AuthProvider";
-import { claimAsk, markProgramOff, recentZoneUp, snoozeAsk, type AskPlace } from "@/lib/referral/askState";
+import { claimAsk, markProgramOff, recentZoneUp, type AskPlace } from "@/lib/referral/askState";
 import { ShareButtons } from "./InvitePanel";
 import { useReferralSummary } from "./hooks/useReferral";
 import { friendOfferAmount } from "@/lib/payment/referralPrice";
@@ -30,7 +30,6 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
   // Decided on the client after mount (localStorage), so server and first client render agree.
   const [eligible, setEligible] = useState(false);
   const [variant, setVariant] = useState<"learn" | "zone" | "payment">(place === "payment" ? "payment" : "learn");
-  const [closed, setClosed] = useState(false);
   useEffect(() => {
     if (!uid) return;
     setEligible(claimAsk(uid, place));
@@ -43,7 +42,7 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
     if (uid && summary && !summary.is_active) markProgramOff(uid);
   }, [uid, summary]);
 
-  if (!eligible || closed || !summary || !summary.is_active) return null;
+  if (!eligible || !summary || !summary.is_active) return null;
 
   const { reward_days: days } = summary.offer;
   const offer = friendOfferAmount(summary.offer.friend_offer, summary.offer.friend_discount_rupees);
@@ -52,15 +51,10 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
   const subKey = variant === "zone" ? "zoneSub" : variant === "payment" ? "paymentSub" : "learnSub";
   const sub = offer.kind === "flat" ? at(subKey, { amount: offer.amount, days }) : t(`special.${subKey}`, { days });
   const analyticsPlace = variant === "zone" ? "meter_zone" : variant === "payment" ? "payment_success" : "learn_banner";
-  const closable = place === "learn";
 
-  // Learn (client 2026-12-06): a banner; the whole banner opens Refer & earn. The × sits outside the link
-  // (no button inside an <a>). Artwork: BANNER_ART stays null until the client approves an image.
+  // Learn (client 2026-12-06): a banner, no close button; the whole banner opens Refer & earn.
+  // How often it shows is still decided by claimAsk (lib/referral/askState.ts).
   if (place === "learn") {
-    const close = () => {
-      if (uid) snoozeAsk(uid);
-      setClosed(true);
-    };
     return (
       <section aria-label={t("title")} className="relative">
         <Link
@@ -97,14 +91,6 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
             </span>
           )}
         </Link>
-        <button
-          type="button"
-          onClick={close}
-          aria-label={at("close")}
-          className="absolute top-2.5 right-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
-        >
-          <X size={14} aria-hidden="true" />
-        </button>
       </section>
     );
   }
@@ -114,20 +100,7 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
       aria-label={t("title")}
       className="relative rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5 md:p-4"
     >
-      {closable && (
-        <button
-          type="button"
-          onClick={() => {
-            if (uid) snoozeAsk(uid);
-            setClosed(true);
-          }}
-          aria-label={at("close")}
-          className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--background-gray-subtle)] text-surface-gray-muted"
-        >
-          <X size={14} aria-hidden="true" />
-        </button>
-      )}
-      <div className={`flex items-start gap-3 ${closable ? "pr-8" : ""}`}>
+      <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
           {variant === "zone" ? <Users size={20} aria-hidden="true" /> : <Gift size={20} aria-hidden="true" />}
         </span>
