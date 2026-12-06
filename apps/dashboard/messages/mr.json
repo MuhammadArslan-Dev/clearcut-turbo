@@ -214,7 +214,24 @@
       "basicInfo": "मूलभूत माहिती",
       "basicInfoSubtitle": "ही माहिती तुमचा शिकण्याचा अनुभव अधिक चांगला करण्यास मदत करते.",
       "edit": "एडिट करा",
-      "add": "जोडा"
+      "add": "जोडा",
+      "verified": "सत्यापित",
+      "completeTitle": "प्रोफाइल <g>{percent}%</g> पूर्ण",
+      "missingLine": "प्रोफाइल पूर्ण करण्यासाठी {fields} जोडा",
+      "missing": {
+        "name": "नाव",
+        "gender": "लिंग",
+        "dob": "जन्मतारीख",
+        "email": "ईमेल",
+        "phone": "फोन नंबर"
+      },
+      "usedToLogin": "लॉग इन करण्यासाठी वापरला जातो",
+      "deleteSubtitle": "तुमचे खाते आणि डेटा कायमचा हटवा",
+      "genderValue": {
+        "male": "पुरुष",
+        "female": "स्त्री",
+        "other": "इतर"
+      }
     }
   },
   "profileMenu": {

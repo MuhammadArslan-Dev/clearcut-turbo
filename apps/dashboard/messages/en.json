@@ -214,7 +214,24 @@
       "basicInfo": "Basic Information",
       "basicInfoSubtitle": "This information helps us personalize your learning experience.",
       "edit": "Edit",
-      "add": "Add"
+      "add": "Add",
+      "verified": "Verified",
+      "completeTitle": "Profile <g>{percent}%</g> complete",
+      "missingLine": "Add your {fields} to finish",
+      "missing": {
+        "name": "name",
+        "gender": "gender",
+        "dob": "date of birth",
+        "email": "email",
+        "phone": "phone number"
+      },
+      "usedToLogin": "Used to log in",
+      "deleteSubtitle": "Permanently remove your account and data",
+      "genderValue": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other"
+      }
     }
   },
   "profileMenu": {

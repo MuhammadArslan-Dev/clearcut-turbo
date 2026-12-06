@@ -3,11 +3,12 @@ import { Button } from "@clearcut/ui/button";
 import { Input } from "@clearcut/ui/input";
 import { Select, SelectOption } from "@clearcut/ui/select";
 import Skeleton from "@clearcut/ui/skeleton";
-import { PencilLineIcon, Check, X, AlertCircle, UsersRound, Plus, Trash2 } from "lucide-react";
-import { CalendarIcon, EmailIcon, PhoneIcon, ProfileIcon } from "@/components/ui/icons";
-import { useTranslations } from "next-intl";
+import { PencilLineIcon, Check, X, AlertCircle, UsersRound, Plus, ChevronRight } from "lucide-react";
+import { CalendarIcon, EmailIcon, LockIcon, PhoneIcon, ProfileIcon, TrashIcon } from "@/components/ui/icons";
+import { useLocale, useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics/browser";
 import { useModalStore } from "@/store/modal/useModalStore";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 /* =======================
    Types
@@ -35,26 +36,27 @@ type ProfileCardProps = {
 ======================= */
 
 /**
- * `icon` and `wide` drive the read-only tile grid the design shows; the edit
- * form ignores both. Icons are the closest existing ones — Calendar/Email/Phone
- * are exact, Name reuses ProfileIcon, and Gender falls back to lucide (the
- * icon ladder's last step) since no gender glyph exists in either icon set.
+ * `icon` drives the read-only rows of the approved design (client 2026-12-06);
+ * the edit form ignores it. Icons are the closest existing ones — Calendar /
+ * Email / Phone are exact, Name reuses ProfileIcon, and Gender falls back to
+ * lucide (the icon ladder's last step) since no gender glyph exists.
  */
 const FIELD_CONFIG = [
-  { key: "name",   label: "Name",          required: true,  placeholder: "John Doe",         icon: ProfileIcon,  wide: false },
-  { key: "gender", label: "Gender",         required: true,  placeholder: "Select gender",    icon: UsersRound,   wide: false },
-  { key: "dob",    label: "Date of birth",  required: true,  placeholder: "YYYY-MM-DD",       icon: CalendarIcon, wide: false },
-  { key: "email",  label: "Email",          required: true,  placeholder: "john@example.com", icon: EmailIcon,    wide: false },
-  { key: "phone",  label: "Phone",          required: false, placeholder: "1234567890",       icon: PhoneIcon,    wide: true  },
+  { key: "name",   label: "Name",          required: true,  placeholder: "John Doe",         icon: ProfileIcon  },
+  { key: "gender", label: "Gender",         required: true,  placeholder: "Select gender",    icon: UsersRound   },
+  { key: "dob",    label: "Date of birth",  required: true,  placeholder: "YYYY-MM-DD",       icon: CalendarIcon },
+  { key: "email",  label: "Email",          required: true,  placeholder: "john@example.com", icon: EmailIcon    },
+  { key: "phone",  label: "Phone",          required: false, placeholder: "1234567890",       icon: PhoneIcon    },
 ] as const satisfies readonly {
   key: keyof Profile;
   label: string;
   required: boolean;
   placeholder: string;
   icon: ComponentType<{ size?: number; color?: string }>;
-  /** Spans both grid columns in the read-only view. */
-  wide: boolean;
 }[];
+
+/** The five fields the "Profile N% complete" card counts. */
+const COMPLETION_KEYS: readonly (keyof Profile)[] = ["name", "gender", "dob", "email", "phone"];
 
 /* =======================
    Helpers
@@ -62,7 +64,7 @@ const FIELD_CONFIG = [
 
 function formatDOBInput(value: string) {
   const digits = value.replace(/\D/g, "");
-  let year  = digits.slice(0, 4);
+  const year = digits.slice(0, 4);
   let month = digits.slice(4, 6);
   let day   = digits.slice(6, 8);
 
@@ -111,6 +113,43 @@ function validate(draft: Profile): Partial<Record<keyof Profile, string>> {
   return errs;
 }
 
+/** "Rohit Kumar" -> "RK"; one word -> its first letter; no name -> "". */
+function initialsOf(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => Array.from(w)[0] ?? "")
+    .join("")
+    .toUpperCase();
+}
+
+/** "+919988776655" / "9988776655" -> "+91 99887 76655"; anything else unchanged. */
+function formatPhone(raw: string) {
+  const digits = raw.replace(/\D/g, "");
+  const local = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  return local.length === 10 ? `+91 ${local.slice(0, 5)} ${local.slice(5)}` : raw;
+}
+
+const isFilled = (v: unknown) => String(v ?? "").trim() !== "";
+
+const DATE_LOCALES: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
+
+/** "1995-08-14" -> "14 Aug 1995" in the page language; anything unparseable unchanged. */
+function formatDob(value: string, locale: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return value;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (isNaN(d.getTime())) return value;
+  return new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(d);
+}
+
 /* =======================
    Component
 ======================= */
@@ -129,9 +168,12 @@ function ProfileCard({
   const [isSaving,    setIsSaving]    = useState(false);
   const [draft,       setDraft]       = useState<Profile | null>(profile ?? null);
   const [localErrors, setLocalErrors] = useState<Partial<Record<keyof Profile, string>>>({});
+  /** Field the edit form should focus when it opens from a row's Add / Edit. */
+  const [focusField,  setFocusField]  = useState<keyof Profile | null>(null);
   const { open } = useModalStore();
   const profileT = useTranslations("profile");
   const t        = useTranslations();
+  const locale   = useLocale();
 
   /* Sync profile → draft only when NOT editing */
   useEffect(() => {
@@ -143,14 +185,44 @@ function ProfileCard({
     return !isEqual(profile, draft);
   }, [profile, draft]);
 
+  /* Focus the tapped field once the form has rendered. */
+  useEffect(() => {
+    if (!isEditing || !focusField) return;
+    const el = document
+      .getElementById(`pd-field-${focusField}`)
+      ?.querySelector<HTMLElement>("input:not([readonly]), button");
+    el?.focus();
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [isEditing, focusField]);
+
   if (loading) return <ProfileCardSkeleton />;
   if (!draft)  return null;
+
+  /* Header, completion and rows show the SAVED profile, not the draft. */
+  const saved = profile ?? draft;
 
   /* Merged errors: server-side field errors take precedence over local ones */
   const mergedErrors: Partial<Record<keyof Profile, string>> = {
     ...localErrors,
     ...errors,
   };
+
+  const genderLabel = (value: string) => {
+    const v = value.toLowerCase();
+    return (GENDER_OPTIONS as readonly string[]).includes(v)
+      ? profileT(`personalDetails.genderValue.${v}`)
+      : value.charAt(0).toUpperCase() + value.slice(1);
+  };
+
+  const missing = COMPLETION_KEYS.filter((k) => !isFilled(saved[k]));
+  const percent = Math.round(((COMPLETION_KEYS.length - missing.length) / COMPLETION_KEYS.length) * 100);
+  const missingText = new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(
+    missing.map((k) => profileT(`personalDetails.missing.${k}`)),
+  );
+
+  const name = String(saved.name ?? "").trim();
+  const initials = initialsOf(name);
+  const phone = isFilled(saved.phone) ? formatPhone(String(saved.phone)) : "";
 
   const handleChange = (key: keyof Profile, value: string) => {
     let formattedValue = value;
@@ -192,6 +264,7 @@ function ProfileCard({
       setIsSaving(true);
       await onEdit(draft);
       setIsEditing(false);
+      setFocusField(null);
       setLocalErrors({});
       await trackEvent("Profile Updated", {
         updated_fields: Object.keys(draft).filter(
@@ -211,237 +284,277 @@ function ProfileCard({
     setLocalErrors({});
     clearErrors?.();
     setIsEditing(false);
+    setFocusField(null);
   };
 
-  // Same two actions and the same handlers as before — only the labels changed
-  // to the design's "Delete Account" / "Edit Details", and they moved into the
-  // pane heading.
-  const actionButtons = (
-    <div className="flex gap-2 items-center">
-      <Button
-        sx={{ borderRadius: "50px" }}
-        size="sm"
-        color="danger"
-        variant="outlined"
-        startDecorator={<Trash2 size={16} />}
-        onClick={() => open("account-delete")}
-      >
-        {t("actions.deleteAccount")}
-      </Button>
-      <Button
-        sx={{ borderRadius: "50px" }}
-        size="sm"
-        variant="outlined"
-        startDecorator={<PencilLineIcon size={16} />}
-        onClick={async () => {
-          await trackEvent("Profile Edit Started", { section_edited: "personal_details" });
-          setIsEditing(true);
-        }}
-      >
-        {t("actions.editDetails")}
-      </Button>
-    </div>
+  /** Same edit form as before; a row's Add / Edit also focuses its field. */
+  const startEdit = (field?: keyof Profile) => {
+    void trackEvent("Profile Edit Started", { section_edited: "personal_details" });
+    setFocusField(field ?? null);
+    setIsEditing(true);
+  };
+
+  const editDetailsButton = (className: string) => (
+    <button
+      type="button"
+      onClick={() => startEdit()}
+      className={`items-center gap-1.5 rounded-full bg-white px-3.5 min-h-9 body-small !font-bold text-brand shadow-sm active:bg-[var(--color-primary-bg-soft)] ${className}`}
+    >
+      <PencilLineIcon size={15} aria-hidden="true" />
+      {t("actions.editDetails")}
+    </button>
   );
 
   return (
-    <div className="w-full h-full md:bg-white p-1 md:p-5 rounded-lg">
-      {/* Server / general error banner */}
-      {serverError && isEditing && (
-        <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <AlertCircle size={16} className="mt-0.5 shrink-0" />
-          <span>{serverError}</span>
+    <div className="w-full pb-6">
+      {/* ===== Identity header: deep blue, edge to edge under the phone app bar ===== */}
+      <section
+        className={`relative -mx-3 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 text-white md:mx-0 md:rounded-2xl md:px-6 md:py-5 ${
+          !isEditing && percent < 100 ? "pb-12" : "pb-5"
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70 [mask-image:linear-gradient(to_bottom,transparent,black_72px)] md:[mask-image:none]"
+        />
+        <div className="relative flex items-center gap-4">
+          <span
+            className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full bg-white text-[var(--color-brand-dark)] md:h-20 md:w-20"
+            aria-hidden="true"
+          >
+            {initials ? (
+              <span className="heading-xlarge !font-extrabold">{initials}</span>
+            ) : (
+              <ProfileIcon size={40} variant="person" color="var(--color-brand-dark)" />
+            )}
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <p className="heading-large !font-bold truncate text-white">
+              {name || profileT("personalDetails.notAdded")}
+            </p>
+            {phone && (
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="body-medium !font-semibold text-white/90">{phone}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-success)] px-2 py-0.5 body-xsmall !font-bold text-white">
+                  <Check size={12} strokeWidth={3} aria-hidden="true" />
+                  {profileT("personalDetails.verified")}
+                </span>
+              </p>
+            )}
+            {!isEditing && editDetailsButton("mt-2.5 inline-flex md:hidden")}
+          </div>
+
+          {!isEditing && editDetailsButton("hidden md:inline-flex")}
+        </div>
+      </section>
+
+      {/* ===== Completion: overlaps the header bottom on phones ===== */}
+      {!isEditing && percent < 100 && (
+        <div className="relative -mt-8 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 shadow-sm md:mt-3 md:shadow-none">
+          <p className="heading-medium !font-bold text-surface-gray-normal">
+            {profileT.rich("personalDetails.completeTitle", {
+              percent,
+              g: (chunks) => <span className="text-[var(--color-success)]">{chunks}</span>,
+            })}
+          </p>
+          <div className="mt-2">
+            <ProgressBar
+              completed={COMPLETION_KEYS.length - missing.length}
+              total={COMPLETION_KEYS.length}
+              height={8}
+              color="var(--color-success)"
+              backgroundColor="var(--color-background-gray-subtle)"
+              showLabel={false}
+            />
+          </div>
+          <p className="mt-2 body-small text-surface-gray-muted">
+            {profileT("personalDetails.missingLine", { fields: missingText })}
+          </p>
         </div>
       )}
 
-      {/* Pane heading + actions. Read-only only: in edit mode the form is the
-          whole subject of the pane and the Save/Cancel pair sits with it. */}
-      {!isEditing && (
-        <>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="heading-large !font-semibold text-surface-gray-normal">
-                {profileT("personalDetails.paneTitle")}
-              </p>
-              <p className="body-small !font-normal text-surface-gray-muted">
-                {profileT("personalDetails.paneSubtitle")}
-              </p>
-            </div>
-            {actionButtons}
-          </div>
+      {/* ===== Basic information ===== */}
+      <div className="mt-5">
+        <span className="inline-flex items-center rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1 body-small !font-bold uppercase tracking-wide text-[var(--color-highlight-yellow-text)]">
+          {profileT("personalDetails.basicInfo")}
+        </span>
+        <p className="mt-1.5 body-small text-surface-gray-muted">
+          {profileT("personalDetails.basicInfoSubtitle")}
+        </p>
+      </div>
 
-          {/* Identity summary */}
-          <div className="mt-5 flex flex-col items-center gap-4 rounded-xl bg-[var(--color-background-gray-subtle)] p-5 text-center sm:flex-row sm:text-left sm:gap-6">
-            <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-brand text-white">
-              <ProfileIcon size={44} variant="person" color="white" />
-            </span>
-            <span className="min-w-0">
-              <span className="heading-large !font-semibold block truncate text-surface-gray-normal">
-                {draft.name || profileT("personalDetails.notAdded")}
-              </span>
-              {draft.phone ? (
-                <span className="body-medium !font-normal block truncate text-surface-gray-muted">
-                  {draft.phone}
+      {!isEditing ? (
+        <ul className="mt-3 divide-y divide-[var(--border-gray-subtle)] rounded-2xl border border-[var(--border-gray-subtle)] bg-white">
+          {FIELD_CONFIG.map(({ key, icon: Icon }) => {
+            const value = String(saved[key] ?? "").trim();
+            const shown = !value
+              ? ""
+              : key === "gender"
+                ? genderLabel(value)
+                : key === "phone"
+                  ? phone
+                  : key === "dob"
+                    ? formatDob(value, locale)
+                    : value;
+
+            return (
+              <li key={key} className="flex items-center gap-3 px-4 py-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-bg-soft)]">
+                  <Icon size={20} color="var(--color-brand)" />
                 </span>
-              ) : null}
-              {draft.email ? (
-                <span className="body-medium !font-normal block truncate text-surface-gray-muted">
-                  {draft.email}
+
+                <span className="min-w-0 flex-1">
+                  <span className="body-xsmall !font-semibold block uppercase tracking-wide text-surface-gray-muted">
+                    {profileT(`personalDetails.${key}`)}
+                  </span>
+                  {shown ? (
+                    <span className="body-large !font-bold block truncate text-surface-gray-normal" title={shown}>
+                      {shown}
+                    </span>
+                  ) : (
+                    <span className="body-medium block italic text-surface-gray-muted">
+                      {profileT("personalDetails.notAdded")}
+                    </span>
+                  )}
+                  {key === "phone" && (
+                    <span className="mt-0.5 flex items-center gap-1 body-xsmall text-surface-gray-muted">
+                      <LockIcon size={12} variant="outline" color="var(--color-surface-gray-muted)" />
+                      {profileT("personalDetails.usedToLogin")}
+                    </span>
+                  )}
                 </span>
-              ) : null}
-            </span>
-          </div>
 
-          <div className="mt-6">
-            <p className="heading-medium !font-semibold text-surface-gray-normal">
-              {profileT("personalDetails.basicInfo")}
-            </p>
-            <p className="body-small !font-normal text-surface-gray-muted">
-              {profileT("personalDetails.basicInfoSubtitle")}
-            </p>
-          </div>
-        </>
-      )}
-
-      <div className="flex md:flex-row flex-col gap-6 md:gap-3">
-        {/* Fields — a tile grid when reading, the original stacked form when editing. */}
-        <div
-          className={
-            isEditing
-              ? "flex-1 flex flex-col gap-4"
-              : "mt-4 flex-1 grid gap-3 md:grid-cols-2"
-          }
-        >
-          {FIELD_CONFIG.map(({ key, placeholder, icon: Icon, wide }) => {
-            const value = String(draft[key] ?? "");
-            const error = mergedErrors[key];
-
-            if (!isEditing) {
-              return (
-                <div
-                  key={key}
-                  className={`flex items-center gap-3 rounded-xl bg-[var(--color-background-gray-subtle)] p-4 ${
-                    wide ? "md:col-span-2" : ""
-                  }`}
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white">
-                    <Icon size={20} color="var(--color-brand)" />
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="body-small !font-normal block text-surface-gray-muted">
-                      {profileT(`personalDetails.${key}`)}
-                    </span>
-                    <span className="body-large !font-semibold block truncate text-surface-gray-normal">
-                      {value
-                        ? key === "gender"
-                          ? value.charAt(0).toUpperCase() + value.slice(1)
-                          : value
-                        : profileT("personalDetails.notAdded")}
-                    </span>
-                  </span>
-
-                  {!value && (
-                    <Button
-                      sx={{ borderRadius: "50px" }}
-                      size="sm"
-                      variant="outlined"
-                      startDecorator={<Plus size={16} />}
-                      onClick={() => setIsEditing(true)}
+                {key !== "phone" &&
+                  (value ? (
+                    <button
+                      type="button"
+                      onClick={() => startEdit(key)}
+                      className="shrink-0 rounded-full px-3 min-h-9 body-small !font-bold text-brand hover:bg-[var(--color-primary-bg-soft)]"
                     >
-                      {t("actions.add")}
-                    </Button>
+                      {profileT("personalDetails.edit")}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => startEdit(key)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand bg-white px-3 min-h-8 body-small !font-bold text-brand hover:bg-[var(--color-primary-bg-soft)]"
+                    >
+                      <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                      {profileT("personalDetails.add")}
+                    </button>
+                  ))}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        /* The original edit form, unchanged apart from its card and the
+           per-field focus target. */
+        <div className="mt-3 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 md:p-5">
+          {serverError && (
+            <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <AlertCircle size={16} className="mt-0.5 shrink-0" />
+              <span>{serverError}</span>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-4">
+            {FIELD_CONFIG.map(({ key, placeholder }) => {
+              const value = String(draft[key] ?? "");
+              const error = mergedErrors[key];
+
+              return (
+                <div key={key} id={`pd-field-${key}`}>
+                  <p className="body-medium !font-normal text-surface-gray-muted mb-1">
+                    {profileT(`personalDetails.${key}`)}
+                  </p>
+
+                  {key === "gender" ? (
+                    // `size="md"` is dropped because md is the only size the
+                    // repository used and the shared Select bakes those exact
+                    // measured metrics in. `color` becomes the boolean `error`.
+                    <Select
+                      value={draft.gender || ""}
+                      placeholder={placeholder}
+                      error={Boolean(error)}
+                      onValueChange={handleGenderChange}
+                    >
+                      {GENDER_OPTIONS.map((opt) => (
+                        <SelectOption key={opt} value={opt}>
+                          {genderLabel(opt)}
+                        </SelectOption>
+                      ))}
+                    </Select>
+                  ) : (
+                    // Joy's `error` prop becomes `aria-invalid`, which the
+                    // shared Input already styles and announces.
+                    <Input
+                      readOnly={key === "phone"}
+                      value={value}
+                      placeholder={placeholder}
+                      aria-invalid={Boolean(error) || undefined}
+                      onChange={(e) => handleChange(key, e.target.value)}
+                    />
+                  )}
+
+                  {error && (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-red-600">
+                      <AlertCircle size={12} className="shrink-0" />
+                      {error}
+                    </p>
                   )}
                 </div>
               );
-            }
+            })}
+          </div>
 
-            return (
-              <div key={key}>
-                <p className="body-medium !font-normal text-surface-gray-muted mb-1">
-                  {profileT(`personalDetails.${key}`)}
-                </p>
-
-                {isEditing ? (
-                  <>
-                    {key === "gender" ? (
-                      // `size="md"` is dropped because md is the only size the
-                      // repository used and the shared Select bakes those exact
-                      // measured metrics in (36px / 3px 12px / radius 6px) rather
-                      // than exposing an unused size axis. `color` becomes the
-                      // boolean `error`, which maps to the same measured danger
-                      // border rgb(217,45,32) and text rgb(145,32,24).
-                      <Select
-                        value={draft.gender || ""}
-                        placeholder={placeholder}
-                        error={Boolean(error)}
-                        onValueChange={handleGenderChange}
-                      >
-                        {GENDER_OPTIONS.map((opt) => (
-                          <SelectOption key={opt} value={opt}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </SelectOption>
-                        ))}
-                      </Select>
-                    ) : (
-                      // `size="md"` is dropped: the shared Input has a single
-                      // geometry, and on a native <input> `size` is a *character
-                      // count* attribute, so forwarding "md" would be both a type
-                      // error and wrong semantics. Joy's `error` prop becomes
-                      // `aria-invalid`, which the shared Input already styles
-                      // (aria-invalid:border-destructive + ring) — so the error
-                      // state is now announced to assistive tech as well as shown,
-                      // rather than being colour-only.
-                      <Input
-                        readOnly={key === "phone"}
-                        value={value}
-                        placeholder={placeholder}
-                        aria-invalid={Boolean(error) || undefined}
-                        onChange={(e) => handleChange(key, e.target.value)}
-                      />
-                    )}
-
-                    {error && (
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-red-600">
-                        <AlertCircle size={12} className="shrink-0" />
-                        {error}
-                      </p>
-                    )}
-                  </>
-                ) : null}
-              </div>
-            );
-          })}
+          <div className="mt-5 flex justify-end gap-2">
+            <Button
+              size="sm"
+              sx={{ borderRadius: "50px" }}
+              startDecorator={<Check size={16} />}
+              loading={isSaving}
+              disabled={!isDirty || isSaving}
+              onClick={handleSave}
+            >
+              {t("actions.save")}
+            </Button>
+            <Button
+              size="sm"
+              sx={{ borderRadius: "50px" }}
+              color="neutral"
+              startDecorator={<X size={16} />}
+              disabled={isSaving}
+              onClick={handleCancel}
+            >
+              {t("actions.cancel")}
+            </Button>
+          </div>
         </div>
+      )}
 
-        {/* Save / Cancel. The read-only Delete Account + Edit Details pair now
-            sits in the pane heading above, where the design puts it. */}
-        <div className="flex items-start justify-end">
-          {isEditing && (
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                sx={{ borderRadius: "50px" }}
-                startDecorator={<Check size={16} />}
-                loading={isSaving}
-                disabled={!isDirty || isSaving}
-                onClick={handleSave}
-              >
-                {t("actions.save")}
-              </Button>
-              <Button
-                size="sm"
-                sx={{ borderRadius: "50px" }}
-                color="neutral"
-                startDecorator={<X size={16} />}
-                disabled={isSaving}
-                onClick={handleCancel}
-              >
-                {t("actions.cancel")}
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
+      {/* ===== Delete account: the existing two-step sheet ===== */}
+      {!isEditing && (
+        <button
+          type="button"
+          onClick={() => open("account-delete")}
+          className="mt-4 flex w-full items-center gap-3 rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-4 py-3.5 text-left hover:bg-[var(--color-danger-bg-soft)]"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-danger-bg-soft)]">
+            <TrashIcon size={20} color="var(--color-danger)" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="body-large !font-bold block text-[var(--color-danger)]">
+              {t("actions.deleteAccount")}
+            </span>
+            <span className="body-small block text-surface-gray-muted">
+              {profileT("personalDetails.deleteSubtitle")}
+            </span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-surface-gray-muted" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }
@@ -452,17 +565,29 @@ function ProfileCard({
 
 function ProfileCardSkeleton() {
   return (
-    <div className="w-full h-full bg-white p-4 rounded-lg space-y-5">
-      <div className="flex items-center justify-between">
-        <Skeleton variant="circular" width={44} height={44} />
-        <Skeleton variant="rectangular" width={70} height={32} />
+    <div className="w-full pb-6">
+      <div className="-mx-3 flex items-center gap-4 bg-[var(--color-brand-dark)] px-4 pt-4 pb-12 md:mx-0 md:rounded-2xl md:px-6 md:py-5">
+        <span className="h-[76px] w-[76px] shrink-0 rounded-full bg-white/20 md:h-20 md:w-20" />
+        <span className="flex-1 space-y-2">
+          <span className="block h-5 w-2/5 rounded bg-white/20" />
+          <span className="block h-4 w-1/2 rounded bg-white/20" />
+        </span>
       </div>
-
-      <div className="flex gap-2 flex-col">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="space-y-2">
-            <Skeleton variant="rectangular" width={"15%"} height={18} />
-            <Skeleton variant="rectangular" width={"50%"} height={32} />
+      <div className="relative -mt-8 space-y-2 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 md:mt-3">
+        <Skeleton variant="rectangular" width={"45%"} height={18} />
+        <Skeleton variant="rectangular" width={"100%"} height={8} />
+      </div>
+      <div className="mt-5 space-y-2">
+        <Skeleton variant="rectangular" width={140} height={24} />
+      </div>
+      <div className="mt-3 divide-y divide-[var(--border-gray-subtle)] rounded-2xl border border-[var(--border-gray-subtle)] bg-white">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="flex items-center gap-3 px-4 py-3">
+            <Skeleton variant="rectangular" width={40} height={40} />
+            <span className="flex-1 space-y-1.5">
+              <Skeleton variant="rectangular" width={"25%"} height={12} />
+              <Skeleton variant="rectangular" width={"50%"} height={18} />
+            </span>
           </div>
         ))}
       </div>

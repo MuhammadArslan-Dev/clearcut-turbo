@@ -16,6 +16,7 @@ import ProfilePage from "@/components/layout/dasbboard/pages/ProfilePage";
 import AccountDeleteSheet from "@/components/features/AccountDelete/AccountDeleteSheet";
 import AccountDeleteConfirmSheet from "@/components/features/AccountDelete/AccountDeleteConfirmSheet";
 import { useModalStore } from "@/store/modal/useModalStore";
+import { useTranslations } from "next-intl";
 
 export type Tab = "profile" | "payment" | "privacy" | "subscription";
 
@@ -33,6 +34,8 @@ export default function DashboardLayout() {
     });
 
   const { isOpen, closeModal, stack } = useModalStore();
+  const profileT = useTranslations("profile");
+  const actionsT = useTranslations("actions");
   const active = stack[stack.length - 1];
 
   // Still useful for safety (keeps behavior consistent)
@@ -130,7 +133,17 @@ export default function DashboardLayout() {
                     transition={{ duration: 0.25, ease: "easeInOut" }}
                     className={contentClass}
                   >
-                    <MobileBackButton onBack={handleBack} label="Back" />
+                    {/* Personal Details: deep-blue app bar with its title (approved redesign); other tabs keep the white "Back" bar. */}
+                    {activeTab === "profile" ? (
+                      <MobileBackButton
+                        onBack={handleBack}
+                        tone="brand"
+                        label={actionsT("back")}
+                        title={profileT("personalDetails.paneTitle")}
+                      />
+                    ) : (
+                      <MobileBackButton onBack={handleBack} label="Back" />
+                    )}
                     <ProfilePage activeTab={activeTab} onTabChange={handleTabChange} />
                   </motion.section>
                 )}
