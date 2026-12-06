@@ -44,6 +44,9 @@ import { useAuth } from "@/providers/AuthProvider";
 import { sentryApiClient } from "@/lib/sentry/sentry-api-client";
 import { logger } from "@sentry/nextjs";
 import { parseCreditsCheckoutContext } from "@/lib/freeCredits/checkoutContext";
+import { REFERRAL_CHECKOUT_OFFER_KEY } from "@/hooks/payment/useReferralCheckoutOffer";
+import { referralPayProps } from "@/lib/payment/referralPrice";
+import type { ReferralCheckoutOffer } from "@/lib/api/referral";
 
 type UseRazorpayPaymentProps = {
   examId: number;
@@ -88,9 +91,13 @@ type UseRazorpayPaymentProps = {
   returnCheck?: boolean;
   /**
    * Extra properties for this hook's payment events (phase 140: `payment_design`, `meter_state`).
-   * Optional; omitted = the events are exactly as before. Never sent to the backend or the return URL.
+   * Never sent to the backend or the return URL.
+   * Phase 163: `is_referred` / `referral_discount` from a caller that knows its list price (the
+   * payment page, whose `price` is already discounted). Omitted: worked out from `price` (a list
+   * price on the paywalls) and the invite offer already in the query cache (no request is added);
+   * no cached offer = false / 0.
    */
-  analyticsProps?: Pick<PayContext, "payment_design" | "meter_state">;
+  analyticsProps?: Pick<PayContext, "payment_design" | "meter_state" | "is_referred" | "referral_discount">;
 };
 
 /**
@@ -192,6 +199,8 @@ export function useRazorpayPayment({
       payment_session_id: String(status.transaction_id ?? attempt.transactionId),
       confirmed_via: via,
       ...(attempt.source ? { source: attempt.source } : {}),
+      is_referred: attempt.isReferred ?? false,
+      referral_discount: attempt.referralDiscount ?? 0,
     });
     await invalidateQuery().catch(() => {});
     await queryClient.invalidateQueries({ queryKey: CURRENT_COURSE_QUERY_KEY });
@@ -294,6 +303,16 @@ export function useRazorpayPayment({
     // Where we are until Razorpay opens: a failure before that has no Razorpay callback, so it is reported below.
     let stage: CheckoutStage = "sdk";
 
+    // Phase 163: the invite discount of this checkout (see `analyticsProps`), fixed at the tap.
+    const referralProps =
+      analyticsProps?.is_referred !== undefined
+        ? { is_referred: analyticsProps.is_referred, referral_discount: analyticsProps.referral_discount ?? 0 }
+        : referralPayProps(
+            type,
+            Number(price),
+            queryClient.getQueryData<ReferralCheckoutOffer>(REFERRAL_CHECKOUT_OFFER_KEY),
+          );
+
     // CC-69 funnel properties, sent on the existing payment events.
     const funnelProps = {
       exam: examName,
@@ -306,6 +325,7 @@ export function useRazorpayPayment({
       ...parseCreditsCheckoutContext((k) => returnParams?.[k]),
       // Phase 140: present only when the caller passes it (the payment page).
       ...analyticsProps,
+      ...referralProps,
     };
 
     // The checkout never opened (script, order or Razorpay failed): one Payment Outcome so the funnel shows the loss
@@ -391,6 +411,8 @@ export function useRazorpayPayment({
         examId,
         price: Number(price),
         ...(orderSource ? { source: orderSource } : {}),
+        isReferred: referralProps.is_referred,
+        referralDiscount: referralProps.referral_discount,
       });
       // Inside the Facebook/Instagram app the page often dies while the UPI
       // app is open; Razorpay then sends the student back through the
@@ -670,6 +692,8 @@ export function useRazorpayPayment({
                 at: Date.now(),
                 price: Number(price),
                 ...(orderSource ? { source: orderSource } : {}),
+                isReferred: referralProps.is_referred,
+                referralDiscount: referralProps.referral_discount,
               };
               try {
                 (razorpay as { close?: () => void }).close?.();

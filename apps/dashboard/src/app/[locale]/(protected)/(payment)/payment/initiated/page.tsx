@@ -74,7 +74,7 @@ import ContinueFreeSheet, { type ContinueFreeReason } from "@/components/feature
 import PlanCard from "@/components/features/payment/PlanCard";
 import ReferralInviteStrip from "@/components/features/payment/ReferralInviteStrip";
 import { useReferralCheckoutOffer } from "@/hooks/payment/useReferralCheckoutOffer";
-import { referralPriceFor } from "@/lib/payment/referralPrice";
+import { referralPayProps, referralPriceFor } from "@/lib/payment/referralPrice";
 import { supportWhatsAppUrl } from "@/lib/support";
 import { useLocale, useTranslations } from "next-intl";
 import { paymentHeadlineKey } from "@/lib/payment/paymentHeadline";
@@ -167,6 +167,9 @@ export default function InitiatedPage() {
       referralPriceFor(variant, getListPriceForVariant(variant, p, exam), referralOfferRef.current),
     [],
   );
+  // Phase 163 analytics: is_referred + referral_discount of a variant (from its list price).
+  const referralPropsFor = (variant: PaymentType) =>
+    referralPayProps(variant, getListPriceForVariant(variant, pricing, data?.short_name), referralOfferRef.current);
   const referralT = useTranslations("payment.referral");
   // Struck list price + "−₹X" (this plan's own discount) on a plan card while the invite offer
   // applies; the normal promo strike otherwise.
@@ -518,7 +521,8 @@ export default function InitiatedPage() {
       ...creditsCtx,
     },
     // Phase 140: on the hook's own events only (never in the return URL above).
-    analyticsProps: design ? designProps() : undefined,
+    // Phase 163: + the invite discount (this page's `price` is already discounted).
+    analyticsProps: { ...(design ? designProps() : {}), ...referralPropsFor(selectVariant) },
   });
 
   // One-time fallback after an autopay attempt (CC-168). The payment hook above
@@ -530,6 +534,7 @@ export default function InitiatedPage() {
     exam: data,
     price: getPriceForVariant("1month-onetime", pricing, data?.short_name),
     returnCheck: false,
+    referralProps: referralPropsFor("1month-onetime"),
     // Our waiting sheet already offers "pay once": no second sheet on top of it.
     paused: autopayWait.isWaiting,
   });
@@ -635,6 +640,7 @@ export default function InitiatedPage() {
     in_app_browser: inAppBrowserKind(),
     ...creditsCtx,
     ...designProps(),
+    ...referralPropsFor(selectVariant),
   });
 
   // CC-70: poll the subscription behind the waiting sheet. Mandate approved ->

@@ -496,3 +496,36 @@ trackEvent("Error Occurred", {
 ========================= */
 
 trackEvent("Cutoff Meter Clicked", { surface: "target_page", click_target: "info_sheet", meter_status: "unlocked", max_marks: 150, cutoff_value: 90, is_early_estimate: false, is_cooling: false, counted_answers: 40, model_version: "v1" });
+
+/* =========================
+   REFERRAL (phase 163) — analytics approved 2026-12-06, spec: docs/phases/163-referral-system.md
+   "Analytics (approved 2026-12-06)". Server events are sent by the backend (AmplitudeService).
+========================= */
+
+// Server (AuthController / Truecaller signup): Signed Up gains referral fields.
+// referred = true only when the signup was linked to a valid invite code (self / invalid /
+// existing user = false). referral_code + referrer_id (inviter uuid) only when referred.
+// User property (setOnce): referred_by = inviter uuid, only when referred.
+// e.g. { signup_method: "phone_otp", referred: true, referral_code: "AB12CD", referrer_id: "<inviter uuid>" }
+
+// Payment Initiated / Checkout Opened / Payment Outcome (PayContext): is_referred = this checkout
+// gets the friend discount, referral_discount = rupees off (50; 137 for testers; 0 when none).
+// Paywalls work it out from the list price + the invite offer already cached (no request): false/0 without one.
+trackEvent("Checkout Opened", { billing_type: "one_time", plan: "229_onetime", price: 179, is_referred: true, referral_discount: 50 });
+
+// Server Payment Completed gains: is_referred (this payment is the friend's first payment that
+// counted for the referral), referral_discount (rupees off, 0 if none), referrer_id (only when
+// is_referred). Renewals: is_referred false.
+// Server: "Referral Reward Earned" (to the REFERRER) once per reward, after commit:
+//   friend_id, reward_days, hold_minutes, available_at (ISO 8601), saved_for_next_month,
+//   billing_type (auto_renew | one_time).
+// Server: "Referral Reward Reversed" (to the REFERRER) once per reward: friend_id,
+//   reason (refund | dispute | autopay_cancelled | admin), reward_days, after_hold
+//   (true = after the hold: month kept, only flagged for admin review).
+// Both set referrer user properties: referral_friends_joined, referral_friends_paid,
+// referral_months_earned (rewards not reversed).
+
+// Links into Refer & earn carry ?from= for [Amplitude] Page Viewed (the page ignores it):
+// learn_banner (Learn banner), profile (Profile menu), payment_success (payment success card).
+
+trackEvent("Referral Months Redeemed", { months: 2, courses: 2, months_left: 1, new_exams: 1, new_exam_names: ["HTET"] });

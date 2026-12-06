@@ -17,6 +17,9 @@ export type PaymentAttempt = {
   /** What was actually charged and where the order came from, for the return check. */
   price?: number;
   source?: string;
+  /** Phase 163 analytics: the invite discount of this order, kept for the return check's Payment Outcome. */
+  isReferred?: boolean;
+  referralDiscount?: number;
   /** CC-70: the student closed the "approve in your UPI app" sheet; don't reopen it for this attempt. */
   waitClosed?: boolean;
 };

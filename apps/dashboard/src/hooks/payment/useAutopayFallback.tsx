@@ -40,6 +40,11 @@ export function useAutopayFallback({
   stayOnFailure = false,
   /** CC-70: the page's own "approve the autopay" wait is running; its own return check holds off. */
   paused = false,
+  /**
+   * Phase 163: the one-time fallback's invite discount, from a page whose `price` is already
+   * discounted. Omitted = the payment hook works it out from `price` and the cached offer.
+   */
+  referralProps,
 }: {
   courseId: string;
   exam?: { id?: number; short_name?: string };
@@ -47,6 +52,7 @@ export function useAutopayFallback({
   returnCheck?: boolean;
   stayOnFailure?: boolean;
   paused?: boolean;
+  referralProps?: { is_referred: boolean; referral_discount: number };
 }) {
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
@@ -179,6 +185,7 @@ export function useAutopayFallback({
       source: AUTOPAY_FALLBACK_SOURCE,
       plan: ONE_TIME_PLAN,
     },
+    analyticsProps: referralProps,
   });
 
   const pay = () => {

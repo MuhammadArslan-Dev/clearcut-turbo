@@ -39,6 +39,21 @@ export function referralPriceFor(
   return plan && plan.pay_rupees < listPrice ? plan.pay_rupees : listPrice;
 }
 
+/**
+ * Phase 163 analytics: `is_referred` + `referral_discount` for a checkout of `variant` at its LIST
+ * price (before the invite discount). No offer / not eligible / plan without a discount = false, 0.
+ */
+export function referralPayProps(
+  variant: PaymentType,
+  listPrice: number,
+  offer: ReferralCheckoutOffer | null | undefined,
+): { is_referred: boolean; referral_discount: number } {
+  const list = Number(listPrice) || 0;
+  const off = Math.round((list - referralPriceFor(variant, list, offer)) * 100) / 100;
+  const referral_discount = off > 0 ? off : 0;
+  return { is_referred: referral_discount > 0, referral_discount };
+}
+
 /** Copy choice for the invite texts: one amount for every plan ("₹50 off"), or a per-plan special price. */
 export function friendOfferAmount(
   friendOffer: ReferralFriendOffer | undefined,

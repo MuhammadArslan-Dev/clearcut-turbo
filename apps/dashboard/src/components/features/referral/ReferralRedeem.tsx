@@ -247,7 +247,11 @@ export default function ReferralRedeem() {
           }
         : { course_id: r.key, months: alloc[r.key] },
     );
-    const newCount = chosenRows.filter((r) => r.isNew).length;
+    const chosenNew = chosenRows.filter((r) => r.isNew);
+    const newCount = chosenNew.length;
+    const newExamNames = chosenNew
+      .map((r) => r.exam?.exam_short_name ?? r.exam?.exam_name ?? "")
+      .filter(Boolean);
     redeem.mutate(
       { allocations, key: keyRef.current },
       {
@@ -260,6 +264,7 @@ export default function ReferralRedeem() {
             courses: allocations.length,
             months_left: Math.max(0, left),
             new_exams: newCount,
+            new_exam_names: newExamNames,
           });
           setConfirmOpen(false);
           setResult(res);

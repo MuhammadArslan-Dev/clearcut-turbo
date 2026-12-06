@@ -76,7 +76,7 @@ const SECTION_1: SidebarItem[] = [
     subtitle: "subtitle",
     icon: ReferralIcon,
     action: "link",
-    href: "/dashboard/referral",
+    href: "/dashboard/referral?from=profile",
     iconProps: {
       size: 24,
       color: "var(--icon-gray-subtle)",

@@ -58,7 +58,7 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
     return (
       <section aria-label={t("title")} className="relative">
         <Link
-          href="/dashboard/referral"
+          href="/dashboard/referral?from=learn_banner"
           className="group relative flex min-h-[132px] items-stretch gap-2 overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] p-4 pr-2 text-white no-underline md:min-h-[150px] md:p-5 md:pr-4"
         >
           {/* Lighter blue glow behind the picture (approved GPT banner design). */}
@@ -107,7 +107,7 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
         <div className="min-w-0">
           <p className="body-large !font-bold leading-snug text-surface-gray-normal">{title}</p>
           <p className="mt-0.5 body-small text-surface-gray-muted">{sub}</p>
-          <Link href="/dashboard/referral" className="mt-1 inline-block body-small !font-bold text-brand">
+          <Link href="/dashboard/referral?from=payment_success" className="mt-1 inline-block body-small !font-bold text-brand">
             {at("howItWorks")}
           </Link>
         </div>

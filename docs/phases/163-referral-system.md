@@ -121,6 +121,24 @@ The backend has a half-built, points-based referral system (50 % off + points �
   - `tests/Feature/AdminPanelTest.php`: its hand-built sqlite schema gains `u_referrals` + `referral_rewards` (the user page now reads them)
   - A used month is NOT reversed here: the page says to end that course's access on the user page (existing CourseAccess flow)
 
+### Analytics (approved 2026-12-06)
+
+Names and properties approved by the user; implemented on branches `referral-analytics` (FE + BE). Existing events get properties; only two new (server) events.
+
+**A. New properties on EXISTING events**
+1. `Signed Up` (backend, `AuthController::login` new-user branch + Truecaller `UserService::loginByPhone`): `referred` (bool: true only when this signup got linked to a valid invite code; false otherwise), `referral_code` (string, inviter's code, only when referred), `referrer_id` (string, inviter uuid, only when referred). User property `referred_by` = inviter uuid (only when referred; Signed Up is sent once per user). Sent after `handleRegistration`, from its result: a self-invite / invalid code / existing user = `referred: false` (an existing user gets no Signed Up at all).
+2. `Payment Initiated`, `Checkout Opened`, `Payment Outcome` (dashboard): `is_referred` (bool: this user is getting the friend discount on this checkout), `referral_discount` (number, ₹ off, e.g. 50 or 137 for testers; 0 when none). In `PayContext`; set on `payment/initiated` (one-time through `useRazorpayPayment`, autopay through `payFunnelProps`, the one-time fallback through `useAutopayFallback`) and on every other `useRazorpayPayment` caller (paywalls / modals): those work it out from their list price and the invite offer already in the query cache (no request added) — false / 0 without a cached offer. Also kept with the saved payment attempt, so the return-check Payment Outcome carries them. `payFunnelProps` is shared, so `Continue Free Clicked` on that page carries them too.
+3. `Payment Completed` (backend): `is_referred` (bool: this payment is the invited friend's first paid referral payment that counted for the referral, i.e. it created the reward), `referral_discount` (number ₹ off on that payment, 0 if none), `referrer_id` (inviter uuid, only when is_referred). Renewals: `is_referred: false`.
+4. `[Amplitude] Page Viewed` (no code event): links into Refer & earn carry `?from=`: Learn banner → `/dashboard/referral?from=learn_banner`; Profile Refer & earn row → `?from=profile`; payment-success referral card link → `?from=payment_success`. The referral pages ignore the param.
+5. `Referral Link Shared`: unchanged.
+6. `Referral Months Redeemed`: + `new_exam_names` (string[] of exam short names started with free months, [] when none). Existing props kept.
+
+**B. Two new backend events (sent to the REFERRER's uuid, after the DB transaction commits)**
+7. `Referral Reward Earned` — the invited friend's first payment created the referrer's reward (`recordFriendPayment`), once per reward (only a `joined` referral reaches it under the row lock; insert id `referral_reward_earned:<reward uuid>`): `friend_id` (friend uuid), `reward_days` (e.g. 30), `hold_minutes` (the hold used for this reward), `available_at` (ISO 8601), `saved_for_next_month` (bool: monthly cap reached so it is saved), `billing_type` (`auto_renew` | `one_time`, the friend's plan).
+8. `Referral Reward Reversed` — a reward was cancelled: `friend_id`, `reason` (`refund` | `dispute` | `autopay_cancelled` | `admin`), `reward_days`, `after_hold` (bool: the reversal came after the hold ended, so the month was NOT removed and the case was only flagged for admin review). From the webhook refund / dispute, autopay cancel and admin reverse. Once per reward: the in-hold reversal changes the status once; the after-hold flag sends only for the first flag; an admin reverse (`after_hold: false`, the admin removes the month) can still follow a flagged one. A same-payer reversal sends nothing (`same_payer` is not an approved reason).
+
+**C. Referrer user properties** (on events 7 and 8, computed at send time): `referral_friends_joined` (friends who joined with the code), `referral_friends_paid` (status paid / credited), `referral_months_earned` (rewards not reversed).
+
 ## 5. Decision log
 | Date | Question | Answer (who) |
 |---|---|---|

@@ -30,6 +30,8 @@ export interface AccountEventPayloads {
     months_left: number;
     /** How many of `courses` are exams started with free months (not joined before). */
     new_exams?: number;
+    /** Phase 163 analytics (2026-12-06): short names of those new exams; [] when none. */
+    new_exam_names: string[];
   };
 
   'Saved Images Deleted': {

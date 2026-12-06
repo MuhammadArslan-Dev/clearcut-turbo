@@ -38,6 +38,13 @@ export type PayContext = {
    * "unknown" (lib/payment/paymentDesign.ts `meterState`). Never causes a request in the current design.
    */
   meter_state?: string;
+  /**
+   * Phase 163 (analytics approved 2026-12-06): this checkout gets the invited friend's discount.
+   * Always sent on Payment Initiated / Checkout Opened / Payment Outcome (false where it can't apply).
+   */
+  is_referred?: boolean;
+  /** Phase 163: rupees off this checkout from the invite (e.g. 50, or 137 for testers); 0 when none. */
+  referral_discount?: number;
 };
 
 export function trackPaymentEvent<TName extends AnalyticsEventName>(
