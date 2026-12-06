@@ -168,5 +168,6 @@
     "learnSub": "तुमच्या मित्राला प्रत्येक plan वर special price · त्याच्या payment वर तुम्हाला {days} दिवस फ्री",
     "zoneSub": "तुम्ही cutoff च्या जवळ येत आहात. अभ्यासासाठी मित्राला आणा: त्याला special price, तुम्हाला {days} दिवस फ्री.",
     "paymentSub": "दुसरी exam {days} दिवस फ्री जोडा — तुमचा plan तसाच राहील. तुमच्या मित्राला special price."
-  }
+  },
+  "posterRow": "मित्रांना invite करण्यासाठी आमचा poster वापरा"
 }

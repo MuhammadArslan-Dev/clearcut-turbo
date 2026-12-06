@@ -50,12 +50,15 @@ export function ShareButtons({
   place,
   compact = false,
   posterOnDemand = false,
+  stacked = false,
 }: {
   summary: ReferralSummary;
   place: Place;
   compact?: boolean;
   /** Load the poster only when the finger touches Share (asks on busy pages: no image download on every visit). */
   posterOnDemand?: boolean;
+  /** Desktop invite card (approved referral page design): both buttons full width, Share below WhatsApp. */
+  stacked?: boolean;
 }) {
   const t = useTranslations("Referral");
   const text = useInviteText(summary);
@@ -97,7 +100,7 @@ export function ShareButtons({
 
   return (
     <div>
-      <div className="flex items-center gap-2">
+      <div className={stacked ? "flex flex-col gap-3" : "flex items-center gap-2"}>
         {/* External link: a plain <a> (DEVELOPMENT_RULES 2.1). */}
         <a
           href={whatsappShareUrl(text)}
@@ -113,7 +116,7 @@ export function ShareButtons({
           type="button"
           onClick={onShare}
           onPointerDown={requestPoster}
-          className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-primary-subtle)] bg-white text-brand !font-bold hover:bg-[var(--color-primary-bg-soft)] ${compact ? "min-h-11 px-3.5 body-medium" : "min-h-12 px-4 body-large"}`}
+          className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-primary-subtle)] bg-white text-brand !font-bold hover:bg-[var(--color-primary-bg-soft)] ${compact ? "min-h-11 px-3.5 body-medium" : "min-h-12 px-4 body-large"}`}
         >
           {compact && note ? <Check size={17} aria-hidden="true" /> : <Share2 size={compact ? 17 : 19} aria-hidden="true" />}
           {/* Compact (cards inside other pages): the message replaces the label, so the card needs no empty line below the buttons. */}
@@ -131,7 +134,16 @@ export function ShareButtons({
 }
 
 /** Link row with Copy (design linkRow). */
-export function InviteLinkRow({ summary, place }: { summary: ReferralSummary; place: Place }) {
+export function InviteLinkRow({
+  summary,
+  place,
+  large = false,
+}: {
+  summary: ReferralSummary;
+  place: Place;
+  /** Referral page (approved design): solid soft-blue row, bigger link text and Copy pill. */
+  large?: boolean;
+}) {
   const t = useTranslations("Referral");
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -151,17 +163,23 @@ export function InviteLinkRow({ summary, place }: { summary: ReferralSummary; pl
 
   return (
     <div>
-      <div className="flex items-center gap-2 rounded-xl border-[1.5px] border-dashed border-[var(--color-primary-subtle)] bg-[var(--color-primary-bg-soft)] py-1.5 pr-1.5 pl-3">
-        <Link2 size={16} className="shrink-0 text-brand" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate body-medium !font-bold text-surface-gray-normal" title={summary.link}>
+      <div
+        className={
+          large
+            ? "flex items-center gap-2.5 rounded-xl bg-[var(--color-primary-bg-soft)] py-2 pr-2 pl-3.5"
+            : "flex items-center gap-2 rounded-xl border-[1.5px] border-dashed border-[var(--color-primary-subtle)] bg-[var(--color-primary-bg-soft)] py-1.5 pr-1.5 pl-3"
+        }
+      >
+        <Link2 size={large ? 18 : 16} className="shrink-0 text-brand" aria-hidden="true" />
+        <span className={`min-w-0 flex-1 truncate body-medium !font-bold text-surface-gray-normal`} title={summary.link}>
           {shown}
         </span>
         <button
           type="button"
           onClick={onCopy}
-          className={`flex min-w-[88px] shrink-0 items-center justify-center gap-1 rounded-full px-3 py-1.5 body-small !font-bold text-white ${state === "copied" ? "bg-[var(--color-success)]" : "bg-brand"}`}
+          className={`flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full !font-bold text-white ${large ? "min-h-10 min-w-[88px] px-3.5 body-medium" : "min-w-[88px] px-3 py-1.5 body-small"} ${state === "copied" ? "bg-[var(--color-success)]" : "bg-brand"}`}
         >
-          {state === "copied" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+          {state === "copied" ? <Check size={large ? 16 : 14} aria-hidden="true" /> : <Copy size={large ? 16 : 14} aria-hidden="true" />}
           {state === "copied" ? t("copied") : t("copy")}
         </button>
       </div>

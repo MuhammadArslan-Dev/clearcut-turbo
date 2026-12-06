@@ -168,5 +168,6 @@
     "learnSub": "Your friend gets a special price on every plan · you get {days} days free when they pay",
     "zoneSub": "You are getting closer. Bring a study partner: they get a special price, you get {days} days free.",
     "paymentSub": "Add another exam free for {days} days — your plan stays as it is. Your friend gets a special price."
-  }
+  },
+  "posterRow": "Use our poster to invite friends"
 }

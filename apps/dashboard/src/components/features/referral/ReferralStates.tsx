@@ -41,19 +41,21 @@ export function ReferralSkeleton({ page = "home" }: { page?: "home" | "progress"
     );
   }
   return (
-    <div className="mx-auto w-full max-w-[1100px] pb-6 md:grid md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] md:gap-6 md:px-6 md:pt-4">
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-[230px] w-full rounded-none md:rounded-2xl" />
-        <div className="flex flex-col gap-3 px-4 md:px-0">
-          <Skeleton className="h-[92px] w-full rounded-2xl md:hidden" />
-          <Skeleton className="h-6 w-32 rounded" />
-          <Skeleton className="h-[110px] w-full rounded-2xl" />
-          <Skeleton className="h-[48px] w-full rounded-xl" />
+    <div className="mx-auto w-full max-w-[1100px] pb-6 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-start md:gap-6 md:px-6 md:pt-5">
+      <div className="flex flex-col gap-4 md:gap-5">
+        {/* Hero: full-bleed on phones, rounded card on desktop. */}
+        <Skeleton className="h-[302px] w-full rounded-none md:h-[420px] md:rounded-2xl" />
+        <div className="flex flex-col gap-4 px-4 md:gap-5 md:px-0">
+          <Skeleton className="h-[124px] w-full rounded-2xl md:hidden" />
+          <Skeleton className="mt-2 h-7 w-40 rounded md:hidden" />
+          <Skeleton className="h-[150px] w-full rounded-2xl md:h-[210px]" />
+          <Skeleton className="h-[136px] w-full rounded-2xl md:hidden" />
+          <Skeleton className="h-[58px] w-full rounded-2xl" />
         </div>
       </div>
-      <div className="hidden flex-col gap-4 md:flex">
-        <Skeleton className="h-[260px] w-full rounded-2xl" />
-        <Skeleton className="h-[120px] w-full rounded-2xl" />
+      <div className="hidden flex-col gap-5 md:flex">
+        <Skeleton className="h-[420px] w-full rounded-2xl" />
+        <Skeleton className="h-[170px] w-full rounded-2xl" />
       </div>
     </div>
   );

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { ChevronRight, Gift, Info, Share2, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -13,7 +12,15 @@ import { useReferralSummary } from "./hooks/useReferral";
 import type { ReferralSummary } from "@/lib/api/referral";
 import { cta } from "./cta";
 
-/** Phase 163: the referral page — design 2A (phones) and 7A (desktop). */
+/** Approved students illustration (same asset as the Learn referral banner). */
+const HERO_ART = "/images/referral/refer-students.webp";
+
+/**
+ * Phase 163: the referral page. Layout = client-approved redesign (2026-12-06):
+ * phones — full-bleed hero (illustration right, reward cards inside), invite link
+ * card, How it works, Your progress, T&C row, sticky WhatsApp/Share bar;
+ * desktop — hero + How it works + T&C left, sticky invite card + progress right.
+ */
 export default function ReferralHome() {
   const t = useTranslations("Referral");
   const { data: summary, isLoading, isError } = useReferralSummary();
@@ -29,66 +36,67 @@ export default function ReferralHome() {
     );
   }
 
-  const share = <ShareButtons summary={summary} place="referral_page" />;
-
   return (
-    <ReferralLayout title={t("title")} backHref="/dashboard/profile" footer={summary.is_active ? share : undefined}>
-      <div className="mx-auto w-full max-w-[1100px] pb-6 md:px-6 md:pt-4">
+    <ReferralLayout
+      title={t("title")}
+      backHref="/dashboard/profile"
+      footer={summary.is_active ? <ShareButtons summary={summary} place="referral_page" /> : undefined}
+    >
+      <div className="mx-auto w-full max-w-[1100px] pb-6 md:px-6 md:pt-5">
         {!summary.is_active && (
-          <p className="m-4 rounded-xl border border-[var(--border-gray-subtle)] bg-white p-3 body-medium text-surface-gray-muted md:mx-0">
+          <p className="m-4 rounded-xl border border-[var(--border-gray-subtle)] bg-white p-3 body-medium text-surface-gray-muted md:mx-0 md:mt-0">
             {t("inactive")}
           </p>
         )}
 
-        <div className="md:grid md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] md:items-start md:gap-6">
-          <div>
+        <div className="md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-start md:gap-6">
+          <div className="flex flex-col gap-4 md:gap-5">
             <Hero summary={summary} />
 
-            {/* Phones: the link card overlaps the hero's bottom edge (design 2A). */}
+            {/* Phones: the invite link card sits below the hero. */}
             {summary.is_active && (
-              <div className="relative z-[1] -mt-5 px-4 md:hidden">
+              <div className="px-4 md:hidden">
                 <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5">
-                  <p className="mb-2 body-small !font-bold text-surface-gray-muted">
-                    {offerCopy("linkLabel")}
-                  </p>
-                  <InviteLinkRow summary={summary} place="referral_page" />
+                  <p className="mb-2.5 body-medium text-surface-gray-muted">{offerCopy("linkLabel")}</p>
+                  <InviteLinkRow summary={summary} place="referral_page" large />
                 </div>
               </div>
             )}
 
-            <h2 className="mx-4 mt-6 mb-2.5 heading-medium !font-bold text-surface-gray-normal md:mx-0">{t("howItWorks")}</h2>
             <div className="px-4 md:px-0">
               <Steps summary={summary} />
             </div>
 
-            <div className="mt-3.5 px-4 md:hidden">
+            <div className="px-4 md:hidden">
               <ProgressMini summary={summary} />
             </div>
 
-            <div className="mt-3.5 px-4 md:px-0">
+            <div className="px-4 md:px-0">
               <button
                 type="button"
                 onClick={() => setRulesOpen(true)}
-                className="flex w-full items-center gap-2.5 rounded-xl border border-[var(--border-gray-subtle)] bg-white px-3.5 py-3 text-left body-medium !font-bold text-surface-gray-muted"
+                className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-4 py-4 text-left body-large text-surface-gray-muted hover:bg-[var(--background-gray-subtle)]"
               >
-                <Info size={16} aria-hidden="true" />
+                <Info size={20} className="shrink-0" aria-hidden="true" />
                 <span className="flex-1">{t("rulesButton")}</span>
-                <ChevronRight size={16} aria-hidden="true" />
+                <ChevronRight size={20} className="shrink-0" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          {/* Desktop right column (design 7A): invite card + progress, sticky. */}
-          <aside className="hidden md:sticky md:top-2 md:flex md:flex-col md:gap-4">
+          {/* Desktop right column: invite card + progress, sticky. */}
+          <aside className="hidden md:sticky md:top-4 md:flex md:flex-col md:gap-5">
             {summary.is_active && (
-              <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-5">
-                <p className="heading-medium !font-bold text-surface-gray-normal">{t("inviteFriends")}</p>
-                <p className="mt-0.5 body-small !font-semibold text-brand">{t(`heroLine.${summary.user_type}`)}</p>
-                <div className="mt-3">
-                  <InviteLinkRow summary={summary} place="referral_page" />
+              <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-6">
+                <p className="heading-xlarge !font-extrabold text-surface-gray-normal">{t("inviteFriends")}</p>
+                <p className="mt-1 body-large text-surface-gray-muted">{t(`heroLine.${summary.user_type}`)}</p>
+                <div className="mt-5">
+                  <InviteLinkRow summary={summary} place="referral_page" large />
                 </div>
-                <div className="mt-3">{share}</div>
-                <PosterPreview link={summary.link} />
+                <div className="mt-5">
+                  <ShareButtons summary={summary} place="referral_page" stacked />
+                </div>
+                <PosterRow link={summary.link} />
               </div>
             )}
             <ProgressMini summary={summary} />
@@ -101,24 +109,37 @@ export default function ReferralHome() {
   );
 }
 
-/** Design 7A: the poster that goes with every share. Hidden if it cannot load (e.g. before landing is deployed). */
-function PosterPreview({ link }: { link: string }) {
+/**
+ * "Use our poster to invite friends": opens the share poster (landing's
+ * `/r/{code}/opengraph-image`) in a new tab, where it can be saved or shared.
+ * Hidden when the poster cannot load (e.g. before landing is deployed).
+ */
+function PosterRow({ link }: { link: string }) {
   const t = useTranslations("Referral");
   const [failed, setFailed] = useState(false);
   if (failed) return null;
+  const poster = `${link.replace(/\/$/, "")}/opengraph-image`;
   return (
-    <div className="mt-1 flex items-center gap-2.5 rounded-xl bg-[var(--background-gray-subtle)] p-2">
-      <Image
-        src={`${link.replace(/\/$/, "")}/opengraph-image`}
+    // External URL (landing): a plain <a> (DEVELOPMENT_RULES 2.1).
+    <a
+      href={poster}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center gap-3 rounded-xl bg-[var(--background-gray-subtle)] p-3 no-underline hover:bg-[var(--color-primary-bg-soft)]"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={poster}
         alt=""
-        width={96}
-        height={50}
-        unoptimized
+        width={64}
+        height={34}
+        loading="lazy"
         onError={() => setFailed(true)}
-        className="h-[50px] w-[96px] shrink-0 rounded-md object-cover"
+        className="h-[34px] w-16 shrink-0 rounded-md object-cover"
       />
-      <p className="body-xsmall text-surface-gray-muted">{t("posterNote")}</p>
-    </div>
+      <span className="min-w-0 flex-1 body-medium text-surface-gray-muted">{t("posterRow")}</span>
+      <ChevronRight size={18} className="shrink-0 text-surface-gray-muted" aria-hidden="true" />
+    </a>
   );
 }
 
@@ -126,37 +147,64 @@ function Hero({ summary }: { summary: ReferralSummary }) {
   const t = useTranslations("Referral");
   const offerCopy = useFriendOfferCopy(summary);
   return (
-    <section className="relative overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 pb-9 text-white md:rounded-2xl md:px-7 md:pt-7 md:pb-7">
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-highlight-yellow-bg)] px-2.5 py-0.5 body-xsmall !font-bold text-[var(--color-highlight-yellow-text)]">
-        <Gift size={12} aria-hidden="true" />
-        {t("heroPill")}
-      </span>
-      <h2 className="mt-2.5 text-white heading-xlarge !font-extrabold leading-tight md:display-small">
-        {t("heroTitleA")}
-        <br />
-        {t("heroTitleB")}
-      </h2>
-      <p className="mt-1.5 body-medium !font-semibold text-white/85">{t(`heroLine.${summary.user_type}`)}</p>
+    <section className="relative overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-5 text-white md:rounded-2xl md:px-8 md:pt-8 md:pb-7">
+      {/* Lighter blue glow behind the picture (same treatment as the Learn banner). */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70"
+      />
+      <div className="relative flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          <span className="inline-flex items-center rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1 body-small !font-bold text-[var(--color-highlight-yellow-text)] md:px-4 md:py-1.5">
+            {t("heroPill")}
+          </span>
+          {/* Typography classes take no breakpoint variants (plain CSS), so the size switch is two spans. */}
+          <h2 className="mt-3 !font-extrabold text-white md:mt-4">
+            <span className="block heading-xlarge !leading-tight md:hidden">
+              {t("heroTitleA")}
+              <br />
+              {t("heroTitleB")}
+            </span>
+            <span className="hidden display-small !leading-[1.1] md:block">
+              {t("heroTitleA")}
+              <br />
+              {t("heroTitleB")}
+            </span>
+          </h2>
+          <p className="mt-2 body-medium !font-semibold text-white/90">{t(`heroLine.${summary.user_type}`)}</p>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={HERO_ART}
+          alt=""
+          width={288}
+          height={288}
+          className="-mr-2 h-[150px] w-[150px] shrink-0 object-contain md:-mr-3 md:h-[230px] md:w-[230px]"
+        />
+      </div>
 
-      <div className="mt-4 grid max-w-[560px] grid-cols-2 gap-2.5">
-        <div className="overflow-hidden rounded-2xl bg-white">
-          <p className="bg-[var(--color-success)] px-3 py-1.5 body-xsmall !font-bold text-white">{t("youGet")}</p>
-          <div className="px-3 pt-2 pb-2.5">
-            <p className="heading-small !font-extrabold text-surface-gray-normal">{t("youGetValue", { days: summary.offer.reward_days })}</p>
-            <p className="body-xsmall text-surface-gray-muted">{t(`youGetSub.${summary.user_type}`)}</p>
-          </div>
-        </div>
-        <div className="overflow-hidden rounded-2xl bg-white">
-          <p className="bg-brand px-3 py-1.5 body-xsmall !font-bold text-white">{t("friendGets")}</p>
-          <div className="px-3 pt-2 pb-2.5">
-            <p className="heading-small !font-extrabold text-surface-gray-normal">
-              {offerCopy("friendGetsValue")}
-            </p>
-            <p className="body-xsmall text-surface-gray-muted">{t("friendGetsSub")}</p>
-          </div>
-        </div>
+      <div className="relative mt-4 grid grid-cols-2 gap-3 md:mt-5 md:gap-4">
+        <RewardCard
+          head={t("youGet")}
+          headClass="bg-[var(--color-success)]"
+          value={t("youGetValue", { days: summary.offer.reward_days })}
+          sub={t(`youGetSub.${summary.user_type}`)}
+        />
+        <RewardCard head={t("friendGets")} headClass="bg-brand" value={offerCopy("friendGetsValue")} sub={t("friendGetsSub")} />
       </div>
     </section>
+  );
+}
+
+function RewardCard({ head, headClass, value, sub }: { head: string; headClass: string; value: string; sub: string }) {
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white">
+      <p className={`${headClass} px-3 py-1.5 body-small !font-bold text-white md:px-4 md:py-2`}>{head}</p>
+      <div className="px-3 pt-2 pb-3 md:px-4 md:pt-3 md:pb-4">
+        <p className="heading-large !font-extrabold text-surface-gray-normal">{value}</p>
+        <p className="mt-0.5 body-small text-surface-gray-muted">{sub}</p>
+      </div>
+    </div>
   );
 }
 
@@ -164,27 +212,34 @@ function Steps({ summary }: { summary: ReferralSummary }) {
   const t = useTranslations("Referral");
   const offerCopy = useFriendOfferCopy(summary);
   const steps = [
-    { icon: <Share2 size={18} aria-hidden="true" />, title: t("step1"), sub: t("step1Sub") },
-    { icon: <Users size={18} aria-hidden="true" />, title: t("step2"), sub: offerCopy("step2Sub") },
-    { icon: <Gift size={18} aria-hidden="true" />, title: t("step3"), sub: t("step3Sub", { hours: summary.offer.hold_hours }), last: true },
+    { icon: <Share2 size={22} aria-hidden="true" />, title: t("step1"), sub: t("step1Sub") },
+    { icon: <Users size={22} aria-hidden="true" />, title: t("step2"), sub: offerCopy("step2Sub") },
+    { icon: <Gift size={22} aria-hidden="true" />, title: t("step3"), sub: t("step3Sub", { hours: summary.offer.hold_hours }), last: true },
   ];
   return (
-    <ol className="flex items-start rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-2 py-3.5">
-      {steps.map((s, i) => (
-        <React.Fragment key={s.title}>
-          <li className="flex min-w-0 flex-1 flex-col items-center text-center">
-            <span
-              className={`mb-1.5 flex h-10 w-10 items-center justify-center rounded-full ${s.last ? "bg-[var(--color-success)] text-white" : "bg-[var(--color-primary-bg-soft)] text-brand"}`}
-            >
-              {s.icon}
-            </span>
-            <p className="body-small !font-bold leading-tight text-surface-gray-normal">{s.title}</p>
-            <p className="mt-0.5 body-xsmall leading-tight text-surface-gray-muted">{s.sub}</p>
-          </li>
-          {i < steps.length - 1 && <ChevronRight size={14} className="mt-3 shrink-0 text-surface-gray-muted" aria-hidden="true" />}
-        </React.Fragment>
-      ))}
-    </ol>
+    <section>
+      {/* Phones: title above the card; desktop: inside it (approved design). */}
+      <h2 className="mt-2 mb-3 heading-large !font-bold text-surface-gray-normal md:hidden">{t("howItWorks")}</h2>
+      <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-1 py-5 md:px-6 md:py-6">
+        <p className="mb-5 hidden heading-large !font-bold text-surface-gray-normal md:block">{t("howItWorks")}</p>
+        <ol className="flex items-start">
+          {steps.map((s, i) => (
+            <React.Fragment key={s.title}>
+              <li className="flex min-w-0 flex-1 flex-col items-center text-center">
+                <span
+                  className={`mb-2.5 flex h-12 w-12 items-center justify-center rounded-full md:h-14 md:w-14 ${s.last ? "bg-[var(--color-success)] text-white" : "bg-[var(--color-primary-bg-soft)] text-brand"}`}
+                >
+                  {s.icon}
+                </span>
+                <p className="body-medium !font-bold leading-tight text-surface-gray-normal">{s.title}</p>
+                <p className="mt-1 body-small leading-tight text-surface-gray-muted">{s.sub}</p>
+              </li>
+              {i < steps.length - 1 && <ChevronRight size={16} className="mt-4 shrink-0 text-surface-gray-muted md:mt-5" aria-hidden="true" />}
+            </React.Fragment>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
@@ -192,22 +247,22 @@ function ProgressMini({ summary }: { summary: ReferralSummary }) {
   const t = useTranslations("Referral");
   const s = summary.stats;
   return (
-    <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5">
-      <div className="flex items-center gap-3">
+    <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 md:p-6">
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="body-large !font-bold text-surface-gray-normal">{t("progressTitle")}</p>
-          <p className="body-small text-surface-gray-muted">
+          <p className="heading-large !font-bold text-surface-gray-normal">{t("progressTitle")}</p>
+          <p className="mt-1 body-medium text-surface-gray-muted">
             {t("progressLine", { joined: s.friends_joined, paid: s.friends_paid, earned: s.months_earned })}
           </p>
         </div>
-        <Link href="/dashboard/referral/progress" className="shrink-0 body-medium !font-bold text-brand">
+        <Link href="/dashboard/referral/progress" className="mt-1 shrink-0 body-large !font-bold text-brand">
           {t("seeAll")}
         </Link>
       </div>
       {s.months_ready > 0 && (
-        <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-[var(--color-success-bg-soft)] px-3 py-2.5">
-          <Gift size={20} className="shrink-0 text-[var(--color-success-strong)]" aria-hidden="true" />
-          <p className="min-w-0 flex-1 body-medium !font-bold text-surface-gray-normal">{t("readyLine", { count: s.months_ready })}</p>
+        <div className="mt-4 flex items-center gap-3 rounded-xl bg-[var(--color-success-bg-soft)] px-4 py-3">
+          <Gift size={24} className="shrink-0 text-[var(--color-success-strong)]" aria-hidden="true" />
+          <p className="min-w-0 flex-1 body-large !font-bold text-[var(--color-success-strong)]">{t("readyLine", { count: s.months_ready })}</p>
           <Link href="/dashboard/referral/redeem" className={cta("success", "sm")}>
             {t("use")}
           </Link>
