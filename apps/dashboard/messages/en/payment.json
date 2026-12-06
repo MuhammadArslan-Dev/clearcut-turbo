@@ -132,5 +132,8 @@
     "discountAnyPlan": "₹{amount} off on any plan you pick",
     "discountTag": "−₹{amount}",
     "autopayFirstMonth": "First month ₹{first}, then ₹{price}/month · Autopay"
+  },
+  "referralSpecial": {
+    "discountAnyPlan": "Special invite price on every plan"
   }
 }

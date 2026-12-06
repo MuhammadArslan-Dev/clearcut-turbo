@@ -45,5 +45,26 @@
     "cta": "Get OTP & continue",
     "ctaNote": "₹{amount} off on your first payment",
     "examsTitle": "Prepare for"
+  },
+  "referralInviteOffer": {
+    "metaDescriptionPay": "Pay just ₹{pay} for your first payment on any Clear Cutoff plan.",
+    "metaDescriptionSpecial": "Get a special price on your first payment on every Clear Cutoff plan.",
+    "stubOnly": "ONLY",
+    "stubSpecial": "SPECIAL",
+    "offerTitlePay": "Pay just ₹{pay} on any plan",
+    "offerTitleSpecial": "Special price on every plan",
+    "ctaNotePay": "Just ₹{pay} for your first payment",
+    "ctaNoteSpecial": "Special price on your first payment",
+    "posterOff": "₹{amount} OFF",
+    "posterPay": "Pay just ₹{pay}",
+    "posterSpecial": "Special price",
+    "posterSubOff": "on your first payment · any plan",
+    "posterSubPay": "for your first payment · any plan",
+    "posterSubSpecial": "on every plan · first payment",
+    "posterInvited": "{name} invited you",
+    "posterInvitedBy": "Invited by {name}",
+    "posterJoin": "Join with your friend's link",
+    "posterMore": "+{count} more",
+    "posterAlt": "Clear Cutoff invite"
   }
 }

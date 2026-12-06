@@ -8,11 +8,13 @@ import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
 import { Modal } from "@/components/features/Sheets/Modal";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { ReferralSummary, ReferralUserType } from "@/lib/api/referral";
+import { friendOfferAmount } from "@/lib/payment/referralPrice";
 import { cta } from "./cta";
 
 /** Phase 163 (design 2D): every rule in one sheet; the user's own case is marked "YOU". BottomSheet on phones, Modal on desktop (app pattern). */
 export default function RulesSheet({ open, onClose, summary }: { open: boolean; onClose: () => void; summary: ReferralSummary }) {
   const t = useTranslations("Referral.rules");
+  const rt = useTranslations("Referral");
   const isMobile = useIsMobile();
   const Container = useMemo(() => (isMobile ? BottomSheet : Modal), [isMobile]);
   const { offer } = summary;
@@ -23,7 +25,10 @@ export default function RulesSheet({ open, onClose, summary }: { open: boolean; 
   ];
   const rules = [
     t("r1", { hours: offer.hold_hours }),
-    t("r2", { amount: offer.friend_discount_rupees }),
+    (() => {
+      const friend = friendOfferAmount(offer.friend_offer, offer.friend_discount_rupees);
+      return friend.kind === "flat" ? t("r2", { amount: friend.amount }) : rt("special.r2");
+    })(),
     t("r3", { cap: offer.monthly_cap }),
     t("r4"),
     t("r5"),

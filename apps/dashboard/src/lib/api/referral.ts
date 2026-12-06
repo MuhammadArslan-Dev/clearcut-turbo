@@ -9,18 +9,72 @@ type Envelope<T> = { data?: T };
 
 /* ---------------- checkout (R4) ---------------- */
 
-/** The invite offer for the signed-in user's next payment. Display only — the server applies it. */
+/**
+ * One plan's invite price. Keys (backend FriendDiscount): `onetime_1month`, `onetime_1year`,
+ * `autopay_<subscription plan id>`. A plan missing from `plans` gets no discount.
+ */
+export interface ReferralPlanPrice {
+  list_rupees: number;
+  pay_rupees: number;
+  discount_rupees: number;
+}
+
+/**
+ * The invite offer for the signed-in user's next payment. Display only — the server applies it.
+ * The amount is set per plan by an admin (/admin/settings): `same_for_all` false = the price differs
+ * by plan (e.g. testers "pay ₹2 on every plan"). `plans` is null only from an older backend, which
+ * took `discount_rupees` off every plan.
+ */
 export type ReferralCheckoutOffer =
-  | { applied: true; referrer_first_name: string | null; discount_rupees: number }
+  | {
+      applied: true;
+      referrer_first_name: string | null;
+      discount_rupees: number;
+      same_for_all: boolean;
+      plans: Record<string, ReferralPlanPrice> | null;
+    }
   | { applied: false };
 
+function parsePlans(raw: unknown): Record<string, ReferralPlanPrice> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return Array.isArray(raw) ? {} : null;
+  const out: Record<string, ReferralPlanPrice> = {};
+  for (const [key, v] of Object.entries(raw as Record<string, Partial<ReferralPlanPrice>>)) {
+    if (v && typeof v.pay_rupees === "number" && typeof v.list_rupees === "number" && v.pay_rupees >= 1) {
+      out[key] = { list_rupees: v.list_rupees, pay_rupees: v.pay_rupees, discount_rupees: v.list_rupees - v.pay_rupees };
+    }
+  }
+  return out;
+}
+
 export async function getReferralCheckoutOffer(): Promise<ReferralCheckoutOffer> {
-  const res = await apiFetch<Envelope<ReferralCheckoutOffer>>("/v2/referral/checkout-offer");
+  const res = await apiFetch<Envelope<ReferralCheckoutOffer & { plans?: unknown; same_for_all?: unknown }>>(
+    "/v2/referral/checkout-offer",
+  );
   const d = res?.data;
   if (d && d.applied === true && typeof d.discount_rupees === "number" && d.discount_rupees > 0) {
-    return { applied: true, referrer_first_name: d.referrer_first_name ?? null, discount_rupees: d.discount_rupees };
+    return {
+      applied: true,
+      referrer_first_name: d.referrer_first_name ?? null,
+      discount_rupees: d.discount_rupees,
+      same_for_all: d.same_for_all !== false,
+      plans: parsePlans(d.plans),
+    };
   }
   return { applied: false };
+}
+
+/**
+ * How the referrer's screens describe the friend's offer (summary `offer.friend_offer`):
+ * the same amount off every plan ("₹50 off"), or a price that differs by plan ("special price").
+ * Missing from an older backend: treat as the same `friend_discount_rupees` on every plan.
+ */
+export interface ReferralFriendOffer {
+  applies: boolean;
+  same_for_all: boolean;
+  discount_rupees: number;
+  max_discount_rupees: number;
+  /** The first payment when every plan costs the same after the discount (e.g. ₹2), else null. */
+  same_pay_rupees?: number | null;
 }
 
 /* ---------------- referrer (R6) ---------------- */
@@ -33,7 +87,9 @@ export interface ReferralSummary {
   link: string;
   user_type: ReferralUserType;
   offer: {
+    /** Smallest discount any plan gets (legacy single amount). */
     friend_discount_rupees: number;
+    friend_offer?: ReferralFriendOffer;
     reward_days: number;
     hold_hours: number;
     monthly_cap: number;

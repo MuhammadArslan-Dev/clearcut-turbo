@@ -61,11 +61,13 @@ export interface PaymentDesignNewProps {
   sheets: ReactNode;
   /**
    * Phase 163: the invite offer. `prices` are then already discounted; the cards show the list price struck
-   * through with "−₹50" and the autopay line says "first month ₹X, then ₹Y". Omitted = unchanged.
+   * through with that plan's own "−₹X" and the autopay line says "first month ₹X, then ₹Y". Omitted = unchanged.
+   * `sameForAll` false = the admin set a different price per plan (the strip then says "special price").
    */
   referral?: {
     referrerFirstName: string | null;
     discountRupees: number;
+    sameForAll?: boolean;
     listPrices: { onetime: number; autopay: number; year: number };
   };
 }
@@ -231,7 +233,10 @@ export default function PaymentDesignNew({
   const referralT = useTranslations("payment.referral");
   const strike = (key: "onetime" | "autopay" | "year", promo: number) =>
     referral && prices[key] < referral.listPrices[key]
-      ? { strikePrice: `₹${referral.listPrices[key]}`, discountTag: referralT("discountTag", { amount: referral.discountRupees }) }
+      ? {
+          strikePrice: `₹${referral.listPrices[key]}`,
+          discountTag: referralT("discountTag", { amount: Math.round((referral.listPrices[key] - prices[key]) * 100) / 100 }),
+        }
       : { strikePrice: `₹${promo}` };
   const t = useTranslations("payment.design");
   const modalT = useTranslations("modals.unlockFullAccessModal");
@@ -326,7 +331,11 @@ export default function PaymentDesignNew({
           <div className="flex flex-col gap-3 lg:h-full lg:rounded-t-xl lg:bg-white lg:p-5 lg:pb-3">
             <p className="heading-large !font-bold text-surface-gray-normal">{modalT("choosePlan")}</p>
             {referral && (
-              <ReferralInviteStrip referrerFirstName={referral.referrerFirstName} discountRupees={referral.discountRupees} />
+              <ReferralInviteStrip
+                referrerFirstName={referral.referrerFirstName}
+                discountRupees={referral.discountRupees}
+                sameForAll={referral.sameForAll}
+              />
             )}
             <div className="flex flex-col gap-2.5" role="radiogroup" aria-label={modalT("choosePlan")}>
               <PlanCard

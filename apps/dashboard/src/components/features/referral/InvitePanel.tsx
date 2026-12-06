@@ -6,6 +6,7 @@ import { Check, Copy, Link2, Share2 } from "lucide-react";
 import { WhatsappIcon } from "@/components/ui/icons";
 import { trackEvent } from "@/lib/analytics/browser";
 import type { ReferralSummary } from "@/lib/api/referral";
+import { friendOfferAmount } from "@/lib/payment/referralPrice";
 import { copyText, loadInvitePoster, shareInvite, whatsappShareUrl } from "@/lib/referral/share";
 
 type Place = "referral_page" | "referral_progress" | "referral_redeem" | "learn_banner" | "payment_success" | "meter_zone";
@@ -14,7 +15,33 @@ type Place = "referral_page" | "referral_progress" | "referral_redeem" | "learn_
 export function useInviteText(summary: ReferralSummary | undefined) {
   const t = useTranslations("Referral");
   if (!summary) return "";
-  return t("shareText", { amount: summary.offer.friend_discount_rupees, link: summary.link });
+  const offer = friendOfferAmount(summary.offer.friend_offer, summary.offer.friend_discount_rupees);
+  return offer.kind === "flat"
+    ? t("shareText", { amount: offer.amount, link: summary.link })
+    : t("special.shareText", { link: summary.link });
+}
+
+/**
+ * Texts that name the friend's offer: "₹50 off" when every plan gets the same amount, the
+ * "special price" wording (`Referral.special.*`) when the admin set a different price per plan.
+ */
+export function useFriendOfferCopy(summary: ReferralSummary | undefined) {
+  const t = useTranslations("Referral");
+  return (key: "linkLabel" | "friendGetsValue" | "step2Sub" | "progress.remindText", link = ""): string => {
+    if (!summary) return "";
+    const offer = friendOfferAmount(summary.offer.friend_offer, summary.offer.friend_discount_rupees);
+    if (offer.kind === "flat") return t(key, { amount: offer.amount, link });
+    switch (key) {
+      case "linkLabel":
+        return t("special.linkLabel");
+      case "friendGetsValue":
+        return t("special.friendGetsValue");
+      case "step2Sub":
+        return t("special.step2Sub");
+      default:
+        return t("special.remindText", { link });
+    }
+  };
 }
 
 /** WhatsApp + "Share" (phone share sheet; copies when there is none). Design: shareBtns. */

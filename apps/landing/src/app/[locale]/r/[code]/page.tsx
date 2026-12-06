@@ -9,7 +9,7 @@ import { routing } from "@/i18n/routing";
 import { Link, redirect } from "@/i18n/navigation";
 import MainAppLogo from "@/components/icons/main-app-logo";
 import RememberReferralCode from "@/components/pages/referral/RememberReferralCode";
-import { lookupReferralCode } from "@/lib/api/referral";
+import { DEFAULT_FRIEND_OFFER, lookupReferralCode } from "@/lib/api/referral";
 import { getActiveExams } from "@/lib/api/exams";
 import { toLocale } from "@/lib/i18n/config";
 import { pageTitle } from "@/lib/seo/metadata";
@@ -30,17 +30,22 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ locale: string; code: string }> };
 
-const DEFAULT_DISCOUNT = 50;
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, code } = await params;
   const t = await getTranslations({ locale: toLocale(locale), namespace: "referralInvite" });
+  const ot = await getTranslations({ locale: toLocale(locale), namespace: "referralInviteOffer" });
   const normalized = normalizeReferralCode(code);
   const lookup = normalized ? await lookupReferralCode(normalized) : { status: "invalid" as const };
   const name = lookup.status === "valid" ? lookup.referrerFirstName : null;
-  const amount = lookup.status === "valid" ? lookup.discountRupees : DEFAULT_DISCOUNT;
+  const offer = lookup.status === "valid" ? lookup.offer : DEFAULT_FRIEND_OFFER;
   const title = name ? t("metaTitle", { name }) : t("metaTitleNoName");
-  const description = t("metaDescription", { amount });
+  const description =
+    offer.kind === "flat"
+      ? t("metaDescription", { amount: offer.amount })
+      : offer.kind === "pay"
+        ? ot("metaDescriptionPay", { pay: offer.pay })
+        : ot("metaDescriptionSpecial");
 
   return {
     title: pageTitle(title),
@@ -63,8 +68,22 @@ export default async function ReferralInvitePage({ params }: Params) {
   }
 
   const t = await getTranslations({ locale: toLocale(locale), namespace: "referralInvite" });
+  const ot = await getTranslations({ locale: toLocale(locale), namespace: "referralInviteOffer" });
   const name = lookup.status === "valid" ? lookup.referrerFirstName : null;
-  const amount = lookup.status === "valid" ? lookup.discountRupees : DEFAULT_DISCOUNT;
+  // What the friend gets, as the admin set it: ₹X off every plan, the same ₹Y on every plan, or a per-plan price.
+  const offer = lookup.status === "valid" ? lookup.offer : DEFAULT_FRIEND_OFFER;
+  const offerTitle =
+    offer.kind === "flat"
+      ? t("offerTitle", { amount: offer.amount })
+      : offer.kind === "pay"
+        ? ot("offerTitlePay", { pay: offer.pay })
+        : ot("offerTitleSpecial");
+  const ctaNote =
+    offer.kind === "flat"
+      ? t("ctaNote", { amount: offer.amount })
+      : offer.kind === "pay"
+        ? ot("ctaNotePay", { pay: offer.pay })
+        : ot("ctaNoteSpecial");
   const storedCode = lookup.status === "valid" ? lookup.code : (normalized as string);
   const benefits = [t("benefit1"), t("benefit2"), t("benefit3"), t("benefit4")];
   // Every exam that is active in the backend (cached 1 h; static snapshot if the API is down).
@@ -107,15 +126,21 @@ export default async function ReferralInvitePage({ params }: Params) {
           <div className="flex">
             <div className="flex w-[96px] shrink-0 flex-col items-center justify-center rounded-tl-2xl bg-success py-4 text-white">
               <Gift size={20} aria-hidden="true" />
-              <span className="mt-1 heading-medium !font-extrabold leading-none">₹{amount}</span>
-              <span className="mt-0.5 body-xsmall !font-bold tracking-wide">OFF</span>
+              {offer.kind === "special" ? (
+                <span className="mt-1 body-small !font-extrabold tracking-wide">{ot("stubSpecial")}</span>
+              ) : (
+                <>
+                  <span className="mt-1 heading-medium !font-extrabold leading-none">₹{offer.kind === "flat" ? offer.amount : offer.pay}</span>
+                  <span className="mt-0.5 body-xsmall !font-bold tracking-wide">{offer.kind === "flat" ? "OFF" : ot("stubOnly")}</span>
+                </>
+              )}
             </div>
             <div className="min-w-0 flex-1 px-4 py-4">
               <span className="inline-flex items-center gap-1 rounded-full bg-success-bg-soft px-2.5 py-0.5 body-xsmall !font-bold text-success-strong">
                 <Check size={12} strokeWidth={3} aria-hidden="true" />
                 {t("offerApplied")}
               </span>
-              <p className="mt-1.5 heading-small !font-bold text-text-gray-normal">{t("offerTitle", { amount })}</p>
+              <p className="mt-1.5 heading-small !font-bold text-text-gray-normal">{offerTitle}</p>
               <p className="body-small !font-semibold text-brand">{t("offerSub")}</p>
             </div>
           </div>
@@ -161,7 +186,7 @@ export default async function ReferralInvitePage({ params }: Params) {
               {t("cta")}
               <ChevronRight size={20} aria-hidden="true" />
             </Link>
-            <p className="mt-1.5 text-center body-xsmall text-text-gray-muted">{t("ctaNote", { amount })}</p>
+            <p className="mt-1.5 text-center body-xsmall text-text-gray-muted">{ctaNote}</p>
           </div>
         </div>
       </div>

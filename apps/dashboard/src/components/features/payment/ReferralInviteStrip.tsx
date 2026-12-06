@@ -8,16 +8,21 @@ import { useTranslations } from "next-intl";
  * Phase 163 (design 5B): "Rohit's invite applied · ₹50 off on any plan you
  * pick" above the plans on the checkout. Information only: no Remove, no code
  * field (the offer only arrives through the invite link). Shared by both
- * payment designs.
+ * payment designs. When the admin set a different price per plan
+ * (`sameForAll` false) the second line says "special price" instead of one
+ * amount; each plan card shows its own price.
  */
 export default function ReferralInviteStrip({
   referrerFirstName,
   discountRupees,
+  sameForAll = true,
 }: {
   referrerFirstName: string | null;
   discountRupees: number;
+  sameForAll?: boolean;
 }) {
   const t = useTranslations("payment.referral");
+  const st = useTranslations("payment.referralSpecial");
 
   return (
     <div
@@ -32,7 +37,7 @@ export default function ReferralInviteStrip({
           {referrerFirstName ? t("inviteApplied", { name: referrerFirstName }) : t("inviteAppliedGeneric")}
         </p>
         <p className="body-small !font-semibold text-[var(--color-success-strong)]">
-          {t("discountAnyPlan", { amount: discountRupees })}
+          {sameForAll ? t("discountAnyPlan", { amount: discountRupees }) : st("discountAnyPlan")}
         </p>
       </div>
     </div>

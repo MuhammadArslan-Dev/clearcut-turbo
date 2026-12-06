@@ -145,5 +145,16 @@
     "paymentSub": "दुसरी exam {days} दिवस फ्री जोडा — तुमचा plan तसाच राहील. तुमच्या मित्राला ₹{amount} सूट.",
     "howItWorks": "हे कसे काम करते",
     "close": "बंद करा"
+  },
+  "special": {
+    "friendGetsValue": "Special price",
+    "linkLabel": "तुमची invite link · मित्रांना आपोआप special price",
+    "step2Sub": "special price मध्ये",
+    "shareText": "मी Clear Cutoff वरून तयारी करत आहे. माझ्या link ने join करा आणि प्रत्येक plan वर special price मिळवा: {link}",
+    "r2": "तुमच्या मित्राला पहिल्या payment वर प्रत्येक plan वर special price — फक्त तुमच्या link ने.",
+    "remindText": "Clear Cutoff वर तुमचा special price अजून बाकी आहे: {link}",
+    "learnSub": "तुमच्या मित्राला प्रत्येक plan वर special price · त्याच्या payment वर तुम्हाला {days} दिवस फ्री",
+    "zoneSub": "तुम्ही cutoff च्या जवळ येत आहात. अभ्यासासाठी मित्राला आणा: त्याला special price, तुम्हाला {days} दिवस फ्री.",
+    "paymentSub": "दुसरी exam {days} दिवस फ्री जोडा — तुमचा plan तसाच राहील. तुमच्या मित्राला special price."
   }
 }

@@ -74,7 +74,7 @@ import ContinueFreeSheet, { type ContinueFreeReason } from "@/components/feature
 import PlanCard from "@/components/features/payment/PlanCard";
 import ReferralInviteStrip from "@/components/features/payment/ReferralInviteStrip";
 import { useReferralCheckoutOffer } from "@/hooks/payment/useReferralCheckoutOffer";
-import { applyReferralDiscount } from "@/lib/payment/referralPrice";
+import { referralPriceFor } from "@/lib/payment/referralPrice";
 import { supportWhatsAppUrl } from "@/lib/support";
 import { useLocale, useTranslations } from "next-intl";
 import { paymentHeadlineKey } from "@/lib/payment/paymentHeadline";
@@ -156,24 +156,25 @@ export default function InitiatedPage() {
   const switchCountRef = React.useRef(0);
 
   // Phase 163: invite offer on the friend's first payment. Every price this page shows, charges
-  // or reports goes through getPriceForVariant below, so one place applies the discount. A ref
-  // keeps the many callbacks below current without changing their dependency lists.
+  // or reports goes through getPriceForVariant below, so one place applies the discount. The
+  // amount is set per plan by an admin (e.g. testers pay ₹2), so it is looked up per variant.
+  // A ref keeps the many callbacks below current without changing their dependency lists.
   const { data: referralOffer } = useReferralCheckoutOffer();
-  const referralDiscount = referralOffer?.applied ? referralOffer.discount_rupees : 0;
-  const referralDiscountRef = React.useRef(referralDiscount);
-  referralDiscountRef.current = referralDiscount;
+  const referralOfferRef = React.useRef(referralOffer);
+  referralOfferRef.current = referralOffer;
   const getPriceForVariant = React.useCallback(
     (variant: PaymentType, p?: PaymentPricing | null, exam?: string) =>
-      applyReferralDiscount(getListPriceForVariant(variant, p, exam), referralDiscountRef.current),
+      referralPriceFor(variant, getListPriceForVariant(variant, p, exam), referralOfferRef.current),
     [],
   );
   const referralT = useTranslations("payment.referral");
-  // Struck list price + "−₹50" on a plan card while the invite offer applies; the normal promo strike otherwise.
+  // Struck list price + "−₹X" (this plan's own discount) on a plan card while the invite offer
+  // applies; the normal promo strike otherwise.
   const referralCardProps = (variant: PaymentType, promoStrike: number) => {
     const list = getListPriceForVariant(variant, pricing, data?.short_name);
-    const discounted = applyReferralDiscount(list, referralDiscount);
+    const discounted = referralPriceFor(variant, list, referralOffer);
     return discounted < list
-      ? { strikePrice: `₹${list}`, discountTag: referralT("discountTag", { amount: referralDiscount }) }
+      ? { strikePrice: `₹${list}`, discountTag: referralT("discountTag", { amount: Math.round((list - discounted) * 100) / 100 }) }
       : { strikePrice: `₹${promoStrike}` };
   };
 
@@ -466,9 +467,9 @@ export default function InitiatedPage() {
 
   const selectedPrice = useMemo(
     () => getPriceForVariant(selectVariant, pricing, data?.short_name),
-    // referralDiscount: recompute when the invite offer arrives (phase 163).
+    // referralOffer: recompute when the invite offer arrives (phase 163).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectVariant, pricing, data?.short_name, referralDiscount],
+    [selectVariant, pricing, data?.short_name, referralOffer],
   );
 
   // The selected plan lives in React state only (CC-61). This page used to
@@ -1381,6 +1382,7 @@ export default function InitiatedPage() {
               <ReferralInviteStrip
                 referrerFirstName={referralOffer.referrer_first_name}
                 discountRupees={referralOffer.discount_rupees}
+                sameForAll={referralOffer.same_for_all}
               />
             )}
 
@@ -1401,7 +1403,8 @@ export default function InitiatedPage() {
                 price={`₹${getPriceForVariant("1month", pricing, data?.short_name)}`}
                 {...referralCardProps("1month", ORIGINAL_AUTOPAY_PRICE)}
                 subtitle={
-                  referralDiscount > 0
+                  getPriceForVariant("1month", pricing, data?.short_name) <
+                  getListPriceForVariant("1month", pricing, data?.short_name)
                     ? referralT("autopayFirstMonth", {
                         first: getPriceForVariant("1month", pricing, data?.short_name),
                         price: getListPriceForVariant("1month", pricing, data?.short_name),
@@ -1559,6 +1562,7 @@ export default function InitiatedPage() {
                 ? {
                     referrerFirstName: referralOffer.referrer_first_name,
                     discountRupees: referralOffer.discount_rupees,
+                    sameForAll: referralOffer.same_for_all,
                     listPrices: {
                       onetime: getListPriceForVariant("1month-onetime", pricing, data?.short_name),
                       autopay: getListPriceForVariant("1month", pricing, data?.short_name),

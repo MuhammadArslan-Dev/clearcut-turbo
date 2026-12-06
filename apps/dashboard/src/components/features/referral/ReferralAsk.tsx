@@ -8,6 +8,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { claimAsk, markProgramOff, recentZoneUp, snoozeAsk, type AskPlace } from "@/lib/referral/askState";
 import { ShareButtons } from "./InvitePanel";
 import { useReferralSummary } from "./hooks/useReferral";
+import { friendOfferAmount } from "@/lib/payment/referralPrice";
 
 /**
  * Phase 163 (R9): the referral asks — design 1A (Learn, under Today's Free
@@ -41,11 +42,12 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
 
   if (!eligible || closed || !summary || !summary.is_active) return null;
 
-  const { friend_discount_rupees: amount, reward_days: days } = summary.offer;
+  const { reward_days: days } = summary.offer;
+  const offer = friendOfferAmount(summary.offer.friend_offer, summary.offer.friend_discount_rupees);
   const title =
     variant === "zone" ? at("zoneTitle") : variant === "payment" ? t("heroLine.sub") : t(`heroLine.${summary.user_type}`);
-  const sub =
-    variant === "zone" ? at("zoneSub", { amount, days }) : variant === "payment" ? at("paymentSub", { amount, days }) : at("learnSub", { amount, days });
+  const subKey = variant === "zone" ? "zoneSub" : variant === "payment" ? "paymentSub" : "learnSub";
+  const sub = offer.kind === "flat" ? at(subKey, { amount: offer.amount, days }) : t(`special.${subKey}`, { days });
   const analyticsPlace = variant === "zone" ? "meter_zone" : variant === "payment" ? "payment_success" : "learn_banner";
   const closable = place === "learn";
 

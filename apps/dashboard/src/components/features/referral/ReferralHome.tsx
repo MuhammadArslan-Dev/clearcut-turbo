@@ -7,7 +7,7 @@ import { ChevronRight, Gift, Info, Share2, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import ReferralLayout from "./ReferralLayout";
 import RulesSheet from "./RulesSheet";
-import { InviteLinkRow, ShareButtons } from "./InvitePanel";
+import { InviteLinkRow, ShareButtons, useFriendOfferCopy } from "./InvitePanel";
 import { ReferralError, ReferralSkeleton } from "./ReferralStates";
 import { useReferralSummary } from "./hooks/useReferral";
 import type { ReferralSummary } from "@/lib/api/referral";
@@ -18,6 +18,7 @@ export default function ReferralHome() {
   const t = useTranslations("Referral");
   const { data: summary, isLoading, isError } = useReferralSummary();
   const [rulesOpen, setRulesOpen] = useState(false);
+  const offerCopy = useFriendOfferCopy(summary);
 
   if (isLoading) return <ReferralLayout title={t("title")} backHref="/dashboard/profile"><ReferralSkeleton /></ReferralLayout>;
   if (isError || !summary) {
@@ -48,7 +49,7 @@ export default function ReferralHome() {
               <div className="relative z-[1] -mt-5 px-4 md:hidden">
                 <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5">
                   <p className="mb-2 body-small !font-bold text-surface-gray-muted">
-                    {t("linkLabel", { amount: summary.offer.friend_discount_rupees })}
+                    {offerCopy("linkLabel")}
                   </p>
                   <InviteLinkRow summary={summary} place="referral_page" />
                 </div>
@@ -123,6 +124,7 @@ function PosterPreview({ link }: { link: string }) {
 
 function Hero({ summary }: { summary: ReferralSummary }) {
   const t = useTranslations("Referral");
+  const offerCopy = useFriendOfferCopy(summary);
   return (
     <section className="relative overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 pb-9 text-white md:rounded-2xl md:px-7 md:pt-7 md:pb-7">
       <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-highlight-yellow-bg)] px-2.5 py-0.5 body-xsmall !font-bold text-[var(--color-highlight-yellow-text)]">
@@ -148,7 +150,7 @@ function Hero({ summary }: { summary: ReferralSummary }) {
           <p className="bg-brand px-3 py-1.5 body-xsmall !font-bold text-white">{t("friendGets")}</p>
           <div className="px-3 pt-2 pb-2.5">
             <p className="heading-small !font-extrabold text-surface-gray-normal">
-              {t("friendGetsValue", { amount: summary.offer.friend_discount_rupees })}
+              {offerCopy("friendGetsValue")}
             </p>
             <p className="body-xsmall text-surface-gray-muted">{t("friendGetsSub")}</p>
           </div>
@@ -160,9 +162,10 @@ function Hero({ summary }: { summary: ReferralSummary }) {
 
 function Steps({ summary }: { summary: ReferralSummary }) {
   const t = useTranslations("Referral");
+  const offerCopy = useFriendOfferCopy(summary);
   const steps = [
     { icon: <Share2 size={18} aria-hidden="true" />, title: t("step1"), sub: t("step1Sub") },
-    { icon: <Users size={18} aria-hidden="true" />, title: t("step2"), sub: t("step2Sub", { amount: summary.offer.friend_discount_rupees }) },
+    { icon: <Users size={18} aria-hidden="true" />, title: t("step2"), sub: offerCopy("step2Sub") },
     { icon: <Gift size={18} aria-hidden="true" />, title: t("step3"), sub: t("step3Sub", { hours: summary.offer.hold_hours }), last: true },
   ];
   return (

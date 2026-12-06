@@ -11,7 +11,7 @@ import { whatsappShareUrl } from "@/lib/referral/share";
 import type { ReferralFriend, ReferralSummary } from "@/lib/api/referral";
 import ReferralLayout from "./ReferralLayout";
 import HoldCountdown from "./HoldCountdown";
-import { InviteLinkRow, ShareButtons } from "./InvitePanel";
+import { InviteLinkRow, ShareButtons, useFriendOfferCopy } from "./InvitePanel";
 import { ReferralError, ReferralSkeleton } from "./ReferralStates";
 import { useReferralFriends, useReferralSummary } from "./hooks/useReferral";
 import { cta } from "./cta";
@@ -23,6 +23,7 @@ export default function ReferralProgress() {
   const t = useTranslations("Referral");
   const pt = useTranslations("Referral.progress");
   const { data: summary, isLoading, isError, refetch } = useReferralSummary();
+  const offerCopy = useFriendOfferCopy(summary);
 
   const frame = (body: React.ReactNode, footer?: React.ReactNode) => (
     <ReferralLayout title={pt("title")} backHref="/dashboard/referral" crumbs={[{ label: pt("title") }]} footer={footer}>
@@ -48,7 +49,7 @@ export default function ReferralProgress() {
         </div>
         {summary.is_active && (
           <div className="mt-5 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5">
-            <p className="mb-2 body-small !font-bold text-surface-gray-muted">{t("linkLabel", { amount: summary.offer.friend_discount_rupees })}</p>
+            <p className="mb-2 body-small !font-bold text-surface-gray-muted">{offerCopy("linkLabel")}</p>
             <InviteLinkRow summary={summary} place="referral_progress" />
             <div className="mt-3 hidden md:block">{share}</div>
           </div>
@@ -211,6 +212,7 @@ function FriendsChunk({ page, summary, onLastPage }: { page: number; summary: Re
 
 function FriendRow({ friend, summary, first }: { friend: ReferralFriend; summary: ReferralSummary; first: boolean }) {
   const pt = useTranslations("Referral.progress");
+  const offerCopy = useFriendOfferCopy(summary);
   const locale = useLocale();
   const fmt = (iso: string | null) =>
     iso ? new Intl.DateTimeFormat(INTL_LOCALE[locale] ?? "en-GB", { day: "numeric", month: "short" }).format(new Date(iso)) : "";
@@ -228,7 +230,7 @@ function FriendRow({ friend, summary, first }: { friend: ReferralFriend; summary
 
   let right: React.ReactNode;
   if (friend.status === "joined") {
-    const text = pt("remindText", { amount: summary.offer.friend_discount_rupees, link: summary.link });
+    const text = offerCopy("progress.remindText", summary.link);
     right = (
       <a
         href={whatsappShareUrl(text)}
