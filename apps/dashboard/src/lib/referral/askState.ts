@@ -3,17 +3,18 @@
  * phase 162 rule "max 1 ask per user per week"). Per user, in localStorage —
  * a cleared browser just sees the ask again, nothing breaks.
  *
- * - Learn banner and meter-zone ask: once shown, they stay for that day (24 h,
- *   so a refresh does not flicker them away), then rest until 7 days have
- *   passed. × hides them for 7 days.
+ * - Learn banner (client 2026-12-06): shows on every visit to everyone the
+ *   program is on for - no weekly rest and no snooze (the banner has no × any
+ *   more; an old × snooze stored by the previous card is ignored).
  * - Payment success always shows (the best moment, design 1B) and also counts
  *   as this week's ask.
- * - When the program is off, nobody fetches the summary again for 24 h.
+ * - When the program is off for this user, the summary is not fetched again
+ *   for 1 h (so an admin switching it on shows up within the hour).
  */
 
 const DAY = 86_400_000;
-const SHOW_WINDOW = DAY;
 const REST = 7 * DAY;
+const OFF_RECHECK = 60 * 60 * 1000;
 const ZONE_FRESH = 3 * DAY;
 const ZONE_KEY = "cc-referral-zone-up-v1";
 
@@ -47,21 +48,18 @@ export function claimAsk(uid: string, place: AskPlace, now = Date.now()): boolea
     write(uid, { ...s, lastShownAt: now });
     return true;
   }
-  if (s.snoozeUntil && now < s.snoozeUntil) return false;
-  if (!s.lastShownAt || now - s.lastShownAt >= REST) {
-    write(uid, { ...s, lastShownAt: now });
-    return true;
-  }
-  return now - s.lastShownAt < SHOW_WINDOW;
+  // Learn: always (no rest, no snooze).
+  write(uid, { ...s, lastShownAt: now });
+  return true;
 }
 
 export function snoozeAsk(uid: string, now = Date.now()): void {
   write(uid, { ...read(uid), snoozeUntil: now + REST });
 }
 
-/** The program is off: do not ask (or fetch) again for a day. */
+/** The program is off for this user: do not ask (or fetch) again for an hour. */
 export function markProgramOff(uid: string, now = Date.now()): void {
-  write(uid, { ...read(uid), offUntil: now + DAY });
+  write(uid, { ...read(uid), offUntil: now + OFF_RECHECK });
 }
 
 /** Called when the Cutoff Meter moved UP a zone (lib/analytics/cutoffMeter.ts). */
