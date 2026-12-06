@@ -7,7 +7,7 @@ import { ArrowIcon } from "@/components/ui/icons";
 import { Link, useRouter } from "@/i18n/navigation";
 
 /**
- * Phase 163: frame of the referral screens. Phones: a white app bar with
+ * Phase 163: frame of the referral screens. Phones: a deep-blue app bar with
  * back + title (design 2A / 3A / 4A); desktop: breadcrumb "Profile > Refer &
  * earn [> page]" (design 7A). The content scrolls; `footer` stays at the
  * bottom on phones (share buttons / unlock button).
@@ -32,16 +32,17 @@ export default function ReferralLayout({
 
   return (
     <div className="flex h-dvh w-full min-w-0 flex-col bg-[var(--background-gray-subtle)]">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--border-gray-subtle)] bg-white px-2 py-2 md:hidden">
+      {/* Deep blue, flowing into the blue hero / summary card under it (client 2026-12-06). */}
+      <header className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--color-brand-dark)] px-2 py-2 text-white md:hidden">
         <button
           type="button"
           onClick={() => (window.history.length > 1 ? router.back() : router.push(backHref))}
-          className="flex h-10 w-10 items-center justify-center rounded-full"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-white active:bg-white/15"
           aria-label={t("backLabel")}
         >
-          <ArrowIcon />
+          <ArrowIcon color="currentColor" />
         </button>
-        <h1 className="min-w-0 flex-1 truncate heading-medium !font-bold text-surface-gray-normal">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate heading-medium !font-bold text-white">{title}</h1>
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
