@@ -1,4 +1,5 @@
-import React, { ComponentType, memo, useEffect, useMemo, useState } from "react";
+import React, { ComponentType, memo, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
 import { Button } from "@clearcut/ui/button";
 import { Input } from "@clearcut/ui/input";
 import { Select, SelectOption } from "@clearcut/ui/select";
@@ -164,12 +165,21 @@ function ProfileCard({
   clearErrors,
   serverError,
 }: ProfileCardProps) {
-  const [isEditing,   setIsEditing]   = useState(false);
+  /* Edit mode lives in the URL (?edit=all|name|gender|dob|email), so the phone /
+     browser back button closes the form instead of leaving the page. */
+  const { get: getParam, set: setParams } = useQueryParams();
+  const editParam = getParam("edit");
+  const isEditing = Boolean(editParam);
+  /** This page pushed the ?edit= entry, so closing can go back to it. */
+  const pushedEditRef = useRef(false);
   const [isSaving,    setIsSaving]    = useState(false);
   const [draft,       setDraft]       = useState<Profile | null>(profile ?? null);
   const [localErrors, setLocalErrors] = useState<Partial<Record<keyof Profile, string>>>({});
   /** Field the edit form should focus when it opens from a row's Add / Edit. */
-  const [focusField,  setFocusField]  = useState<keyof Profile | null>(null);
+  const focusField: keyof Profile | null =
+    editParam && editParam !== "all" && FIELD_CONFIG.some((f) => f.key === editParam)
+      ? (editParam as keyof Profile)
+      : null;
   const { open } = useModalStore();
   const profileT = useTranslations("profile");
   const t        = useTranslations();
@@ -194,6 +204,24 @@ function ProfileCard({
     el?.focus();
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [isEditing, focusField]);
+
+  /* Leaving the form (back, or a refresh straight into ?edit=) drops unsaved input. */
+  useEffect(() => {
+    if (!isEditing && profile) {
+      setDraft(profile);
+      setLocalErrors({});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing]);
+
+  const closeEdit = () => {
+    if (pushedEditRef.current) {
+      pushedEditRef.current = false;
+      window.history.back();
+    } else {
+      setParams({ edit: null }, { replace: true });
+    }
+  };
 
   if (loading) return <ProfileCardSkeleton />;
   if (!draft)  return null;
@@ -249,7 +277,7 @@ function ProfileCard({
   const handleSave = async () => {
     if (!draft || !profile || !onEdit) return;
     if (!isDirty) {
-      setIsEditing(false);
+      closeEdit();
       return;
     }
 
@@ -263,9 +291,8 @@ function ProfileCard({
     try {
       setIsSaving(true);
       await onEdit(draft);
-      setIsEditing(false);
-      setFocusField(null);
       setLocalErrors({});
+      closeEdit();
       await trackEvent("Profile Updated", {
         updated_fields: Object.keys(draft).filter(
           (k) => (draft as Record<string, unknown>)[k] !== (profile as Record<string, unknown>)[k],
@@ -283,15 +310,14 @@ function ProfileCard({
     setDraft(profile ?? null);
     setLocalErrors({});
     clearErrors?.();
-    setIsEditing(false);
-    setFocusField(null);
+    closeEdit();
   };
 
   /** Same edit form as before; a row's Add / Edit also focuses its field. */
   const startEdit = (field?: keyof Profile) => {
     void trackEvent("Profile Edit Started", { section_edited: "personal_details" });
-    setFocusField(field ?? null);
-    setIsEditing(true);
+    pushedEditRef.current = true;
+    setParams({ edit: field ?? "all" }, { replace: false });
   };
 
   const editDetailsButton = (className: string) => (

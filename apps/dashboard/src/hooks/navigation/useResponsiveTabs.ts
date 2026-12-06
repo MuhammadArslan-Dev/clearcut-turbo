@@ -30,6 +30,11 @@ export function useResponsiveTabs<T extends string>({
     if (!isMobile) {
       const tab = (get(queryKey) as T) ?? defaultTab;
       setActiveTab(tab);
+    } else {
+      // Phone: a URL that already names a tab (refresh, deep link, back from an
+      // inner step such as ?edit=) opens that tab instead of the menu.
+      const tab = get(queryKey) as T | null;
+      if (tab) setActiveTab(tab);
     }
   }, [isMobile, get, queryKey, defaultTab]);
 
@@ -38,8 +43,10 @@ export function useResponsiveTabs<T extends string>({
   -------------------------------------------------- */
   useEffect(() => {
     if (!mountedRef.current) return;
-    if (isMobile) setActiveTab(null);
-  }, [isMobile]);
+    // Phone: show the tab the URL names (if any), else the menu.
+    if (isMobile)
+      setActiveTab((new URLSearchParams(window.location.search).get(queryKey) as T | null) ?? null);
+  }, [isMobile, queryKey]);
 
   /* -------------------------------------------------
      Mobile back handling
@@ -47,11 +54,14 @@ export function useResponsiveTabs<T extends string>({
   useEffect(() => {
     if (!isMobile) return;
 
-    const onPopState = () => setActiveTab(null);
+    // Follow the URL: back from an inner step of a tab (e.g. ?tab=profile&edit=email
+    // -> ?tab=profile) keeps the tab open; back to the bare page shows the menu.
+    const onPopState = () =>
+      setActiveTab((new URLSearchParams(window.location.search).get(queryKey) as T | null) ?? null);
     window.addEventListener("popstate", onPopState);
 
     return () => window.removeEventListener("popstate", onPopState);
-  }, [isMobile]);
+  }, [isMobile, queryKey]);
 
   /* -------------------------------------------------
      Handlers (STABLE)
