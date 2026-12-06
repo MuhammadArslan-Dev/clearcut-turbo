@@ -89,6 +89,18 @@
       "cancelled": "कोई reward नहीं",
       "rejected": "कोई reward नहीं"
     },
+    "endReason": {
+      "refund": "Refund हुआ",
+      "dispute": "Dispute",
+      "autopay_cancelled": "Autopay cancel",
+      "not_eligible": "कोई reward नहीं"
+    },
+    "endedLine": {
+      "refund": "{date} को refund · reward नहीं",
+      "dispute": "{date} को dispute · reward नहीं",
+      "autopay_cancelled": "{date} को autopay cancel · reward नहीं",
+      "not_eligible": "{paid} को payment · reward के लिए मान्य नहीं"
+    },
     "remind": "याद दिलाएँ",
     "remindText": "Clear Cutoff पर आपकी ₹{amount} की छूट अभी भी बाकी है: {link}",
     "emptyTitle": "अभी कोई दोस्त नहीं",

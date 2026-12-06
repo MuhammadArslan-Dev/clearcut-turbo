@@ -119,6 +119,9 @@ export interface ReferralFriend {
   paid_at: string | null;
   reward_state: "in_hold" | "available" | "saved" | "used" | "reversed" | "expired" | null;
   reward_hold_until: string | null;
+  /** Why a paid friend brought no reward (cancelled / rejected); fraud checks are "not_eligible". */
+  end_reason?: "refund" | "dispute" | "autopay_cancelled" | "not_eligible" | null;
+  ended_at?: string | null;
   reward_available_from: string | null;
 }
 

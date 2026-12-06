@@ -225,8 +225,14 @@ function FriendRow({ friend, summary, first }: { friend: ReferralFriend; summary
     .toUpperCase();
 
   const saved = friend.reward_state === "saved";
+  const ended = friend.status === "cancelled" || friend.status === "rejected";
+  const reason = friend.end_reason ?? "not_eligible";
   const sub =
-    friend.status === "joined" ? pt("joinedOn", { date: fmt(friend.joined_at) }) : pt("paidOn", { date: fmt(friend.paid_at) });
+    friend.status === "joined"
+      ? pt("joinedOn", { date: fmt(friend.joined_at) })
+      : ended
+        ? pt(`endedLine.${reason}`, { paid: fmt(friend.paid_at), date: fmt(friend.ended_at ?? null) })
+        : pt("paidOn", { date: fmt(friend.paid_at) });
 
   let right: React.ReactNode;
   if (friend.status === "joined") {
@@ -254,7 +260,13 @@ function FriendRow({ friend, summary, first }: { friend: ReferralFriend; summary
     right = (
       <span className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 body-xsmall !font-bold whitespace-nowrap ${tone}`}>
         {key === "credited" && <Check size={11} aria-hidden="true" />}
-        {key === "paid" && friend.reward_hold_until ? <HoldCountdown until={friend.reward_hold_until} /> : pt(`status.${key}`)}
+        {key === "paid" && friend.reward_hold_until ? (
+          <HoldCountdown until={friend.reward_hold_until} />
+        ) : ended ? (
+          pt(`endReason.${reason}`)
+        ) : (
+          pt(`status.${key}`)
+        )}
       </span>
     );
   }

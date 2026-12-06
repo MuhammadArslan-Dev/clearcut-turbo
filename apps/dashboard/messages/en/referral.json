@@ -89,6 +89,18 @@
       "cancelled": "No reward",
       "rejected": "No reward"
     },
+    "endReason": {
+      "refund": "Refunded",
+      "dispute": "Disputed",
+      "autopay_cancelled": "Autopay cancelled",
+      "not_eligible": "No reward"
+    },
+    "endedLine": {
+      "refund": "Refunded {date} · no reward",
+      "dispute": "Payment disputed {date} · no reward",
+      "autopay_cancelled": "Autopay cancelled {date} · no reward",
+      "not_eligible": "Paid {paid} · not eligible for a reward"
+    },
     "remind": "Remind",
     "remindText": "Your ₹{amount} off on Clear Cutoff is still waiting for you: {link}",
     "emptyTitle": "No friends yet",
