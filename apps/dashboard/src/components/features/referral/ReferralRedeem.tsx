@@ -691,7 +691,7 @@ function ExamLogo({ src, size = "md" }: { src: string | null; size?: "sm" | "md"
   );
 }
 
-/** Deep-blue card (same treatment as "Your referrals"): months, days per month, gift art, month slots. */
+/** Deep-blue card (same treatment as "Your referrals"): months, days per month, gift art, month slots. Phone: edge-to-edge under the app bar, like the Refer & earn hero. */
 function SummaryCard({
   available,
   used,
@@ -705,7 +705,7 @@ function SummaryCard({
 }) {
   const rt = useTranslations("Referral.redeem");
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] px-4 pt-4 pb-3.5 text-white md:px-5 md:pt-5 md:pb-4">
+    <section className="relative -mx-4 -mt-4 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 pb-3.5 text-white md:mx-0 md:mt-0 md:rounded-2xl md:px-5 md:pt-5 md:pb-4">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70"

@@ -37,7 +37,7 @@ export function ReferralSkeleton({ page = "home" }: { page?: "home" | "progress"
         <Skeleton className="mb-4 hidden h-9 w-60 rounded-lg md:block" />
         <div className="md:grid md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:items-start md:gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <div className="flex flex-col gap-3">
-            <Skeleton className="h-[152px] w-full rounded-2xl md:h-[196px]" />
+            <Skeleton className="-mx-4 -mt-4 h-[152px] w-[calc(100%+2rem)] rounded-none md:mx-0 md:mt-0 md:h-[196px] md:w-full md:rounded-2xl" />
             <Skeleton className="hidden h-[230px] w-full rounded-2xl md:block" />
           </div>
           <div className="mt-5 flex flex-col gap-2.5 md:mt-0 md:rounded-2xl md:border md:border-[var(--border-gray-subtle)] md:bg-white md:p-5">
