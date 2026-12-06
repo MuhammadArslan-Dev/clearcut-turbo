@@ -5,7 +5,10 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Gift, Lock, Minus, Plus, Save, Share2, ShieldCheck, Unlock } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { AnimatePresence } from "framer-motion";
 import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
+import { Modal } from "@/components/features/Sheets/Modal";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { trackEvent } from "@/lib/analytics/browser";
 import { preparationHref } from "@/lib/courseLinks";
 import type { RedeemCourse, RedeemResult } from "@/lib/api/referral";
@@ -33,6 +36,9 @@ export default function ReferralRedeem() {
 
   const [alloc, setAlloc] = useState<Record<string, number>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // App pattern: BottomSheet on phones, Modal on desktop.
+  const isMobile = useIsMobile();
+  const Container = useMemo(() => (isMobile ? BottomSheet : Modal), [isMobile]);
   const [hint, setHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<RedeemResult | null>(null);
@@ -296,8 +302,10 @@ export default function ReferralRedeem() {
 
       <div className="mt-5 hidden md:block">{unlockButton}</div>
 
-      <BottomSheet isOpen={confirmOpen} onClose={() => !redeem.isPending && setConfirmOpen(false)} maxWidth="max-w-[560px] mx-auto">
-        <div className="px-4 pt-5 pb-5">
+      <AnimatePresence>
+        {confirmOpen && (
+      <Container isOpen={confirmOpen} onClose={() => !redeem.isPending && setConfirmOpen(false)} maxWidth={isMobile ? "max-w-full" : "max-w-[480px]"}>
+        <div className={isMobile ? "px-4 pt-5 pb-5" : "px-6 pt-6 pb-6"}>
           <div className="text-center">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-success-bg-soft)] text-[var(--color-success)]">
               <Unlock size={26} aria-hidden="true" />
@@ -355,7 +363,9 @@ export default function ReferralRedeem() {
             {rt("change")}
           </button>
         </div>
-      </BottomSheet>
+      </Container>
+        )}
+      </AnimatePresence>
     </div>,
     unlockButton,
   );

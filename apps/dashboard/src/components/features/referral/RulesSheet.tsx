@@ -1,14 +1,19 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
+import { AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { CalendarDays, Check, Star, Unlock } from "lucide-react";
 import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
+import { Modal } from "@/components/features/Sheets/Modal";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import type { ReferralSummary, ReferralUserType } from "@/lib/api/referral";
 
-/** Phase 163 (design 2D): every rule in one sheet; the user's own case is marked "YOU". */
+/** Phase 163 (design 2D): every rule in one sheet; the user's own case is marked "YOU". BottomSheet on phones, Modal on desktop (app pattern). */
 export default function RulesSheet({ open, onClose, summary }: { open: boolean; onClose: () => void; summary: ReferralSummary }) {
   const t = useTranslations("Referral.rules");
+  const isMobile = useIsMobile();
+  const Container = useMemo(() => (isMobile ? BottomSheet : Modal), [isMobile]);
   const { offer } = summary;
   const types: { key: ReferralUserType; icon: React.ReactNode; title: string; body: string }[] = [
     { key: "sub", icon: <Star size={17} aria-hidden="true" />, title: t("subTitle"), body: t("subBody", { days: offer.reward_days }) },
@@ -25,8 +30,10 @@ export default function RulesSheet({ open, onClose, summary }: { open: boolean; 
   ];
 
   return (
-    <BottomSheet isOpen={open} onClose={onClose} isHeader title={t("title")} maxWidth="max-w-[560px] mx-auto">
-      <div className="max-h-[75dvh] overflow-y-auto px-4 pt-2 pb-5">
+    <AnimatePresence>
+      {open && (
+    <Container isOpen={open} onClose={onClose} isHeader title={t("title")} maxWidth={isMobile ? "max-w-full" : "max-w-[480px]"}>
+      <div className={isMobile ? "max-h-[75dvh] overflow-y-auto px-4 pt-2 pb-5" : "px-6 pt-3 pb-6"}>
         <p className="mb-2 body-xsmall !font-bold tracking-wide text-surface-gray-muted">{t("whatYouGet")}</p>
         <div className="flex flex-col gap-2">
           {types.map((ty) => {
@@ -69,6 +76,8 @@ export default function RulesSheet({ open, onClose, summary }: { open: boolean; 
           {t("gotIt")}
         </button>
       </div>
-    </BottomSheet>
+    </Container>
+      )}
+    </AnimatePresence>
   );
 }
