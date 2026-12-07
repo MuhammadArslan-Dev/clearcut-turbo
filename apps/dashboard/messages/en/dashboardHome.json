@@ -111,5 +111,10 @@
   "o12DoneResult": "View result",
   "o12DoneStamp": "Done",
   "o12ToReview": "{count} to review",
-  "o12StreakNext": "{count, plural, one {#-day streak} other {#-day streak}} · new test tomorrow"
+  "o12StreakNext": "{count, plural, one {#-day streak} other {#-day streak}} · new test tomorrow",
+  "appBadge": "Free on Android",
+  "appTitle": "Study faster in the app",
+  "appSubtitle": "1 topic <free>FREE</free> every day - only in the app",
+  "appPhoneAlt": "Clear Cutoff app screen: a test reminder, a correct answer and a 7 day streak",
+  "appGetCta": "Get the app"
 }

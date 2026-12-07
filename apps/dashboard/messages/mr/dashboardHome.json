@@ -111,5 +111,10 @@
   "o12DoneResult": "निकाल पाहा",
   "o12DoneStamp": "पूर्ण",
   "o12ToReview": "{count} पुन्हा पाहा",
-  "o12StreakNext": "{count} दिवसांची स्ट्रीक · उद्या नवीन टेस्ट"
+  "o12StreakNext": "{count} दिवसांची स्ट्रीक · उद्या नवीन टेस्ट",
+  "appBadge": "Android वर फ्री",
+  "appTitle": "अ‍ॅपमध्ये वेगाने अभ्यास करा",
+  "appSubtitle": "रोज 1 टॉपिक <free>फ्री</free> - फक्त अ‍ॅपमध्ये",
+  "appPhoneAlt": "Clear Cutoff अ‍ॅपची स्क्रीन: टेस्ट रिमाइंडर, बरोबर उत्तर आणि 7 दिवसांची स्ट्रीक",
+  "appGetCta": "अ‍ॅप मिळवा"
 }
