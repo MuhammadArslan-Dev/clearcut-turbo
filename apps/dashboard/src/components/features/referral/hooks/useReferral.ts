@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback } from "react";
+import { useLocale } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getRedeemOptions,
@@ -7,8 +9,9 @@ import {
   getReferralSummary,
   redeemReferralMonths,
 } from "@/lib/api/referral";
-import type { RedeemAllocation, ReferralFriendFilter } from "@/lib/api/referral";
+import type { RedeemAllocation, ReferralFriendFilter, ReferralSummary } from "@/lib/api/referral";
 import { isApiError } from "@/lib/api/api-error";
+import { localizedInviteLink } from "@/lib/referral/share";
 
 /** Phase 163 (R7): query keys of the referral screens — invalidated together after a redeem. */
 export const REFERRAL_KEYS = {
@@ -19,9 +22,20 @@ export const REFERRAL_KEYS = {
 };
 
 export function useReferralSummary(options: { enabled?: boolean } = {}) {
+  const locale = useLocale();
+  // Every screen reads the invite link from here (share text, copy row, poster, reminders), so the
+  // link follows the inviter's app language in one place (see localizedInviteLink).
+  const select = useCallback(
+    (s: ReferralSummary): ReferralSummary => {
+      const link = localizedInviteLink(s.link, locale);
+      return link === s.link ? s : { ...s, link };
+    },
+    [locale],
+  );
   return useQuery({
     queryKey: REFERRAL_KEYS.summary,
     queryFn: getReferralSummary,
+    select,
     enabled: options.enabled ?? true,
     staleTime: 60_000,
     gcTime: 10 * 60_000,

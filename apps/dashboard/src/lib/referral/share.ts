@@ -4,6 +4,25 @@
  * and falls back to copying when the browser / app WebView has none.
  */
 
+/**
+ * The invite link in the inviter's app language (client 2026-12-07): a Hindi user's friend gets
+ * clearcutoff.in/hi/r/CODE, so the WhatsApp text (already in the inviter's language), the landing
+ * page and its share poster are all Hindi. Landing's login then threads `?lang=hi` into the
+ * dashboard onboarding, where Hindi is preselected and the friend can still pick another language.
+ * English keeps the unprefixed link; a link that already has a locale is left alone.
+ */
+export function localizedInviteLink(link: string, locale: string): string {
+  if (locale !== "hi" && locale !== "mr") return link;
+  try {
+    const url = new URL(link);
+    if (/^\/(hi|mr)(\/|$)/.test(url.pathname)) return link;
+    url.pathname = `/${locale}${url.pathname}`;
+    return url.toString();
+  } catch {
+    return link;
+  }
+}
+
 export function whatsappShareUrl(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
