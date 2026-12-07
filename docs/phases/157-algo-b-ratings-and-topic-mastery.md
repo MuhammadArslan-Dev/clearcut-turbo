@@ -2,9 +2,9 @@
 
 **Tickets:** (new, from user 2026-12-04)
 **Repos:** BE (signals, ratings, API) · CM (Learn card, result screen) · RN (same WebView)
-**Branch:** not created
+**Branch:** BE `phase-157-ratings-mastery` (from `main` 02782eb, 2026-12-07). CM branch later. **Nothing built yet — this is the plan for review.**
 **Created / start date:** 2026-12-04
-**Status:** Not Started — waits for 156 (difficulty numbers seed the question ratings).
+**Status:** PLANNING — 156 is live on production, so the question-difficulty seed exists. Decisions D1-D3 answered by the user (see §5). Next: build BE behind a flag.
 
 > Smart Learning plan sections 3 + 4. Builds the `UserSignals` foundation every later phase reads.
 
@@ -30,13 +30,14 @@ Students see a score but not where they lose marks. Goal: for every user, a labe
 
 ## 4. Progress / completed changes
 - 2026-12-04: plan written.
+- 2026-12-07: 156 live on production; D1-D3 answered (Strong 75 / Weak 50 / 10 answers; card below Today's goals; backfill once). BE branch `phase-157-ratings-mastery` created. Plan shared with the user for review before any code.
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
 |---|---|---|
-| | 🛑 D1 Labels and thresholds (75 / 50, 10 answers) OK? | |
-| | 🛑 D2 Card position on the Learn page (above / below Today's goals; with phase 158 "Aaj ka plan")? | |
-| | 🛑 D3 Backfill ratings from all past answers once (recommended) or start fresh? | |
+| 2026-12-07 | D1 Labels and thresholds (Strong >= 75, Weak < 50, Theek 50-75; >= 10 answers else "Abhi pata nahi") | YES (user) |
+| 2026-12-07 | D2 Card position on the Learn page | BELOW Today's goals (user); 158 "Aaj ka plan" will sit with it later |
+| 2026-12-07 | D3 Backfill ratings from all past answers once, or start fresh | BACKFILL once from the answer log (user), so every user's card is filled from day one |
 
 ## 6. Blockers / risks
 - ⚠️ New write on every test submit: must never slow or fail the submit (queue it; a rating failure is logged, the submit succeeds).
@@ -54,4 +55,4 @@ None. Two tables, one API, one card.
 - [ ] **Not verified:** real phone / RN app.
 
 ## 9. Next steps
-After 156 ships: user reviews this plan, answers D1-D3, build BE first.
+2026-12-07: D1-D3 answered, BE branch created. Build order: (1) tables + Elo service + backfill command, (2) hook the rating update onto the existing submit/answer-log path (queued, never blocks submit), (3) nightly mastery recompute for touched chapters, (4) `GET /v2/learn/mastery` API, (5) Learn card + result "Kahan number gaye" block behind GrowthBook A/B. Each step verified (break-it pass) before the next.
