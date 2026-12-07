@@ -111,5 +111,10 @@
   "o12DoneResult": "रिज़ल्ट देखें",
   "o12DoneStamp": "पूरा",
   "o12ToReview": "{count} दोबारा देखें",
-  "o12StreakNext": "{count} दिन की स्ट्रीक · कल नया टेस्ट"
+  "o12StreakNext": "{count} दिन की स्ट्रीक · कल नया टेस्ट",
+  "appBadge": "Android पर फ्री",
+  "appTitle": "ऐप में तेज़ी से पढ़ें",
+  "appSubtitle": "रोज़ 1 टॉपिक <free>फ्री</free> - सिर्फ़ ऐप में",
+  "appPhoneAlt": "Clear Cutoff ऐप की स्क्रीन: टेस्ट रिमाइंडर, सही जवाब और 7 दिन की स्ट्रीक",
+  "appGetCta": "ऐप पाएं"
 }

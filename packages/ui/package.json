@@ -6,6 +6,8 @@
     "typecheck": "tsc --noEmit"
   },
   "exports": {
+    "./app-download": "./src/app-download.ts",
+    "./app-download-widget": "./src/app-download-widget.tsx",
     "./breadcrumbs": "./src/breadcrumbs.tsx",
     "./button": "./src/button.tsx",
     "./card": "./src/card.tsx",
