@@ -4,7 +4,7 @@
 **Repos:** BE (signals, ratings, API) · CM (Learn card, result screen) · RN (same WebView)
 **Branch:** BE `phase-157-ratings-mastery` (from `main` 02782eb, 2026-12-07). CM branch later. **Nothing built yet — this is the plan for review.**
 **Created / start date:** 2026-12-04
-**Status:** PLANNING — 156 is live on production, so the question-difficulty seed exists. Decisions D1-D3 answered by the user (see §5). Next: build BE behind a flag.
+**Status:** BUILT + REWORKED on BE `phase-157-ratings-mastery` (origin at bbe10a0), sqlite tests green, NOT merged/deployed. Simplified to the 156 pattern (3 tables, one command). Earlier status: PLANNING — 156 is live on production, so the question-difficulty seed exists. Decisions D1-D3 answered by the user (see §5). Next: build BE behind a flag.
 
 > Smart Learning plan sections 3 + 4. Builds the `UserSignals` foundation every later phase reads.
 
@@ -30,6 +30,7 @@ Students see a score but not where they lose marks. Goal: for every user, a labe
 
 ## 4. Progress / completed changes
 - 2026-12-04: plan written.
+- 2026-12-07: built, then REWORKED to the 156 pattern (owner: "simple + easy to scale"). Now 3 tables (`user_chapter_ratings` + `rating_cursors` + `rating_runs`); dropped `question_ratings` (Elo opponent reads 156 `question_stats.difficulty_auto`) and `rating_rated_attempts` (idempotency from the log cursor). ONE command `ratings:run [--full]` (no per-submit job; AnswerLogService byte-identical to origin/main, so the submit path does zero rating work), scheduled 03:45 IST, kill switch `RATINGS_ENABLED` OFF. Mastery = decayed running sums (exact at read, cost ∝ new answers only); labels relabelled in the same run for 14-day decay. 18 tests pass; CutoffMeter+QuestionStats re-run green. Not verified: real scheduler run, real-size `--full` timing, real MySQL locks, UI.
 - 2026-12-07: 156 live on production; D1-D3 answered (Strong 75 / Weak 50 / 10 answers; card below Today's goals; backfill once). BE branch `phase-157-ratings-mastery` created. Plan shared with the user for review before any code.
 
 ## 5. Decision log
