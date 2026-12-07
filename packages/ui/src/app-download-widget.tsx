@@ -21,7 +21,8 @@ import {
 import phoneImage from "./assets/app-download-phone.webp";
 
 /**
- * "Get the app" card — the client-approved MOBILE design (docs/app-download-widget/, 2026-12-06): white card,
+ * "Get the app" card — the client-approved design (docs/app-download-widget/, 2026-12-06): phone layout below
+ * 32rem card width, the wide desktop layout (phone on the right, chips with side icons) from 32rem up. White card,
  * "FREE ON ANDROID" pill, big title, subtitle, three feature chips, "Get the app" pill button and the 3D phone.
  *
  * Like SiteFooter, the package owns layout and behaviour only: every string comes in resolved from the app's own
@@ -121,56 +122,64 @@ export function AppDownloadWidget({
       aria-label={ariaLabel}
       data-testid="app-download-widget"
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white p-4",
+        // Container query: the card switches to the approved DESKTOP layout (wide card, phone on the right, chips
+        // with the icon beside the label) whenever it is at least 32rem wide, wherever an app places it.
+        "@container relative overflow-hidden rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white",
         className,
       )}
     >
-      <Image
-        src={phoneImage}
-        alt={imageAlt}
-        sizes="240px"
-        className="pointer-events-none absolute -right-2 top-3 h-auto w-[52%] max-w-[260px] select-none"
-      />
+      <div className="relative p-4 @lg:p-6">
+        <Image
+          src={phoneImage}
+          alt={imageAlt}
+          sizes="(min-width: 768px) 300px, 240px"
+          className="pointer-events-none absolute -right-2 top-3 h-auto w-[52%] max-w-[260px] select-none @lg:right-2 @lg:top-1/2 @lg:w-[34%] @lg:max-w-[300px] @lg:-translate-y-1/2"
+        />
 
-      <div className="relative flex flex-col items-start">
-        <p className="body-small inline-flex max-w-[62%] items-center gap-1.5 rounded-full bg-[var(--color-primary-bg-soft)] px-3 py-1.5 !font-bold uppercase text-[var(--color-brand-accessible)]">
-          <GooglePlayIcon size={16} className="shrink-0" />
-          <span className="min-w-0">{badge}</span>
-        </p>
+        <div className="relative flex flex-col items-start">
+          <p className="body-small inline-flex max-w-[62%] items-center gap-1.5 rounded-full bg-[var(--color-primary-bg-soft)] px-3 py-1.5 !font-bold uppercase text-[var(--color-brand-accessible)] @lg:max-w-[64%]">
+            <GooglePlayIcon size={16} className="shrink-0" />
+            <span className="min-w-0">{badge}</span>
+          </p>
 
-        <h2 className="heading-xlarge mt-3 max-w-[56%] !font-extrabold text-[var(--color-surface-gray-normal)]">
-          {title}
-        </h2>
+          <h2 className="heading-xlarge mt-3 max-w-[56%] !font-extrabold text-[var(--color-surface-gray-normal)] @lg:max-w-[64%]">
+            {title}
+          </h2>
 
-        <p className="body-medium mt-1.5 max-w-[58%] text-[var(--color-surface-gray-subtle)]">{subtitle}</p>
+          <p className="body-medium mt-1.5 max-w-[58%] text-[var(--color-surface-gray-subtle)] @lg:max-w-[64%]">
+            {subtitle}
+          </p>
 
-        <ul className="mt-3 grid w-[60%] grid-cols-3 gap-1.5">
-          {chips.map((chip, i) => {
-            const DefaultIcon = DEFAULT_CHIP_ICONS[i % DEFAULT_CHIP_ICONS.length];
-            return (
-              <li
-                key={i}
-                className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-[var(--color-background-gray-subtle)] px-1 py-2 text-center"
-              >
-                <span className="flex text-[var(--color-brand)]">{chip.icon ?? <DefaultIcon size={20} />}</span>
-                <span className="body-xsmall w-full break-words !font-semibold text-[var(--color-surface-gray-normal)]">
-                  {chip.label}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+          <ul className="mt-3 grid w-[60%] grid-cols-3 gap-1.5 @lg:mt-4 @lg:w-[64%] @lg:gap-2">
+            {chips.map((chip, i) => {
+              const DefaultIcon = DEFAULT_CHIP_ICONS[i % DEFAULT_CHIP_ICONS.length];
+              return (
+                <li
+                  key={i}
+                  className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-[var(--color-background-gray-subtle)] px-1 py-2 text-center @lg:flex-row @lg:gap-2 @lg:px-2.5 @lg:py-2.5 @lg:text-left"
+                >
+                  <span className="flex shrink-0 text-[var(--color-brand)]">
+                    {chip.icon ?? <DefaultIcon size={20} />}
+                  </span>
+                  <span className="body-xsmall w-full min-w-0 break-words !font-semibold text-[var(--color-surface-gray-normal)]">
+                    {chip.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
 
-        <Button
-          size="lg"
-          rounded="50px"
-          className="mt-4 !font-bold"
+          <Button
+            size="lg"
+            rounded="50px"
+            className="mt-4 !font-bold @lg:mt-5"
           rightIcon={<ChevronRightIcon size={18} />}
           onClick={handleClick}
           data-testid="app-download-button"
         >
-          {buttonLabel}
-        </Button>
+            {buttonLabel}
+          </Button>
+        </div>
       </div>
     </section>
   );
