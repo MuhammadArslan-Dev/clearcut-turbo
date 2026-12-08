@@ -132,7 +132,7 @@ export default function DailyTestHistoryPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-4 md:gap-7">
+            <div className="flex items-center gap-3 md:gap-7">
               <FreeTestsMeter exam={history?.exam.short_name} paid={isPaid} />
               {history && !isPaid && (
                 <button
@@ -140,7 +140,7 @@ export default function DailyTestHistoryPage() {
                   onClick={goToUpgrade}
                   className="flex shrink-0 items-center gap-2 heading-small !font-bold text-brand underline underline-offset-4 cursor-pointer"
                 >
-                  <Crown size={22} />
+                  <Crown className="h-[18px] w-[18px] md:h-[22px] md:w-[22px]" />
                   {t("list.upgrade")}
                 </button>
               )}
@@ -185,16 +185,15 @@ export default function DailyTestHistoryPage() {
                 onClick={goToUpgrade}
                 className="flex w-full items-center gap-3 rounded-[20px] border px-4 py-3.5 text-left cursor-pointer md:gap-5 md:px-7 md:py-4"
                 style={{
-                  backgroundImage:
-                    "linear-gradient(90deg, color-mix(in srgb, var(--color-warning-muted) 18%, white), color-mix(in srgb, var(--color-warning-muted) 12%, white))",
-                  borderColor: "color-mix(in srgb, var(--color-warning-muted) 32%, white)",
+                  backgroundColor: "color-mix(in srgb, var(--color-warning-strong) 9%, white)",
+                  borderColor: "color-mix(in srgb, var(--color-warning-strong) 22%, white)",
                 }}
               >
                 <span
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl md:h-12 md:w-12"
-                  style={{ backgroundColor: "color-mix(in srgb, var(--color-warning-muted) 26%, white)" }}
+                  style={{ backgroundColor: "color-mix(in srgb, var(--color-warning-strong) 16%, white)" }}
                 >
-                  <Crown size={24} className="text-[var(--color-warning-subtle)]" />
+                  <Crown size={24} className="text-[var(--color-warning-strong)]" />
                 </span>
                 <span className="heading-large flex-1 !font-bold text-[var(--color-warning-strong)]">{t("list.unlockBanner")}</span>
                 <ChevronRight size={24} className="shrink-0 text-[var(--color-warning-strong)]" />
@@ -256,12 +255,12 @@ function FreeTestsMeter({ exam, paid }: { exam: string | null | undefined; paid?
     <>
     <div className="min-w-0 flex-1 md:w-[300px] md:flex-none">
       <span
-        className="inline-block rounded-full px-4 py-1 body-large !font-bold"
+        className="inline-block max-w-full truncate whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs !font-bold leading-[1.6] sm:text-sm md:px-4 md:py-1 md:text-base"
         style={{ backgroundColor: "color-mix(in srgb, var(--color-success) 14%, white)", color: "var(--color-success-strong)" }}
       >
         {t("list.freeTestsLeft", { remaining: Math.max(0, credits.remaining), limit: credits.limit })}
       </span>
-      <div className="relative mt-2.5 h-2.5 w-full overflow-hidden rounded-full">
+      <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full md:mt-2.5 md:h-2.5">
         <span className="absolute inset-0 rounded-full bg-surface-gray-muted/15" aria-hidden="true" />
         <span
           className="absolute inset-y-0 left-0 rounded-full"

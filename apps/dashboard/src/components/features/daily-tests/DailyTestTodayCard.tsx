@@ -86,11 +86,13 @@ export default function DailyTestTodayCard({
         <div className="relative min-w-0 flex-1">
           {/* Phone: clipboard sits on the right under the Done chip. */}
           <Image
-            src="/images/daily-test/clipboard.webp"
+            src="/images/daily-test/clipboard-192.webp"
             alt=""
             width={64}
             height={64}
             aria-hidden="true"
+            priority
+            unoptimized
             className="pointer-events-none absolute right-0 top-7 h-14 w-14 object-contain md:hidden"
           />
 
@@ -144,11 +146,13 @@ export default function DailyTestTodayCard({
         <span className="hidden w-px shrink-0 self-stretch bg-surface-gray-muted/20 md:block" aria-hidden="true" />
         <div className="hidden shrink-0 flex-col items-end gap-2 md:flex">
           <Image
-            src="/images/daily-test/clipboard.webp"
+            src="/images/daily-test/clipboard-192.webp"
             alt=""
             width={110}
             height={110}
             aria-hidden="true"
+            priority
+            unoptimized
             className="pointer-events-none -mt-2 h-[96px] w-[96px] object-contain"
           />
           <div className="flex gap-3">{actions}</div>

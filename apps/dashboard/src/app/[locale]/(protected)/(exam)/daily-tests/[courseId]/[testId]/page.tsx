@@ -80,9 +80,9 @@ function InfoStat({ icon, iconColor, label, value }: { icon: React.ReactNode; ic
       <IconBadge color={iconColor} sizeClass="h-10 w-10 lg:h-12 lg:w-12">
         {icon}
       </IconBadge>
-      <div className="min-w-0">
-        <p className="body-small !font-semibold uppercase leading-tight tracking-wide text-surface-gray-muted">{label}</p>
-        <p className="heading-small !font-bold leading-tight text-surface-gray-normal truncate">{value}</p>
+      <div className="w-full min-w-0 pr-1 sm:w-auto">
+        <p className="body-small !font-semibold uppercase leading-tight tracking-wide text-surface-gray-muted truncate">{label}</p>
+        <p className="heading-small !font-bold leading-tight text-surface-gray-normal break-words">{value}</p>
       </div>
     </div>
   );
@@ -199,27 +199,28 @@ export default function DailyTestAttemptHistoryPage() {
         <DailyTestBand title={pageTitle} subtitle={t("history.bandSubtitle")} />
 
         {/* Header card: calendar + test name + "Attempted N times" + Attempt again. */}
-        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="14px" borderRadius={20} className="!h-auto md:!px-7 md:!py-6">
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={20} className="!h-auto md:!px-7 md:!py-6">
           {isLoading || !data ? (
             <Skeleton className="h-14 w-full" />
           ) : (
             <>
               {/* Icon tile + title/date on the left, Attempt again inline on the right (all widths). */}
-              <div className="flex items-center gap-2.5 md:gap-5">
-                <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-10 w-10 md:h-16 md:w-16">
-                  <CalendarDays className="h-5 w-5 md:h-7 md:w-7" />
+              <div className="flex items-center gap-2 md:gap-5">
+                <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-9 w-9 md:h-16 md:w-16">
+                  <CalendarDays className="h-[18px] w-[18px] md:h-7 md:w-7" />
                 </IconBadge>
                 <span className="hidden h-14 w-px shrink-0 bg-surface-gray-muted/20 md:block" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <h2 className="!font-bold leading-tight text-surface-gray-normal">
-                      <span className="heading-medium md:hidden">{title}</span>
+                  <div className="flex min-w-0 items-center gap-x-4 md:flex-wrap md:gap-y-1">
+                    <h2 className="min-w-0 truncate whitespace-nowrap !font-bold leading-tight text-surface-gray-normal">
+                      <span className="body-large !font-bold md:hidden">{title}</span>
                       <span className="heading-xlarge hidden md:inline">{title}</span>
                     </h2>
                     {attemptedChip && <span className="hidden md:inline-flex">{attemptedChip}</span>}
                   </div>
-                  <p className="body-medium mt-0.5 text-surface-gray-muted">
-                    {[testDate, examName].filter(Boolean).join(" - ")}
+                  <p className="mt-0.5 truncate whitespace-nowrap text-surface-gray-muted">
+                    <span className="body-small md:hidden">{[testDate, examName].filter(Boolean).join(" - ")}</span>
+                    <span className="body-large hidden md:inline">{[testDate, examName].filter(Boolean).join(" - ")}</span>
                   </p>
                 </div>
 
@@ -228,15 +229,15 @@ export default function DailyTestAttemptHistoryPage() {
                   color="primary"
                   rounded="50px"
                   disabled={data.locked}
-                  leftIcon={<RefreshCw size={16} />}
+                  leftIcon={<RefreshCw className="h-3.5 w-3.5 md:h-4 md:w-4" />}
                   onClick={attemptAgain}
-                  className="min-h-[40px] shrink-0 px-3 text-sm leading-[1.5] md:min-h-[52px] md:px-8 md:text-base"
+                  className="min-h-[36px] shrink-0 px-2.5 text-xs leading-[1.5] sm:text-sm md:min-h-[52px] md:px-8 md:text-base"
                 >
                   {t("history.attemptAgain")}
                 </Button>
               </div>
               {/* Phone: the chip gets its own line under the text column (too wide beside the button at 360px). */}
-              {attemptedChip && <div className="mt-2 pl-[50px] md:hidden">{attemptedChip}</div>}
+              {attemptedChip && <div className="mt-2 pl-[44px] md:hidden">{attemptedChip}</div>}
             </>
           )}
         </Card>
@@ -271,7 +272,9 @@ export default function DailyTestAttemptHistoryPage() {
                         width={140}
                         height={140}
                         aria-hidden="true"
-                        className="pointer-events-none float-right -mr-1 -mt-1 ml-1 h-12 w-12 object-contain md:-mr-2 md:-mt-3 md:ml-3 md:h-[130px] md:w-[130px]"
+                        priority
+                        unoptimized
+                        className="pointer-events-none float-right -mr-1 -mt-1 ml-1 h-12 w-12 object-contain md:-mr-4 md:-mt-4 md:ml-3 md:h-[130px] md:w-[130px]"
                       />
                       <div className="flex items-center gap-1.5">
                         <Target size={16} style={{ color: bestTier.color }} />
@@ -311,8 +314,8 @@ export default function DailyTestAttemptHistoryPage() {
                     const pct = percentOf(a);
                     const tier = scoreTier(pct);
                     return (
-                      <div key={a.attempt_id} className="flex flex-col gap-3 rounded-xl bg-[var(--background-gray-subtle)] p-3 sm:flex-row sm:items-center">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white body-large !font-bold text-surface-gray-normal">
+                      <div key={a.attempt_id} className="flex items-start gap-2.5 rounded-xl bg-[var(--background-gray-subtle)] p-2.5 sm:items-center sm:gap-3 sm:p-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white body-large !font-bold text-surface-gray-normal sm:h-10 sm:w-10">
                           {a.attempt_number}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -328,11 +331,22 @@ export default function DailyTestAttemptHistoryPage() {
                             {a.completed_at ? dateTimeFmt.format(new Date(a.completed_at)) : "-"}
                           </p>
                           <div className="flex items-center gap-2">
-                            <div className="relative h-1.5 w-full max-w-[220px] overflow-hidden rounded-full">
+                            <div className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full sm:max-w-[220px]">
                               <span className="absolute inset-0 rounded-full" style={{ backgroundColor: tier.color, opacity: 0.18 }} aria-hidden="true" />
                               <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, backgroundColor: tier.color }} aria-hidden="true" />
                             </div>
                             <span className="body-small shrink-0 text-surface-gray-muted">{pct}%</span>
+                            <Button
+                              variant="outlined"
+                              color="primary"
+                              size="sm"
+                              rounded="50px"
+                              leftIcon={<Eye size={13} />}
+                              onClick={() => viewResult(a.attempt_id)}
+                              className="ml-1 min-h-[30px] shrink-0 px-2.5 text-xs leading-[1.5] !bg-white sm:hidden"
+                            >
+                              {t("history.viewResult")}
+                            </Button>
                           </div>
                         </div>
                         <Button
@@ -342,7 +356,7 @@ export default function DailyTestAttemptHistoryPage() {
                           rounded="50px"
                           leftIcon={<Eye size={15} />}
                           onClick={() => viewResult(a.attempt_id)}
-                          className="shrink-0 !bg-white"
+                          className="hidden shrink-0 !bg-white sm:inline-flex"
                         >
                           {t("history.viewResult")}
                         </Button>

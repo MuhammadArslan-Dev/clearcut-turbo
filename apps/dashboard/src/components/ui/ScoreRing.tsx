@@ -40,7 +40,7 @@ export function scoreTier(percent: number): ScoreTier {
       colorEnd: "var(--color-success-highlight)",
       label: "excellent",
       message: "msgExcellent",
-      illustration: `${DT_IMG}/trophy.webp`,
+      illustration: `${DT_IMG}/trophy-384.webp`,
     };
   }
   if (percent >= 40) {
@@ -50,7 +50,7 @@ export function scoreTier(percent: number): ScoreTier {
       colorEnd: "var(--color-warning-muted)",
       label: "goodEffort",
       message: "msgGood",
-      illustration: `${DT_IMG}/trophy.webp`,
+      illustration: `${DT_IMG}/trophy-384.webp`,
     };
   }
   return {
@@ -59,7 +59,7 @@ export function scoreTier(percent: number): ScoreTier {
     colorEnd: "var(--color-warning-muted)",
     label: "keepPracticing",
     message: "msgKeep",
-    illustration: `${DT_IMG}/mountain.webp`,
+    illustration: `${DT_IMG}/mountain-384.webp`,
   };
 }
 

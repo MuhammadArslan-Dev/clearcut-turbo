@@ -32,12 +32,13 @@ export default function DailyTestBand({ title, subtitle }: DailyTestBandProps) {
         <p className="heading-small mt-1.5 !font-normal text-white/90">{subtitle}</p>
       </div>
       <Image
-        src="/images/daily-test/clipboard.webp"
+        src="/images/daily-test/clipboard-384.webp"
         alt=""
         width={180}
         height={180}
         aria-hidden="true"
         priority
+        unoptimized
         className="pointer-events-none absolute -bottom-3 right-8 h-[168px] w-[168px] object-contain drop-shadow-md"
       />
     </div>
