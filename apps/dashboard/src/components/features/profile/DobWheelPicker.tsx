@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DATE_LOCALES, localDateString } from "./profileFields";
 
 /**
@@ -102,7 +102,7 @@ export default function DobWheelPicker({
   };
 
   return (
-    <div className={`relative flex select-none ${className}`} style={{ height: ITEM_H * VISIBLE }}>
+    <div className={`relative z-0 flex select-none overflow-hidden ${className}`} style={{ height: ITEM_H * VISIBLE }}>
       <WheelColumn label={labels.day} items={days} selected={current.d} onSelect={(d) => set({ d })} />
       <span aria-hidden="true" className="my-3 w-px shrink-0 bg-[var(--border-gray-subtle)]" />
       <WheelColumn label={labels.month} items={months} selected={current.m} onSelect={(m) => set({ m })} />
@@ -118,6 +118,9 @@ export default function DobWheelPicker({
 
 type Item = { value: number; label: string };
 
+/** A wheel event this big (or in line / page units) is a mouse-wheel notch: move exactly one row. */
+const NOTCH_PX = 40;
+
 function WheelColumn({
   label,
   items,
@@ -131,7 +134,7 @@ function WheelColumn({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const baseId = useId();
-  /** True while the user scrolls / drags; the column then must not be re-positioned under the finger. */
+  /** True while the user scrolls / drags / wheels; the column then must not be re-positioned under them. */
   const userScrolling = useRef(false);
   /** Scroll events caused by our own scrollTo are not user input. */
   const programmatic = useRef(false);
@@ -139,6 +142,8 @@ function WheelColumn({
   const drag = useRef<{ y: number; top: number } | null>(null);
   /** Where our own smooth scroll is heading, so a second call for the same spot doesn't restart it. */
   const targetTop = useRef<number | null>(null);
+  /** Row a run of mouse-wheel notches is heading to (several notches add up). */
+  const wheelTarget = useRef<number | null>(null);
   /** Item under the centre line WHILE the user scrolls (visual only; the value is committed on settle). */
   const [liveIndex, setLiveIndex] = useState<number | null>(null);
   const liveRaf = useRef<number | undefined>(undefined);
@@ -149,6 +154,8 @@ function WheelColumn({
   useEffect(() => {
     latestIndex.current = selectedIndex;
   });
+
+  const clampIndex = useCallback((i: number) => Math.min(items.length - 1, Math.max(0, i)), [items.length]);
 
   const scrollToIndex = useCallback((index: number, smooth: boolean) => {
     const el = ref.current;
@@ -169,56 +176,71 @@ function WheelColumn({
     [onSelect, scrollToIndex],
   );
 
-  /* Keep the wheel on the selected item (first paint, taps, keys, clamping). */
+  /* Open ALREADY on the selected value: set before paint, no visible travel. */
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const top = selectedIndex * ITEM_H;
+    if (Math.abs(el.scrollTop - top) < 1) return; // no scroll event would clear the flag
+    programmatic.current = true;
+    el.scrollTop = top;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* Keep the wheel on the selected item after taps, keys and clamping (no-op when already there). */
   useEffect(() => {
     if (!userScrolling.current) scrollToIndex(selectedIndex, true);
   }, [selectedIndex, items.length, scrollToIndex]);
-
-  /* First paint: jump without animation. */
-  useEffect(() => {
-    scrollToIndex(selectedIndex, false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   /** Scroll stopped: the item nearest the centre line becomes the value. */
   const settle = useCallback(() => {
     window.clearTimeout(settleTimer.current);
     const el = ref.current;
     if (!el || drag.current) return;
+    /* A wheel run still travelling (a notch arrived mid-animation): wait for it. */
+    if (wheelTarget.current !== null && Math.abs(el.scrollTop - wheelTarget.current * ITEM_H) > 1) {
+      settleTimer.current = window.setTimeout(settle, 120);
+      return;
+    }
     const wasUser = userScrolling.current;
     userScrolling.current = false;
     programmatic.current = false;
     targetTop.current = null;
+    wheelTarget.current = null;
     setLiveIndex(null);
-    const index = Math.min(items.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM_H)));
+    const index = clampIndex(Math.round(el.scrollTop / ITEM_H));
     if (wasUser && items[index] && items[index].value !== selected) {
       pick(items[index].value);
     } else {
-      scrollToIndex(selectedIndex, true);
+      scrollToIndex(selectedIndex, true); // no-op when within 1px: no second correction
     }
-  }, [items, selected, selectedIndex, pick, scrollToIndex]);
+  }, [items, selected, selectedIndex, pick, scrollToIndex, clampIndex]);
 
-  /** Finger / wheel input wins over a running programmatic animation. */
+  /** Finger input wins over a running programmatic animation. */
   const markUser = () => {
     programmatic.current = false;
     targetTop.current = null;
     userScrolling.current = true;
   };
 
+  const showLive = useCallback(() => {
+    if (liveRaf.current !== undefined) return;
+    liveRaf.current = window.requestAnimationFrame(() => {
+      liveRaf.current = undefined;
+      const el = ref.current;
+      if (!el || !userScrolling.current) return;
+      // During a wheel-notch animation the highlight stays on where it is heading.
+      const i = wheelTarget.current ?? clampIndex(Math.round(el.scrollTop / ITEM_H));
+      setLiveIndex((prev) => (prev === i ? prev : i));
+    });
+  }, [clampIndex]);
+
   const onScroll = () => {
     if (!programmatic.current) {
       userScrolling.current = true;
       /* Live highlight: at most one update per frame, and React state only
          changes when the centred item changes (no re-render storm). */
-      if (liveRaf.current === undefined) {
-        liveRaf.current = window.requestAnimationFrame(() => {
-          liveRaf.current = undefined;
-          const el = ref.current;
-          if (!el || !userScrolling.current) return;
-          const i = Math.min(items.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM_H)));
-          setLiveIndex((prev) => (prev === i ? prev : i));
-        });
-      }
+      showLive();
     }
     window.clearTimeout(settleTimer.current);
     // Fallback for browsers without `scrollend` (older Safari / WebViews).
@@ -232,6 +254,43 @@ function WheelColumn({
     return () => el.removeEventListener("scrollend", settle);
   }, [settle]);
 
+  /* Mouse wheel / touchpad. A notch (line/page units, or a big pixel delta)
+     moves exactly ONE row with a smooth scroll; notches during the animation
+     add up. Small continuous touchpad deltas scroll natively and snap. The
+     event is only cancelled when this column can still move that way, so at
+     either end the sheet body scrolls as usual. Non-passive, hence
+     addEventListener (React's onWheel is passive). */
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; // pinch-zoom / sideways
+      const notch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= NOTCH_PX;
+      const dir = Math.sign(e.deltaY);
+      if (!dir) return;
+      const from = wheelTarget.current ?? clampIndex(Math.round(el.scrollTop / ITEM_H));
+      const canMove = dir > 0 ? from < items.length - 1 : from > 0;
+      if (!canMove) return; // let the page / sheet scroll
+      programmatic.current = false;
+      targetTop.current = null;
+      userScrolling.current = true;
+      if (!notch) {
+        // Touchpad: native scrolling + scroll-snap, committed on settle.
+        wheelTarget.current = null;
+        return;
+      }
+      e.preventDefault();
+      const next = clampIndex(from + dir);
+      wheelTarget.current = next;
+      setLiveIndex(next);
+      el.scrollTo({ top: next * ITEM_H, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      window.clearTimeout(settleTimer.current);
+      settleTimer.current = window.setTimeout(settle, 160);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [items.length, clampIndex, settle]);
+
   useEffect(
     () => () => {
       window.clearTimeout(settleTimer.current);
@@ -240,7 +299,7 @@ function WheelColumn({
     [],
   );
 
-  /* Mouse drag on desktop (touch and the mouse wheel scroll natively). */
+  /* Mouse drag on desktop (touch scrolls natively). */
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse" || !ref.current) return;
     drag.current = { y: e.clientY, top: ref.current.scrollTop };
@@ -250,6 +309,7 @@ function WheelColumn({
   const onPointerMove = (e: React.PointerEvent) => {
     if (!drag.current || !ref.current) return;
     userScrolling.current = true;
+    programmatic.current = false;
     ref.current.scrollTop = drag.current.top - (e.clientY - drag.current.y);
   };
   const endDrag = (e: React.PointerEvent) => {
@@ -268,7 +328,7 @@ function WheelColumn({
     else if (e.key === "End") next = items.length - 1;
     if (next === null) return;
     e.preventDefault();
-    const it = items[Math.min(items.length - 1, Math.max(0, next))];
+    const it = items[clampIndex(next)];
     if (it && it.value !== selected) pick(it.value);
   };
 
@@ -277,7 +337,9 @@ function WheelColumn({
   const shownIndex = liveIndex ?? selectedIndex;
 
   return (
-    <div className="relative min-w-0 flex-1">
+    /* overflow-hidden + an absolutely boxed listbox: the column's hit area is
+       exactly the visible 3 rows, nothing spills over the footer below. */
+    <div className="relative min-w-0 flex-1 overflow-hidden">
       {/* Highlight band behind the centre row. */}
       <span
         aria-hidden="true"
@@ -292,13 +354,12 @@ function WheelColumn({
         aria-activedescendant={optionId(selectedIndex)}
         onScroll={onScroll}
         onTouchMove={markUser}
-        onWheel={markUser}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        className="no-scrollbar relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-bg-soft)] cursor-grab active:cursor-grabbing"
+        className="no-scrollbar absolute inset-0 snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-bg-soft)] cursor-grab active:cursor-grabbing"
         style={{ paddingTop: PAD, paddingBottom: PAD }}
       >
         {items.map((it, i) => {
