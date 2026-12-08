@@ -43,22 +43,22 @@ export default function DailyTestHistoryRow({
   const hasBest = !!best && best.total_questions > 0;
 
   return (
-    <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="14px 18px" borderRadius={16} className="!h-auto">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+    <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="14px 18px" borderRadius={18} className="!h-auto md:!px-6">
+      <div className="flex flex-row items-center gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <DateBadge date={test.test_date} size="md" />
           {/* Thin divider, as in the design. */}
-          <span className="hidden h-10 w-px shrink-0 bg-surface-gray-muted/20 sm:block" aria-hidden="true" />
+          <span className="h-12 w-px shrink-0 bg-surface-gray-muted/20" aria-hidden="true" />
 
-          <div className="min-w-0 flex-1">
-            <p className="body-large !font-bold truncate text-surface-gray-normal">{title}</p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1 md:flex md:items-center md:gap-6">
+            <p className="heading-medium !font-bold truncate text-surface-gray-normal">{title}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 md:mt-0">
               {status === "locked" && (
-                <StatusChip label={t("row.locked")} variant="soft" tone="neutral" iconLeft={<LockIcon size={11} />} />
+                <StatusChip label={t("row.locked")} variant="soft" tone="neutral" size="md" iconLeft={<LockIcon size={14} />} />
               )}
               {status === "attempted" && (
                 <>
-                  <StatusChip label={t("row.done")} variant="soft" tone="success" iconLeft={<CheckCircle2 size={12} />} />
+                  <StatusChip label={t("row.done")} variant="soft" tone="success" size="md" iconLeft={<CheckCircle2 size={14} />} />
                   {hasBest && (
                     <span className="body-small text-surface-gray-muted">
                       {t("row.bestInline", { score: best!.score, total: best!.total_questions })}
@@ -71,6 +71,7 @@ export default function DailyTestHistoryRow({
                   label={test.in_progress ? t("row.inProgress") : t("row.notAttempted")}
                   variant="soft"
                   tone="neutral"
+                  size="md"
                 />
               )}
             </div>
@@ -78,7 +79,7 @@ export default function DailyTestHistoryRow({
         </div>
 
         {/* One clear action per state */}
-        <div className="flex shrink-0 items-center gap-5 sm:justify-end">
+        <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-5">
           {status === "available" && (
             <Button
               variant="solid"
@@ -87,7 +88,6 @@ export default function DailyTestHistoryRow({
               rounded="10px"
               leftIcon={<Play size={16} />}
               onClick={onAttempt}
-              className="w-full sm:w-auto"
             >
               {test.in_progress ? t("row.resume") : t("row.start")}
             </Button>
@@ -97,7 +97,7 @@ export default function DailyTestHistoryRow({
             <button
               type="button"
               onClick={onAttempt}
-              className="body-medium !font-semibold text-brand underline underline-offset-2 cursor-pointer"
+              className="heading-small !font-bold text-brand underline underline-offset-4 cursor-pointer"
             >
               {t("row.unlock")}
             </button>

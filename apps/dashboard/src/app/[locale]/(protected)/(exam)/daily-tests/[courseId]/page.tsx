@@ -112,35 +112,35 @@ export default function DailyTestHistoryPage() {
         <DailyTestBand title={pageTitle} subtitle={t("list.bandSubtitle")} />
 
         {/* Exam-identity header card: logo + title + free-tests meter + Upgrade. */}
-        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="20px" borderRadius={16} className="!h-auto">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center">
-            <div className="flex min-w-0 flex-1 items-center gap-4">
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="18px" borderRadius={20} className="!h-auto md:!px-7 md:!py-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-7">
+            <div className="flex min-w-0 flex-1 items-center gap-4 md:gap-6">
               {history?.exam.logo_url ? (
-                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-gray-100">
-                  <Image src={history.exam.logo_url} alt={history.exam.short_name} fill className="object-cover" unoptimized />
+                <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full md:h-24 md:w-24">
+                  <Image src={history.exam.logo_url} alt={history.exam.short_name} fill className="object-contain" unoptimized />
                 </div>
               ) : (
-                <div className="h-16 w-16 shrink-0 rounded-full bg-gray-100" />
+                <div className="h-[72px] w-[72px] shrink-0 rounded-full bg-gray-100 md:h-24 md:w-24" />
               )}
+              <span className="hidden h-16 w-px shrink-0 bg-surface-gray-muted/20 md:block" aria-hidden="true" />
               <div className="min-w-0">
                 {/* h2: the single h1 is the mobile app bar / desktop band title. */}
-                <h2 className="heading-large !font-bold text-surface-gray-normal">
+                <h2 className="heading-xlarge !font-bold leading-tight text-surface-gray-normal">
                   {t("list.title", { exam: history?.exam.short_name ?? t("list.defaultExam") })}
                 </h2>
-                <p className="body-medium text-surface-gray-muted">{history?.exam.name ?? ""}</p>
+                <p className="body-large mt-0.5 text-surface-gray-muted">{history?.exam.name ?? ""}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4 md:gap-5">
+            <div className="flex items-center gap-4 md:gap-7">
               <FreeTestsMeter exam={history?.exam.short_name} paid={isPaid} />
-              <span className="hidden h-10 w-px shrink-0 bg-surface-gray-muted/20 md:block" aria-hidden="true" />
               {history && !isPaid && (
                 <button
                   type="button"
                   onClick={goToUpgrade}
-                  className="flex shrink-0 items-center gap-1.5 body-medium !font-semibold text-brand underline underline-offset-2 cursor-pointer"
+                  className="flex shrink-0 items-center gap-2 heading-small !font-bold text-brand underline underline-offset-4 cursor-pointer"
                 >
-                  <Crown size={18} />
+                  <Crown size={22} />
                   {t("list.upgrade")}
                 </button>
               )}
@@ -183,13 +183,21 @@ export default function DailyTestHistoryPage() {
               <button
                 type="button"
                 onClick={goToUpgrade}
-                className="flex w-full items-center gap-3 rounded-2xl bg-[var(--color-warning-bg-soft)] px-5 py-4 text-left cursor-pointer"
+                className="flex w-full items-center gap-3 rounded-[20px] border px-4 py-3.5 text-left cursor-pointer md:gap-5 md:px-7 md:py-4"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(90deg, color-mix(in srgb, var(--color-warning-muted) 18%, white), color-mix(in srgb, var(--color-warning-muted) 12%, white))",
+                  borderColor: "color-mix(in srgb, var(--color-warning-muted) 32%, white)",
+                }}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white">
-                  <Crown size={18} className="text-[var(--color-warning-strong)]" />
+                <span
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl md:h-12 md:w-12"
+                  style={{ backgroundColor: "color-mix(in srgb, var(--color-warning-muted) 26%, white)" }}
+                >
+                  <Crown size={24} className="text-[var(--color-warning-subtle)]" />
                 </span>
-                <span className="body-large flex-1 !font-bold text-[var(--color-warning-strong)]">{t("list.unlockBanner")}</span>
-                <ChevronRight size={20} className="shrink-0 text-[var(--color-warning-strong)]" />
+                <span className="heading-large flex-1 !font-bold text-[var(--color-warning-strong)]">{t("list.unlockBanner")}</span>
+                <ChevronRight size={24} className="shrink-0 text-[var(--color-warning-strong)]" />
               </button>
             )}
 
@@ -245,22 +253,26 @@ function FreeTestsMeter({ exam, paid }: { exam: string | null | undefined; paid?
   if (!credits.active || credits.limit <= 0) return null;
   const pct = Math.round((Math.max(0, credits.remaining) / credits.limit) * 100);
   return (
-    <div className="min-w-0 flex-1 md:w-[240px] md:flex-none">
+    <>
+    <div className="min-w-0 flex-1 md:w-[300px] md:flex-none">
       <span
-        className="inline-block rounded-full px-3 py-1 body-small !font-semibold"
-        style={{ backgroundColor: "var(--color-success-bg-soft)", color: "var(--color-success-strong)" }}
+        className="inline-block rounded-full px-4 py-1 body-large !font-bold"
+        style={{ backgroundColor: "color-mix(in srgb, var(--color-success) 14%, white)", color: "var(--color-success-strong)" }}
       >
         {t("list.freeTestsLeft", { remaining: Math.max(0, credits.remaining), limit: credits.limit })}
       </span>
-      <div className="relative mt-2 h-1.5 w-full overflow-hidden rounded-full">
-        <span className="absolute inset-0 rounded-full" style={{ backgroundColor: "var(--color-success)", opacity: 0.18 }} aria-hidden="true" />
+      <div className="relative mt-2.5 h-2.5 w-full overflow-hidden rounded-full">
+        <span className="absolute inset-0 rounded-full bg-surface-gray-muted/15" aria-hidden="true" />
         <span
           className="absolute inset-y-0 left-0 rounded-full"
-          style={{ width: `${pct}%`, backgroundColor: "var(--color-success)" }}
+          style={{ width: `${pct}%`, backgroundImage: "linear-gradient(90deg, var(--color-success-highlight), var(--color-success))" }}
           aria-hidden="true"
         />
       </div>
     </div>
+    {/* Divider before the Upgrade link — only when the meter shows. */}
+    <span className="h-12 w-px shrink-0 bg-surface-gray-muted/20" aria-hidden="true" />
+    </>
   );
 }
 

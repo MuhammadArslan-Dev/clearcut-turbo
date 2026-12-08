@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import MobilePageHeader from "@/components/layout/MobilePageHeader";
 import DailyTestBand from "@/components/features/daily-tests/DailyTestBand";
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
-import ScoreRing, { scoreTier } from "@/components/ui/ScoreRing";
+import ScoreRing, { scoreTier, tierSurface } from "@/components/ui/ScoreRing";
 import { useDailyTestFlowNavigation } from "@/components/features/daily-tests/hooks/useDailyTestFlowNavigation";
 import { useDailyTestAttempts } from "@/components/features/daily-tests/hooks/useDailyTestAttempts";
 import { SECONDS_PER_QUESTION } from "@/components/features/daily-tests/constants";
@@ -30,23 +30,26 @@ const percentOf = (a: { score: number; total_questions: number }) =>
   a.total_questions > 0 ? Math.round((a.score / a.total_questions) * 100) : 0;
 
 // A tinted icon chip (circle or rounded square) — brand/success/info accents.
+// `sizeClass` sizes it with Tailwind classes so it can grow from md.
 function IconBadge({
   color,
   shape = "circle",
-  size = 36,
+  sizeClass = "h-9 w-9",
   children,
 }: {
   color: string;
   shape?: "circle" | "square";
-  size?: number;
+  sizeClass?: string;
   children: React.ReactNode;
 }) {
+  const radius = shape === "square" ? "rounded-2xl" : "rounded-full";
   return (
-    <span
-      className={`relative flex shrink-0 items-center justify-center ${shape === "square" ? "rounded-2xl" : "rounded-full"}`}
-      style={{ width: size, height: size }}
-    >
-      <span className={`absolute inset-0 ${shape === "square" ? "rounded-2xl" : "rounded-full"}`} style={{ backgroundColor: color, opacity: 0.12 }} aria-hidden="true" />
+    <span className={`relative flex shrink-0 items-center justify-center ${radius} ${sizeClass}`}>
+      <span
+        className={`absolute inset-0 ${radius}`}
+        style={{ backgroundColor: `color-mix(in srgb, ${color} 12%, white)` }}
+        aria-hidden="true"
+      />
       <span className="relative flex items-center justify-center" style={{ color }}>
         {children}
       </span>
@@ -54,31 +57,32 @@ function IconBadge({
   );
 }
 
-// White stat pill inside the result hero ("Time taken / 32s").
+// White stat pill inside the result hero ("Time taken / 32 sec").
 function StatPill({ icon, iconColor, label, value }: { icon: React.ReactNode; iconColor: string; label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-white/70 px-3 py-2">
-      <IconBadge color={iconColor} size={34}>
+    <div className="flex min-h-[56px] min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-white/80 px-3 py-2 shadow-sm md:min-h-[64px] md:gap-3 md:px-4">
+      <IconBadge color={iconColor} sizeClass="h-9 w-9 md:h-11 md:w-11">
         {icon}
       </IconBadge>
       <div className="min-w-0">
-        <p className="body-xsmall leading-tight text-surface-gray-muted">{label}</p>
-        <p className="body-medium !font-bold leading-tight text-surface-gray-normal">{value}</p>
+        <p className="body-small whitespace-nowrap leading-tight text-surface-gray-muted">{label}</p>
+        <p className="heading-small whitespace-nowrap !font-bold leading-tight text-surface-gray-normal">{value}</p>
       </div>
     </div>
   );
 }
 
-// One row of the Test-info card (icon + UPPERCASE label + value).
+// One row of the Test-info card (icon + UPPERCASE label + value). Stacked on
+// narrow phones (three columns would truncate the labels), side by side from sm.
 function InfoStat({ icon, iconColor, label, value }: { icon: React.ReactNode; iconColor: string; label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      <IconBadge color={iconColor} size={38}>
+    <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      <IconBadge color={iconColor} sizeClass="h-10 w-10 lg:h-12 lg:w-12">
         {icon}
       </IconBadge>
       <div className="min-w-0">
-        <p className="body-xsmall uppercase leading-tight tracking-wide text-surface-gray-muted">{label}</p>
-        <p className="body-medium !font-bold leading-tight text-surface-gray-normal truncate">{value}</p>
+        <p className="body-small !font-semibold uppercase leading-tight tracking-wide text-surface-gray-muted">{label}</p>
+        <p className="heading-small !font-bold leading-tight text-surface-gray-normal truncate">{value}</p>
       </div>
     </div>
   );
@@ -150,12 +154,35 @@ export default function DailyTestAttemptHistoryPage() {
 
   const bestPct = best ? percentOf(best) : 0;
   const bestTier = scoreTier(bestPct);
-  const heroBg =
-    bestTier.key === "strong"
-      ? "var(--color-success-bg-soft)"
-      : bestTier.key === "normal"
-        ? "var(--color-warning-bg-soft)"
-        : "var(--color-danger-bg-soft)";
+  const heroSurface = tierSurface(best ? bestTier.key : null);
+
+  const statPills = best ? (
+    <>
+      <StatPill
+        icon={<Clock size={20} />}
+        iconColor="var(--color-brand)"
+        label={t("history.statTimeTaken")}
+        value={formatDuration(best.time_taken_seconds)}
+      />
+      <StatPill
+        icon={<Trophy size={20} />}
+        iconColor={bestTier.key === "strong" ? "var(--color-success)" : "var(--color-warning-subtle)"}
+        label={t("history.statBest")}
+        value={`${best.score}/${best.total_questions}`}
+      />
+    </>
+  ) : null;
+
+  const attemptedChip =
+    attempts.length > 0 ? (
+      <StatusChip
+        label={t("history.attemptedTimes", { count: attempts.length })}
+        variant="soft"
+        tone="success"
+        size="md"
+        iconLeft={<CheckCircle2 size={15} />}
+      />
+    ) : null;
 
   return (
     <>
@@ -172,84 +199,95 @@ export default function DailyTestAttemptHistoryPage() {
         <DailyTestBand title={pageTitle} subtitle={t("history.bandSubtitle")} />
 
         {/* Header card: calendar + test name + "Attempted N times" + Attempt again. */}
-        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="20px" borderRadius={16} className="!h-auto">
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="14px" borderRadius={20} className="!h-auto md:!px-7 md:!py-6">
           {isLoading || !data ? (
             <Skeleton className="h-14 w-full" />
           ) : (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <IconBadge color="var(--color-brand)" shape="square" size={52}>
-                  <CalendarDays size={24} />
+            <>
+              {/* Icon tile + title/date on the left, Attempt again inline on the right (all widths). */}
+              <div className="flex items-center gap-2.5 md:gap-5">
+                <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-10 w-10 md:h-16 md:w-16">
+                  <CalendarDays className="h-5 w-5 md:h-7 md:w-7" />
                 </IconBadge>
-                <div>
-                  <h2 className="heading-medium !font-bold text-surface-gray-normal">{title}</h2>
-                  <p className="body-medium text-surface-gray-muted">{[testDate, examName].filter(Boolean).join(" - ")}</p>
-                  {attempts.length > 0 && (
-                    <div className="mt-1.5">
-                      <StatusChip label={t("history.attemptedTimes", { count: attempts.length })} variant="soft" tone="success" iconLeft={<CheckCircle2 size={13} />} />
-                    </div>
-                  )}
+                <span className="hidden h-14 w-px shrink-0 bg-surface-gray-muted/20 md:block" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <h2 className="!font-bold leading-tight text-surface-gray-normal">
+                      <span className="heading-medium md:hidden">{title}</span>
+                      <span className="heading-xlarge hidden md:inline">{title}</span>
+                    </h2>
+                    {attemptedChip && <span className="hidden md:inline-flex">{attemptedChip}</span>}
+                  </div>
+                  <p className="body-medium mt-0.5 text-surface-gray-muted">
+                    {[testDate, examName].filter(Boolean).join(" - ")}
+                  </p>
                 </div>
-              </div>
 
-              <Button
-                size="lg"
-                color="primary"
-                rounded="50px"
-                sx={{ paddingX: "28px" }}
-                disabled={data.locked}
-                leftIcon={<RefreshCw size={18} />}
-                onClick={attemptAgain}
-                className="w-full sm:w-auto"
-              >
-                {t("history.attemptAgain")}
-              </Button>
-            </div>
+                <Button
+                  size="lg"
+                  color="primary"
+                  rounded="50px"
+                  disabled={data.locked}
+                  leftIcon={<RefreshCw size={16} />}
+                  onClick={attemptAgain}
+                  className="min-h-[40px] shrink-0 px-3 text-sm leading-[1.5] md:min-h-[52px] md:px-8 md:text-base"
+                >
+                  {t("history.attemptAgain")}
+                </Button>
+              </div>
+              {/* Phone: the chip gets its own line under the text column (too wide beside the button at 360px). */}
+              {attemptedChip && <div className="mt-2 pl-[50px] md:hidden">{attemptedChip}</div>}
+            </>
           )}
         </Card>
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             {/* RESULT HERO */}
-            <Card bgcolor={heroBg} border="border-none" padding="22px" borderRadius={16} className="!h-auto">
+            <Card
+              bgcolor="white"
+              bordercolor={heroSurface.borderColor}
+              padding="16px"
+              borderRadius={20}
+              className="!h-auto md:!p-7"
+              style={{ backgroundImage: heroSurface.backgroundImage }}
+            >
               {isLoading || !data ? (
                 <Skeleton className="h-36 w-full rounded-xl" />
               ) : best ? (
-                <div className="flex items-center gap-4 sm:gap-6">
-                  <ScoreRing score={best.score} total={best.total_questions} size={132} />
-                  <span className="hidden w-px self-stretch bg-surface-gray-muted/20 sm:block" aria-hidden="true" />
-
-                  <div className="relative min-w-0 flex-1">
-                    <Image
-                      src={bestTier.illustration}
-                      alt=""
-                      width={120}
-                      height={120}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-1 right-0 h-16 w-16 object-contain sm:h-20 sm:w-20 lg:h-24 lg:w-24"
-                    />
-                    <div className="flex items-center gap-1.5" style={{ color: bestTier.color }}>
-                      <Target size={15} />
-                      <span className="body-xsmall !font-bold uppercase tracking-wide">{t("history.resultEyebrow")}</span>
+                <>
+                  <div className="flex items-center gap-3 md:gap-7">
+                    {/* ~108px ring on phones, ~200px from md. */}
+                    <div className="h-[108px] w-[108px] shrink-0 md:h-[200px] md:w-[200px]">
+                      <ScoreRing score={best.score} total={best.total_questions} fill />
                     </div>
-                    <h3 className="heading-medium mt-1 !font-bold text-surface-gray-normal pr-16 sm:pr-24">{t(`history.${bestTier.message}`)}</h3>
+                    <span className="w-px shrink-0 self-stretch bg-surface-gray-muted/20" aria-hidden="true" />
 
-                    <div className="mt-3 flex flex-wrap gap-2.5">
-                      <StatPill
-                        icon={<Clock size={17} />}
-                        iconColor="var(--color-brand)"
-                        label={t("history.statTimeTaken")}
-                        value={formatDuration(best.time_taken_seconds)}
+                    <div className="min-w-0 flex-1">
+                      {/* Floated so the message wraps beside it, then uses the full width below it. */}
+                      <Image
+                        src={bestTier.illustration}
+                        alt=""
+                        width={140}
+                        height={140}
+                        aria-hidden="true"
+                        className="pointer-events-none float-right -mr-1 -mt-1 ml-1 h-12 w-12 object-contain md:-mr-2 md:-mt-3 md:ml-3 md:h-[130px] md:w-[130px]"
                       />
-                      <StatPill
-                        icon={<Trophy size={17} />}
-                        iconColor={bestTier.key === "strong" ? "var(--color-success)" : "var(--color-warning)"}
-                        label={t("history.statBest")}
-                        value={`${best.score}/${best.total_questions}`}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <Target size={16} style={{ color: bestTier.color }} />
+                        <span className="body-small !font-bold uppercase tracking-wider text-surface-gray-muted">{t("history.resultEyebrow")}</span>
+                      </div>
+                      <h3 className="mt-1 !font-bold leading-tight text-surface-gray-normal">
+                        <span className="heading-small md:hidden">{t(`history.${bestTier.message}`)}</span>
+                        <span className="heading-xlarge hidden md:inline">{t(`history.${bestTier.message}`)}</span>
+                      </h3>
+                      {/* Desktop: pills under the message, beside the ring. */}
+                      <div className="mt-4 hidden clear-both grid-cols-2 gap-3 md:grid">{statPills}</div>
                     </div>
                   </div>
-                </div>
+                  {/* Phone: pills as one full-width row under ring + message. */}
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 md:hidden">{statPills}</div>
+                </>
               ) : (
                 <p className="body-medium text-surface-gray-muted">{t("history.noAttempts")}</p>
               )}
@@ -259,7 +297,7 @@ export default function DailyTestAttemptHistoryPage() {
             {data && attempts.length > 0 && (
               <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="20px" borderRadius={16} className="!h-auto">
                 <div className="mb-4 flex items-center gap-2.5">
-                  <IconBadge color="var(--color-brand)" size={34}>
+                  <IconBadge color="var(--color-brand)" sizeClass="h-10 w-10 md:h-11 md:w-11">
                     <Layers size={18} />
                   </IconBadge>
                   <div>
@@ -320,26 +358,26 @@ export default function DailyTestAttemptHistoryPage() {
           <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[320px]">
             <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="18px" borderRadius={16} className="!h-auto">
               <div className="mb-4 flex items-center gap-2">
-                <IconBadge color="var(--color-brand)" size={30}>
+                <IconBadge color="var(--color-brand)" sizeClass="h-8 w-8">
                   <InfoGlyph />
                 </IconBadge>
-                <p className="body-large !font-bold text-surface-gray-normal">{t("history.testInformation")}</p>
+                <p className="heading-medium !font-bold text-surface-gray-normal">{t("history.testInformation")}</p>
               </div>
               <div className="flex items-stretch justify-between gap-2 lg:flex-col lg:gap-4">
-                <InfoStat icon={<Layers size={18} />} iconColor="var(--color-brand)" label={t("history.infoQuestions")} value={String(totalQuestions)} />
+                <InfoStat icon={<Layers size={22} />} iconColor="var(--color-brand)" label={t("history.infoQuestions")} value={String(totalQuestions)} />
                 <span className="w-px self-stretch bg-surface-gray-muted/20 lg:h-px lg:w-full lg:self-auto" aria-hidden="true" />
-                <InfoStat icon={<Clock size={18} />} iconColor="var(--color-success)" label={t("history.infoTime")} value={t("attempt.minutesValue", { count: durationMinutes })} />
+                <InfoStat icon={<Clock size={22} />} iconColor="var(--color-success)" label={t("history.infoTime")} value={t("attempt.minutesValue", { count: durationMinutes })} />
                 <span className="w-px self-stretch bg-surface-gray-muted/20 lg:h-px lg:w-full lg:self-auto" aria-hidden="true" />
-                <InfoStat icon={<BookOpen size={18} />} iconColor="var(--color-info)" label={t("history.infoSubject")} value={subject} />
+                <InfoStat icon={<BookOpen size={22} />} iconColor="var(--color-info)" label={t("history.infoSubject")} value={subject} />
               </div>
             </Card>
 
             <div className="flex items-center gap-3 rounded-2xl bg-[var(--color-primary-bg-soft)] p-4 lg:flex-col lg:items-start lg:gap-2">
               <div className="flex items-center gap-2">
-                <IconBadge color="var(--color-brand)" shape="square" size={38}>
+                <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-11 w-11 md:h-12 md:w-12">
                   <Lightbulb size={18} />
                 </IconBadge>
-                <p className="body-large !font-bold text-brand">{t("history.tip")}</p>
+                <p className="heading-large !font-bold text-brand">{t("history.tip")}</p>
               </div>
               <span className="h-10 w-px bg-brand/20 lg:hidden" aria-hidden="true" />
               <p className="body-medium flex-1 text-surface-gray-normal">{t("history.tipBody")}</p>

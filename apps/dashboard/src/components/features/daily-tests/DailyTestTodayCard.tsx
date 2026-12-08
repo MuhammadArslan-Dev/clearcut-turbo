@@ -7,7 +7,7 @@ import { Card } from "@clearcut/ui/card";
 import { Button } from "@clearcut/ui/button";
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
 import DateBadge from "./DateBadge";
-import { scoreTier } from "@/components/ui/ScoreRing";
+import { scoreTier, tierSurface } from "@/components/ui/ScoreRing";
 import { DailyTestHistoryItem } from "@/lib/api/dailyTests";
 
 export interface DailyTestTodayCardProps {
@@ -22,12 +22,17 @@ export interface DailyTestTodayCardProps {
   onAttemptAgain: () => void;
 }
 
+// Button sizing shared by the card's CTAs: two equal columns on phones, fixed
+// ~220px x 52px pills inline on the right from md.
+const CTA = "min-h-[48px] px-3 text-sm leading-[1.5] md:min-h-[52px] md:w-[220px] md:px-6 md:text-base";
+
 /**
- * The rich "Today's Test" card on the Daily Tests list, matching the approved
- * design: a tier-tinted card (blue when not yet attempted; red/amber/green once
- * scored) with a calendar date-badge, a "TODAY'S TEST" eyebrow, the result
- * (score + colour-coded bar + Done) and the clipboard illustration, then one or
- * two clear actions. Visual only — handlers/navigation are the caller's.
+ * The rich "Today's Test" card on the Daily Tests list (approved design): a
+ * light tier-tinted gradient (blue before the first attempt; pink / amber /
+ * mint by score after), a calendar date badge, a "TODAY'S TEST" eyebrow, the
+ * result (score + colour-coded bar + Done) and the clipboard illustration, and
+ * the actions inline on the right (desktop) or as two equal columns (phone).
+ * Visual only — handlers/navigation are the caller's.
  */
 export default function DailyTestTodayCard({
   test,
@@ -43,116 +48,115 @@ export default function DailyTestTodayCard({
   const attempted = test.attempted && hasBest;
   const pct = hasBest ? Math.round((best!.score / best!.total_questions) * 100) : 0;
   const tier = scoreTier(pct);
-
-  // Card tint follows the score tier once attempted; a calm brand tint otherwise.
-  const tintBg = attempted
-    ? tier.key === "strong"
-      ? "var(--color-success-bg-soft)"
-      : tier.key === "normal"
-        ? "var(--color-warning-bg-soft)"
-        : "var(--color-danger-bg-soft)"
-    : "var(--color-primary-soft)";
+  const surface = tierSurface(attempted ? tier.key : null);
   const accent = attempted ? tier.color : "var(--color-brand)";
 
+  const doneChip = (
+    <StatusChip label={t("row.done")} variant="soft" tone="success" size="md" iconLeft={<CheckCircle2 size={15} />} />
+  );
+
+  const actions = attempted ? (
+    <>
+      <Button variant="outlined" color="primary" size="lg" rounded="50px" leftIcon={<Eye size={18} />} onClick={onViewResult} className={`${CTA} !bg-white`}>
+        {t("row.viewResult")}
+      </Button>
+      <Button variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<RefreshCw size={18} />} onClick={onAttemptAgain} className={CTA}>
+        {t("row.attemptAgain")}
+      </Button>
+    </>
+  ) : (
+    <Button variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<Play size={18} />} onClick={onStart} className={`${CTA} col-span-2`}>
+      {test.in_progress ? t("row.resume") : t("row.start")}
+    </Button>
+  );
+
   return (
-    <Card bgcolor={tintBg} bordercolor={accent} borderwidth={1} padding="20px" borderRadius={16} className="!h-auto">
-      <div className="flex items-stretch gap-4">
+    <Card
+      bgcolor="white"
+      bordercolor={surface.borderColor}
+      padding="18px"
+      borderRadius={20}
+      className="!h-auto md:!p-6"
+      style={{ backgroundImage: surface.backgroundImage }}
+    >
+      <div className="flex items-center gap-3 md:gap-6">
         <DateBadge date={test.test_date} size="lg" />
-        {/* Thin divider between the badge and the content. */}
         <span className="w-px shrink-0 self-stretch bg-surface-gray-muted/20" aria-hidden="true" />
 
         <div className="relative min-w-0 flex-1">
-          {/* Clipboard illustration, top-right (decorative). */}
+          {/* Phone: clipboard sits on the right under the Done chip. */}
           <Image
             src="/images/daily-test/clipboard.webp"
             alt=""
-            width={72}
-            height={72}
+            width={64}
+            height={64}
             aria-hidden="true"
-            className="pointer-events-none absolute -top-1 right-0 h-12 w-12 object-contain sm:h-14 sm:w-14 lg:h-16 lg:w-16"
+            className="pointer-events-none absolute right-0 top-7 h-14 w-14 object-contain md:hidden"
           />
 
-          <div className="flex items-center gap-1.5" style={{ color: accent }}>
-            <Target size={14} />
-            <span className="body-xsmall !font-bold uppercase tracking-wide">{title}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Target size={16} style={{ color: accent }} />
+              <span className="body-small !font-bold uppercase tracking-wider text-surface-gray-muted">{title}</span>
+            </div>
+            {attempted && <span className="md:hidden">{doneChip}</span>}
           </div>
 
-          <div className="mt-0.5 flex flex-wrap items-center gap-2 pr-14 sm:pr-16">
-            <h3 className="heading-medium !font-bold text-surface-gray-normal">{title}</h3>
-            {attempted && (
-              <StatusChip label={t("row.done")} variant="soft" tone="success" iconLeft={<CheckCircle2 size={12} />} />
-            )}
+          <div className="mt-1 flex flex-wrap items-center gap-3 pr-14 md:pr-0">
+            <h3 className="!font-bold text-surface-gray-normal">
+              <span className="heading-large md:hidden">{title}</span>
+              <span className="heading-xlarge hidden md:inline">{title}</span>
+            </h3>
+            {attempted && <span className="hidden md:inline-flex">{doneChip}</span>}
           </div>
 
           {attempted ? (
             <>
-              <p className="body-medium mt-1 text-surface-gray-muted">
-                {t.rich("list.scored", {
-                  score: best!.score,
-                  total: best!.total_questions,
-                  percent: pct,
-                  v: (chunks) => (
-                    <span className="!font-bold" style={{ color: tier.color }}>
-                      {chunks}
-                    </span>
-                  ),
-                })}
+              <p className="mt-1.5 inline-flex rounded-lg bg-white/60 px-2.5 py-1 pr-3 body-large !font-medium text-surface-gray-normal">
+                <span>
+                  {t.rich("list.scored", {
+                    score: best!.score,
+                    total: best!.total_questions,
+                    percent: pct,
+                    v: (chunks) => (
+                      <span className="!font-bold" style={{ color: tier.color }}>
+                        {chunks}
+                      </span>
+                    ),
+                  })}
+                </span>
               </p>
-              <div className="relative mt-2 h-2 w-full max-w-[340px] overflow-hidden rounded-full">
-                <span className="absolute inset-0 rounded-full" style={{ backgroundColor: tier.color, opacity: 0.18 }} aria-hidden="true" />
+              <div className="relative mt-2.5 h-2.5 w-full overflow-hidden rounded-full md:max-w-[400px]">
+                <span className="absolute inset-0 rounded-full bg-surface-gray-muted/15" aria-hidden="true" />
                 <span
                   className="absolute inset-y-0 left-0 rounded-full"
-                  style={{ width: `${pct}%`, backgroundColor: tier.color }}
+                  style={{ width: `${pct}%`, backgroundImage: `linear-gradient(90deg, ${tier.color}, ${tier.colorEnd})` }}
                   aria-hidden="true"
                 />
               </div>
             </>
           ) : (
-            <p className="body-medium mt-1 text-surface-gray-muted">{t("widget.subtitle")}</p>
+            <p className="body-medium mt-1 pr-14 text-surface-gray-muted md:pr-0">{t("widget.subtitle")}</p>
           )}
+        </div>
+
+        {/* Desktop: clipboard over the inline actions, on the right. */}
+        <span className="hidden w-px shrink-0 self-stretch bg-surface-gray-muted/20 md:block" aria-hidden="true" />
+        <div className="hidden shrink-0 flex-col items-end gap-2 md:flex">
+          <Image
+            src="/images/daily-test/clipboard.webp"
+            alt=""
+            width={110}
+            height={110}
+            aria-hidden="true"
+            className="pointer-events-none -mt-2 h-[96px] w-[96px] object-contain"
+          />
+          <div className="flex gap-3">{actions}</div>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        {attempted ? (
-          <>
-            <Button
-              variant="outlined"
-              color="primary"
-              size="lg"
-              rounded="50px"
-              leftIcon={<Eye size={18} />}
-              onClick={onViewResult}
-              className="flex-1 !bg-white"
-            >
-              {t("row.viewResult")}
-            </Button>
-            <Button
-              variant="solid"
-              color="primary"
-              size="lg"
-              rounded="50px"
-              leftIcon={<RefreshCw size={18} />}
-              onClick={onAttemptAgain}
-              className="flex-1"
-            >
-              {t("row.attemptAgain")}
-            </Button>
-          </>
-        ) : (
-          <Button
-            variant="solid"
-            color="primary"
-            size="lg"
-            rounded="50px"
-            leftIcon={<Play size={18} />}
-            onClick={onStart}
-            className="w-full sm:w-auto"
-          >
-            {test.in_progress ? t("row.resume") : t("row.start")}
-          </Button>
-        )}
-      </div>
+      {/* Phone: actions as two equal columns under the content. */}
+      <div className="mt-4 grid grid-cols-2 gap-3 md:hidden">{actions}</div>
     </Card>
   );
 }

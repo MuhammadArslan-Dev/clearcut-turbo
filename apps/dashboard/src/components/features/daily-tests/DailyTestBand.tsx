@@ -10,34 +10,36 @@ export interface DailyTestBandProps {
 }
 
 /**
- * Desktop-only rounded blue hero band (Learn/Profile visual language): a brand
- * gradient banner with a white title + subtitle and the clipboard illustration
- * on the right. Hidden on phones — those use the shared `MobilePageHeader`
- * app bar instead. Colours are tokens only.
+ * Desktop-only rounded blue hero band (approved Daily Tests design): brand blue
+ * fading to a lighter brand on the right with a soft highlight, a white title +
+ * subtitle, and the clipboard illustration on the right edge. Hidden on phones —
+ * those use the shared `MobilePageHeader` app bar. Token-only colours.
  */
 export default function DailyTestBand({ title, subtitle }: DailyTestBandProps) {
   return (
     <div
-      className="relative hidden overflow-hidden rounded-2xl md:block"
+      className="relative hidden min-h-[150px] overflow-hidden rounded-2xl md:flex md:items-center"
       style={{
-        background: "linear-gradient(90deg, var(--color-brand), var(--color-brand-dark))",
+        backgroundImage: [
+          "radial-gradient(120% 140% at 88% 120%, color-mix(in srgb, white 28%, transparent) 0%, transparent 55%)",
+          "linear-gradient(100deg, var(--color-brand) 0%, var(--color-brand) 45%, color-mix(in srgb, var(--color-brand) 72%, white) 100%)",
+        ].join(", "),
       }}
     >
-      <div className="relative flex items-center justify-between gap-4 px-7 py-6">
-        <div className="min-w-0">
-          {/* Desktop page h1 (the phone app bar carries the h1 on mobile). */}
-          <h1 className="heading-large !font-bold text-white">{title}</h1>
-          <p className="body-large mt-1 text-white/85">{subtitle}</p>
-        </div>
-        <Image
-          src="/images/daily-test/clipboard.webp"
-          alt=""
-          width={96}
-          height={96}
-          aria-hidden="true"
-          className="h-20 w-20 shrink-0 object-contain drop-shadow-sm lg:h-24 lg:w-24"
-        />
+      <div className="relative z-10 min-w-0 py-7 pl-9 pr-[220px]">
+        {/* Desktop page h1 (the phone app bar carries the h1 on mobile). */}
+        <h1 className="heading-2xxlarge !font-bold leading-tight text-white">{title}</h1>
+        <p className="heading-small mt-1.5 !font-normal text-white/90">{subtitle}</p>
       </div>
+      <Image
+        src="/images/daily-test/clipboard.webp"
+        alt=""
+        width={180}
+        height={180}
+        aria-hidden="true"
+        priority
+        className="pointer-events-none absolute -bottom-3 right-8 h-[168px] w-[168px] object-contain drop-shadow-md"
+      />
     </div>
   );
 }

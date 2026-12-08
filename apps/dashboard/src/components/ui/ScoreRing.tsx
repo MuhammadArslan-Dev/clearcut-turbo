@@ -63,6 +63,26 @@ export function scoreTier(percent: number): ScoreTier {
   };
 }
 
+/**
+ * Light tinted surface for a tier (or the calm brand tint when there is no
+ * score yet): a near-white -> pale-tint gradient plus a hairline border of the
+ * same hue. Token-only — colour-mix over `white`, no literals.
+ */
+export function tierSurface(key?: ScoreTierKey | null): { backgroundImage: string; borderColor: string } {
+  const [base, pct] =
+    key === "strong"
+      ? ["var(--color-success)", 12]
+      : key === "normal"
+        ? ["var(--color-warning-muted)", 18]
+        : key === "weak"
+          ? ["var(--color-danger)", 11]
+          : ["var(--color-brand)", 9];
+  return {
+    backgroundImage: `linear-gradient(135deg, white 0%, color-mix(in srgb, ${base} ${pct}%, white) 100%)`,
+    borderColor: `color-mix(in srgb, ${base} 22%, white)`,
+  };
+}
+
 export interface ScoreRingProps {
   /** Raw score (e.g. 3). Shown as "3 / 10" under the percent when `total` is given. */
   score?: number;
@@ -72,8 +92,10 @@ export interface ScoreRingProps {
   percent?: number;
   /** Outer diameter in px. */
   size?: number;
-  /** Ring thickness in px. */
+  /** Ring thickness in viewBox units (the ring is drawn in a 100x100 box). */
   strokeWidth?: number;
+  /** Fill the parent instead of using `size` — lets the caller size it responsively with classes. */
+  fill?: boolean;
   className?: string;
 }
 
@@ -89,6 +111,7 @@ export default function ScoreRing({
   percent,
   size = 136,
   strokeWidth = 11,
+  fill = false,
   className,
 }: ScoreRingProps) {
   const gradId = useId();
@@ -111,8 +134,8 @@ export default function ScoreRing({
 
   return (
     <div
-      className={`relative shrink-0 ${className ?? ""}`}
-      style={{ width: size, height: size }}
+      className={`relative shrink-0 ${fill ? "h-full w-full" : ""} ${className ?? ""}`}
+      style={fill ? undefined : { width: size, height: size }}
       role="img"
       aria-label={showScore ? `${score} / ${total} (${pct}%)` : `${pct}%`}
     >
@@ -141,13 +164,13 @@ export default function ScoreRing({
       </svg>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center px-2 leading-none">
-        <span className="heading-large !font-extrabold" style={{ color: tier.color }}>
+        <span className="heading-2xxlarge !font-extrabold leading-none" style={{ color: tier.color }}>
           {pct}%
         </span>
         {showScore && (
           <>
-            <span className="my-1.5 h-px w-10" style={{ backgroundColor: "var(--color-border-gray-subtle)" }} aria-hidden="true" />
-            <span className="body-large !font-bold text-surface-gray-normal">
+            <span className="my-1.5 h-px w-3/5 md:my-3" style={{ backgroundColor: "var(--color-border-gray-subtle)" }} aria-hidden="true" />
+            <span className="heading-large !font-bold leading-none text-surface-gray-normal">
               {score} / {total}
             </span>
           </>
