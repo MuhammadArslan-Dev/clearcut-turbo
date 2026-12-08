@@ -23,8 +23,8 @@ export interface DailyTestTodayCardProps {
 }
 
 // Button sizing shared by the card's CTAs: two equal columns on phones, fixed
-// ~220px x 52px pills inline on the right from md.
-const CTA = "min-h-[48px] px-3 text-sm leading-[1.5] md:min-h-[52px] md:w-[220px] md:px-6 md:text-base";
+// ~180px x 44px pills inline on the right from md.
+const CTA = "min-h-[48px] px-3 text-sm leading-[1.5] md:min-h-[44px] md:w-[180px] md:px-4";
 
 /**
  * The rich "Today's Test" card on the Daily Tests list (approved design): a
@@ -54,6 +54,22 @@ export default function DailyTestTodayCard({
   const doneChip = (
     <StatusChip label={t("row.done")} variant="soft" tone="success" size="md" iconLeft={<CheckCircle2 size={15} />} />
   );
+  // Desktop: a small chip, calmer beside the title.
+  const doneChipDesktop = (
+    <StatusChip label={t("row.done")} variant="soft" tone="success" size="sm" iconLeft={<CheckCircle2 size={12} />} />
+  );
+  const scoredText = attempted
+    ? t.rich("list.scored", {
+        score: best!.score,
+        total: best!.total_questions,
+        percent: pct,
+        v: (chunks) => (
+          <span className="!font-bold" style={{ color: tier.color }}>
+            {chunks}
+          </span>
+        ),
+      })
+    : null;
 
   const actions = attempted ? (
     <>
@@ -76,10 +92,10 @@ export default function DailyTestTodayCard({
       bordercolor={surface.borderColor}
       padding="18px"
       borderRadius={20}
-      className="!h-auto md:!p-6"
+      className="!h-auto md:!rounded-2xl md:!p-5"
       style={{ backgroundImage: surface.backgroundImage }}
     >
-      <div className="flex items-center gap-3 md:gap-6">
+      <div className="flex items-center gap-3 md:gap-4">
         <DateBadge date={test.test_date} size="lg" />
         <span className="w-px shrink-0 self-stretch bg-surface-gray-muted/20" aria-hidden="true" />
 
@@ -104,31 +120,25 @@ export default function DailyTestTodayCard({
             {attempted && <span className="md:hidden">{doneChip}</span>}
           </div>
 
-          <div className="mt-1 flex flex-wrap items-center gap-3 pr-14 md:pr-0">
+          <div className="mt-1 flex flex-wrap items-center gap-3 pr-14 md:mt-0.5 md:gap-2 md:pr-0">
             <h3 className="!font-bold text-surface-gray-normal">
               <span className="heading-large md:hidden">{title}</span>
-              <span className="heading-xlarge hidden md:inline">{title}</span>
+              <span className="heading-medium hidden md:inline">{title}</span>
             </h3>
-            {attempted && <span className="hidden md:inline-flex">{doneChip}</span>}
+            {attempted && <span className="hidden md:inline-flex">{doneChipDesktop}</span>}
           </div>
 
           {attempted ? (
             <>
-              <p className="mt-1.5 inline-flex rounded-lg bg-white/60 px-2.5 py-1 pr-3 body-large !font-medium text-surface-gray-normal">
-                <span>
-                  {t.rich("list.scored", {
-                    score: best!.score,
-                    total: best!.total_questions,
-                    percent: pct,
-                    v: (chunks) => (
-                      <span className="!font-bold" style={{ color: tier.color }}>
-                        {chunks}
-                      </span>
-                    ),
-                  })}
-                </span>
+              {/* Phone (approved mobile size) */}
+              <p className="mt-1.5 inline-flex rounded-lg bg-white/60 px-2.5 py-1 pr-3 body-large !font-medium text-surface-gray-normal md:hidden">
+                <span>{scoredText}</span>
               </p>
-              <div className="relative mt-2.5 h-2.5 w-full overflow-hidden rounded-full md:max-w-[400px]">
+              {/* Desktop (calmer) */}
+              <p className="mt-1 hidden rounded-lg bg-white/60 px-2 py-0.5 body-medium !font-medium text-surface-gray-normal md:inline-flex">
+                <span>{scoredText}</span>
+              </p>
+              <div className="relative mt-2.5 h-2.5 w-full overflow-hidden rounded-full md:mt-2 md:h-2 md:max-w-[320px]">
                 <span className="absolute inset-0 rounded-full bg-surface-gray-muted/15" aria-hidden="true" />
                 <span
                   className="absolute inset-y-0 left-0 rounded-full"
@@ -148,12 +158,12 @@ export default function DailyTestTodayCard({
           <Image
             src="/images/daily-test/clipboard-192.webp"
             alt=""
-            width={110}
-            height={110}
+            width={72}
+            height={72}
             aria-hidden="true"
             priority
             unoptimized
-            className="pointer-events-none -mt-2 h-[96px] w-[96px] object-contain"
+            className="pointer-events-none -mt-1 h-[72px] w-[72px] object-contain"
           />
           <div className="flex gap-3">{actions}</div>
         </div>

@@ -28,13 +28,14 @@ export default function DateBadge({ date, size = "md" }: DateBadgeProps) {
   const day = String(dateObj.getDate()).padStart(2, "0");
 
   const isCalendar = size === "lg";
-  const box = isCalendar ? "h-16 w-16 md:h-[76px] md:w-[76px]" : "h-14 w-14 md:h-16 md:w-16";
+  // Phone sizes are the approved mobile design; from md the badge is calmer (60px / 52px).
+  const box = isCalendar ? "h-16 w-16 md:h-[60px] md:w-[60px]" : "h-14 w-14 md:h-[52px] md:w-[52px]";
 
   return (
     <div className={`relative ${box} shrink-0`}>
       {isCalendar && (
         // Binding rings above the tile.
-        <span className="absolute -top-1.5 inset-x-0 z-10 flex justify-center gap-5 md:gap-6" aria-hidden="true">
+        <span className="absolute -top-1.5 inset-x-0 z-10 flex justify-center gap-5 md:gap-4" aria-hidden="true">
           <span className="h-3 w-1.5 rounded-full bg-brand" />
           <span className="h-3 w-1.5 rounded-full bg-brand" />
         </span>
@@ -46,12 +47,20 @@ export default function DateBadge({ date, size = "md" }: DateBadgeProps) {
           borderColor: "color-mix(in srgb, var(--color-brand) 28%, white)",
         }}
       >
-        {isCalendar && <span className="h-2.5 w-full shrink-0 bg-brand" aria-hidden="true" />}
+        {isCalendar && <span className="h-2.5 w-full shrink-0 bg-brand md:h-2" aria-hidden="true" />}
         <span className={`flex flex-1 flex-col items-center justify-center leading-none ${isCalendar ? "-mt-0.5" : ""}`}>
-          <span className={`${isCalendar ? "heading-2xxlarge" : "heading-xlarge"} !font-extrabold leading-none text-surface-gray-normal`}>
+          {/* Phone (approved mobile sizes) */}
+          <span className={`${isCalendar ? "heading-2xxlarge" : "heading-xlarge"} !font-extrabold leading-none text-surface-gray-normal md:hidden`}>
             {day}
           </span>
-          <span className={`${isCalendar ? "body-large" : "body-medium"} mt-0.5 !font-bold uppercase leading-none text-surface-gray-normal`}>
+          <span className={`${isCalendar ? "body-large" : "body-medium"} mt-0.5 !font-bold uppercase leading-none text-surface-gray-normal md:hidden`}>
+            {shortMonth}
+          </span>
+          {/* Desktop (calmer scale) */}
+          <span className={`${isCalendar ? "heading-large" : "heading-medium"} hidden !font-extrabold leading-none text-surface-gray-normal md:block`}>
+            {day}
+          </span>
+          <span className="body-xsmall mt-0.5 hidden !font-bold uppercase leading-none text-surface-gray-normal md:block">
             {shortMonth}
           </span>
         </span>
