@@ -32,10 +32,11 @@ export default function DateBadge({ date, size = "md" }: DateBadgeProps) {
   const box = isCalendar ? "h-12 w-12 md:h-[60px] md:w-[60px]" : "h-11 w-11 md:h-[52px] md:w-[52px]";
 
   return (
-    <div className={`relative ${box} shrink-0`}>
+    <div className={`relative isolate ${box} shrink-0`}>
       {isCalendar && (
-        // Binding rings above the tile.
-        <span className="absolute -top-1.5 inset-x-0 z-10 flex justify-center gap-3.5 md:gap-4" aria-hidden="true">
+        // Binding rings above the tile. No z-index and the badge is `isolate`d, so it can never paint
+        // above the sticky page header (the rings used to be z-10 = same as the header).
+        <span className="absolute -top-1.5 inset-x-0 flex justify-center gap-3.5 md:gap-4" aria-hidden="true">
           <span className="h-3 w-1.5 rounded-full bg-brand" />
           <span className="h-3 w-1.5 rounded-full bg-brand" />
         </span>
