@@ -113,7 +113,7 @@ export default function DailyTestHistoryPage() {
         <DailyTestBand title={pageTitle} subtitle={t("list.bandSubtitle")} />
 
         {/* Exam-identity header card: logo + title + free-tests meter + Upgrade. */}
-        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={12} className="!h-auto md:!rounded-xl md:!p-5">
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!rounded-lg md:!p-5">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-5">
             <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
               {history?.exam.logo_url ? (
@@ -166,10 +166,10 @@ export default function DailyTestHistoryPage() {
         {/* Loading skeletons */}
         {!history ? (
           <div className="flex flex-col gap-3 md:gap-4">
-            <Skeleton className="h-40 w-full rounded-xl" />
-            <Skeleton className="h-14 w-full rounded-lg" />
-            <Skeleton className="h-20 w-full rounded-xl" />
-            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-40 w-full rounded-lg" />
+            <Skeleton className="h-14 w-full rounded-md" />
+            <Skeleton className="h-20 w-full rounded-lg" />
+            <Skeleton className="h-20 w-full rounded-lg" />
           </div>
         ) : (
           <>
@@ -189,7 +189,7 @@ export default function DailyTestHistoryPage() {
               <button
                 type="button"
                 onClick={goToUpgrade}
-                className="flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left cursor-pointer md:min-h-[56px] md:gap-3 md:px-5 md:py-2.5"
+                className="flex min-h-[48px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left cursor-pointer md:min-h-[56px] md:gap-3 md:px-5 md:py-2.5"
                 style={{
                   backgroundImage:
                     "linear-gradient(90deg, color-mix(in srgb, var(--color-gold) 14%, white), color-mix(in srgb, var(--color-gold) 10%, white))",

@@ -90,8 +90,8 @@ export default function DailyTestTodayCard({
       bgcolor="white"
       bordercolor={surface.borderColor}
       padding="12px"
-      borderRadius={12}
-      className="!h-auto md:!rounded-xl md:!p-5"
+      borderRadius={8}
+      className="!h-auto md:!rounded-lg md:!p-5"
       style={{ backgroundImage: surface.backgroundImage }}
     >
       <div className="flex items-center gap-3 md:gap-4">

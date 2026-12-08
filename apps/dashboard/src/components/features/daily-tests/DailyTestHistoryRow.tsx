@@ -43,7 +43,7 @@ export default function DailyTestHistoryRow({
   const hasBest = !!best && best.total_questions > 0;
 
   return (
-    <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="8px 12px" borderRadius={12} className="!h-auto md:!rounded-xl md:!px-5 md:!py-2.5">
+    <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="8px 12px" borderRadius={8} className="!h-auto md:!rounded-lg md:!px-5 md:!py-2.5">
       <div className="flex flex-row items-center gap-3 md:gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
           <DateBadge date={test.test_date} size="md" />

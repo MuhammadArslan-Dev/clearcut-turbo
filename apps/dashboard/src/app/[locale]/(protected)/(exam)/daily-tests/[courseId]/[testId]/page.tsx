@@ -46,7 +46,7 @@ function IconBadge({
   sizeClass?: string;
   children: React.ReactNode;
 }) {
-  const radius = shape === "square" ? "rounded-xl" : "rounded-full";
+  const radius = shape === "square" ? "rounded-lg" : "rounded-full";
   return (
     <span className={`relative flex shrink-0 items-center justify-center ${radius} ${sizeClass}`}>
       <span
@@ -64,7 +64,7 @@ function IconBadge({
 // White stat pill inside the result hero ("Time taken / 32 sec").
 function StatPill({ icon, iconColor, label, value }: { icon: React.ReactNode; iconColor: string; label: string; value: string }) {
   return (
-    <div className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-white/80 px-2.5 py-1.5 shadow-sm md:min-h-[52px] md:justify-start md:gap-2.5 md:rounded-xl md:px-3 md:py-2">
+    <div className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 rounded-md bg-white/80 px-2.5 py-1.5 shadow-sm md:min-h-[52px] md:justify-start md:gap-2.5 md:rounded-lg md:px-3 md:py-2">
       <IconBadge color={iconColor} sizeClass="h-7 w-7 md:h-9 md:w-9">
         {icon}
       </IconBadge>
@@ -210,7 +210,7 @@ export default function DailyTestAttemptHistoryPage() {
         <DailyTestBand title={pageTitle} subtitle={t("history.bandSubtitle")} />
 
         {/* Header card: calendar + test name + "Attempted N times" + Attempt again. */}
-        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={12} className="!h-auto md:!rounded-xl md:!p-5">
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!rounded-lg md:!p-5">
           {isLoading || !data ? (
             <Skeleton className="h-14 w-full" />
           ) : (
@@ -260,12 +260,12 @@ export default function DailyTestAttemptHistoryPage() {
               bgcolor="white"
               bordercolor={heroSurface.borderColor}
               padding="12px"
-              borderRadius={12}
-              className="!h-auto md:!rounded-xl md:!p-5"
+              borderRadius={8}
+              className="!h-auto md:!rounded-lg md:!p-5"
               style={{ backgroundImage: heroSurface.backgroundImage }}
             >
               {isLoading || !data ? (
-                <Skeleton className="h-36 w-full rounded-lg" />
+                <Skeleton className="h-36 w-full rounded-md" />
               ) : best ? (
                 <>
                   <div className="flex items-center gap-3 md:gap-5">
@@ -309,7 +309,7 @@ export default function DailyTestAttemptHistoryPage() {
 
             {/* Your attempts — friendly list */}
             {data && attempts.length > 0 && (
-              <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={12} className="!h-auto md:!p-5">
+              <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!p-5">
                 <div className="mb-3 flex items-center gap-2.5 md:mb-4">
                   <IconBadge color="var(--color-brand)" sizeClass="h-8 w-8 md:h-10 md:w-10">
                     <Layers size={18} />
@@ -325,8 +325,8 @@ export default function DailyTestAttemptHistoryPage() {
                     const pct = percentOf(a);
                     const tier = scoreTier(pct);
                     return (
-                      <div key={a.attempt_id} className="flex items-start gap-2.5 rounded-lg bg-[var(--background-gray-subtle)] p-2.5 sm:items-center sm:gap-3 sm:p-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white body-large !font-bold text-surface-gray-normal sm:h-10 sm:w-10">
+                      <div key={a.attempt_id} className="flex items-start gap-2.5 rounded-md bg-[var(--background-gray-subtle)] p-2.5 sm:items-center sm:gap-3 sm:p-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white body-large !font-bold text-surface-gray-normal sm:h-10 sm:w-10">
                           {a.attempt_number}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -381,7 +381,7 @@ export default function DailyTestAttemptHistoryPage() {
 
           {/* Test info + Tip (right column on desktop, stacked on mobile). */}
           <aside className="flex w-full shrink-0 flex-col gap-3 md:gap-4 lg:w-[320px]">
-            <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={12} className="!h-auto md:!p-[18px]">
+            <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!p-[18px]">
               <div className="mb-3 flex items-center gap-2 md:mb-4">
                 <IconBadge color="var(--color-brand)" sizeClass="h-8 w-8">
                   <InfoGlyph />
@@ -400,7 +400,7 @@ export default function DailyTestAttemptHistoryPage() {
               </div>
             </Card>
 
-            <div className="flex items-center gap-3 rounded-xl bg-[var(--color-primary-bg-soft)] p-3 md:p-4 lg:flex-col lg:items-start lg:gap-2">
+            <div className="flex items-center gap-3 rounded-lg bg-[var(--color-primary-bg-soft)] p-3 md:p-4 lg:flex-col lg:items-start lg:gap-2">
               <div className="flex items-center gap-2">
                 <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-8 w-8 md:h-9 md:w-9">
                   <Lightbulb size={18} />
