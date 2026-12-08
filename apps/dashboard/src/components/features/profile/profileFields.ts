@@ -74,43 +74,118 @@ export function formatDOBInput(value: string) {
   return result.slice(0, 10);
 }
 
-/** Keys under `profile.personalDetails.errors` (en text = the old hard-coded messages). */
+/* =======================
+   Validation — mirrors the backend profile rules (2026-12-08).
+   ONE source for every sheet (per-field and all-fields).
+======================= */
+
+/** Keys under `profile.personalDetails.errors`. */
 export type ProfileErrorCode =
-  | "nameRequired"
+  | "nameEmpty"
+  | "nameLength"
+  | "nameChars"
   | "emailRequired"
   | "emailInvalid"
+  | "dobEmpty"
   | "dobFormat"
   | "dobInvalid"
-  | "dobPast";
+  | "dobPast"
+  | "dobMinAge"
+  | "dobRange";
 
-/** Same rules as the old all-fields form, returned as translation keys. */
-export function validate(draft: Profile): Partial<Record<keyof Profile, ProfileErrorCode>> {
+export const NAME_MIN = 2;
+export const NAME_MAX = 60;
+export const EMAIL_MAX = 255;
+export const DOB_MIN_AGE = 10;
+export const DOB_MAX_AGE = 100;
+
+/** Starts with a letter; then letters/marks, spaces, dot, apostrophes (' ’), hyphen. */
+const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M} .'’\-]*$/u;
+const LETTER_RE = /\p{L}/gu;
+/** URLs pass NAME_RE (letters + dots), so reject a "www." or a common-TLD ending explicitly. */
+const NAME_URL_RE = /(^|[\s.])www\.|\.(com|in|net|org|co|io|info|xyz|me|app|site)(?=$|[\s.])/iu;
+/** local@domain.tld: no spaces, one @, dotted domain labels, alphabetic TLD of 2+. */
+const EMAIL_RE =
+  /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+
+/** The value as it is compared and sent: name trimmed + inner spaces collapsed, email trimmed + lower-case, gender lower-case. */
+export function normaliseField(field: keyof Profile, value: unknown): string {
+  const s = String(value ?? "");
+  if (field === "name") return s.trim().replace(/\s+/g, " ");
+  if (field === "email") return s.trim().toLowerCase();
+  if (field === "gender") return s.trim().toLowerCase();
+  return s.trim();
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Local (not UTC) YYYY-MM-DD, so the date never shifts a day around midnight IST. */
+export function localDateString(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** `years` before `from`, local date; 29 Feb falls back to 28 Feb. */
+function yearsBefore(from: Date, years: number): string {
+  const y = from.getFullYear() - years;
+  const m = from.getMonth();
+  const lastDay = new Date(y, m + 1, 0).getDate();
+  return localDateString(new Date(y, m, Math.min(from.getDate(), lastDay)));
+}
+
+/** Allowed DOB range for the native date input and the validation: age 10–100, local dates. */
+export function dobBounds(now: Date = new Date()) {
+  return {
+    today: localDateString(now),
+    min: yearsBefore(now, DOB_MAX_AGE),
+    max: yearsBefore(now, DOB_MIN_AGE),
+  };
+}
+
+function nameError(raw: string): ProfileErrorCode | undefined {
+  const v = normaliseField("name", raw);
+  if (!v) return "nameEmpty";
+  const len = [...v].length;
+  if (len < NAME_MIN || len > NAME_MAX) return "nameLength";
+  if (!NAME_RE.test(v) || NAME_URL_RE.test(v)) return "nameChars";
+  if ((v.match(LETTER_RE) ?? []).length < NAME_MIN) return "nameLength";
+  return undefined;
+}
+
+function emailError(raw: string): ProfileErrorCode | undefined {
+  const v = normaliseField("email", raw);
+  if (!v) return "emailRequired";
+  if (v.length > EMAIL_MAX || !EMAIL_RE.test(v)) return "emailInvalid";
+  return undefined;
+}
+
+function dobError(raw: string, now: Date): ProfileErrorCode | undefined {
+  const v = String(raw ?? "").trim();
+  if (!v) return "dobEmpty";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return "dobFormat";
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(y, mo - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d) return "dobInvalid";
+  const { today, min, max } = dobBounds(now);
+  if (v >= today) return "dobPast";
+  if (v > max) return "dobMinAge";
+  if (v < min) return "dobRange";
+  return undefined;
+}
+
+/**
+ * Same rules as the server. A blank name / email / DOB is an error here: the
+ * sheets only check fields the user is editing, and an empty save makes no
+ * sense (the server ignores a blank DOB). Gender can only be picked from
+ * GENDER_OPTIONS. Phone is locked and never validated.
+ */
+export function validate(draft: Profile, now: Date = new Date()): Partial<Record<keyof Profile, ProfileErrorCode>> {
   const errs: Partial<Record<keyof Profile, ProfileErrorCode>> = {};
-
-  if (!draft.name?.trim()) {
-    errs.name = "nameRequired";
-  }
-
-  if (!draft.email?.trim()) {
-    errs.email = "emailRequired";
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
-    errs.email = "emailInvalid";
-  }
-
-  if (draft.dob) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.dob)) {
-      errs.dob = "dobFormat";
-    } else {
-      const parsed = new Date(draft.dob);
-      const today  = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (isNaN(parsed.getTime())) {
-        errs.dob = "dobInvalid";
-      } else if (parsed >= today) {
-        errs.dob = "dobPast";
-      }
-    }
-  }
-
+  const name = nameError(draft.name);
+  if (name) errs.name = name;
+  const email = emailError(draft.email);
+  if (email) errs.email = email;
+  const dob = dobError(draft.dob, now);
+  if (dob) errs.dob = dob;
   return errs;
 }

@@ -18,8 +18,10 @@ import {
   FIELD_CONFIG,
   FIELD_MODE,
   GENDER_OPTIONS,
+  dobBounds,
   formatDOBInput,
   isFilled,
+  normaliseField,
   validate,
   type EditableField,
   type Profile,
@@ -138,14 +140,9 @@ type BodyProps = Omit<SheetsProps, "profile"> & {
   isMobile: boolean;
 };
 
-/** Comparable form of a value: gender ignores case, text ignores outer spaces. */
-const norm = (field: EditableField, v: unknown) => {
-  const s = String(v ?? "").trim();
-  return field === "gender" ? s.toLowerCase() : s;
-};
-
-/** What gets sent: name / email trimmed, the rest as typed. */
-const toSend = (field: EditableField, v: string) => (field === "name" || field === "email" ? v.trim() : v);
+/** Compared AND sent in the normalised form (profileFields: the one source of the rules). */
+const norm = (field: EditableField, v: unknown) => normaliseField(field, v);
+const toSend = (field: EditableField, v: string) => normaliseField(field, v);
 
 function SheetHeader({
   titleId,
@@ -596,6 +593,8 @@ function FieldInput({
   const Icon = config.icon;
   const inputRef = useRef<HTMLInputElement>(null);
   const locked = field === "phone";
+  /* Local dates (not toISOString/UTC), age 10–100 — same range validate() enforces. */
+  const bounds = field === "dob" ? dobBounds() : null;
   const clearable = !locked && field !== "dob" && value !== "";
 
   return (
@@ -619,7 +618,8 @@ function FieldInput({
         inputMode={field === "email" ? "email" : undefined}
         autoComplete={field === "name" ? "name" : field === "email" ? "email" : field === "dob" ? "bday" : undefined}
         autoFocus={autoFocus}
-        max={field === "dob" ? new Date().toISOString().slice(0, 10) : undefined}
+        min={bounds?.min}
+        max={bounds?.max}
         value={value}
         placeholder={field === "dob" || locked ? undefined : config.placeholder}
         aria-labelledby={labelledBy}
