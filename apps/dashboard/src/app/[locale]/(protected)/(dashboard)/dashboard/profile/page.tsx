@@ -17,7 +17,6 @@ import AccountDeleteSheet from "@/components/features/AccountDelete/AccountDelet
 import AccountDeleteConfirmSheet from "@/components/features/AccountDelete/AccountDeleteConfirmSheet";
 import { useModalStore } from "@/store/modal/useModalStore";
 import { useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
 
 export type Tab = "profile" | "payment" | "privacy" | "subscription";
 
@@ -31,8 +30,6 @@ export default function DashboardLayout() {
   const { isOpen, closeModal, stack } = useModalStore();
   const profileT = useTranslations("profile");
   const actionsT = useTranslations("actions");
-  // Personal Details edit form open (?edit=…, see ProfileCard): the app bar says "Edit details".
-  const editingProfile = Boolean(useSearchParams().get("edit"));
   const active = stack[stack.length - 1];
 
   // Still useful for safety (keeps behavior consistent)
@@ -120,7 +117,7 @@ export default function DashboardLayout() {
                         onBack={handleBack}
                         tone="brand"
                         label={actionsT("back")}
-                        title={editingProfile ? actionsT("editDetails") : profileT("personalDetails.paneTitle")}
+                        title={profileT("personalDetails.paneTitle")}
                       />
                     ) : (
                       <MobileBackButton onBack={handleBack} label="Back" />

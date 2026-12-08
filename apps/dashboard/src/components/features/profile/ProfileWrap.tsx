@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { trackEvent } from "@/lib/analytics/browser";
 import ProfileCard, { Profile } from "./ProfileCard";
+import ProfileEditSheets from "./ProfileEditSheets";
 import SavedToolPhotos from "./SavedToolPhotos";
 import { getProfile, updateProfile } from "@/lib/api/profile";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -91,7 +92,7 @@ const ProfileWrap = () => {
         );
       }
 
-      // Re-throw so ProfileCard stays in edit mode
+      // Re-throw so the edit sheet stays open and shows the error
       throw err;
     }
   };
@@ -102,9 +103,10 @@ const ProfileWrap = () => {
     // card. The design fills the content area, and the field tiles need the
     // width to sit two-up.
     <div className="w-full">
-      <ProfileCard
+      <ProfileCard profile={profile} loading={isLoading} />
+      {/* One sheet per field, opened from ProfileCard's rows (fixed overlays). */}
+      <ProfileEditSheets
         profile={profile}
-        loading={isLoading}
         onEdit={handleEdit}
         errors={fieldErrors}
         clearErrors={clearErrors}
