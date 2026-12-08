@@ -8,16 +8,16 @@ import { useModalStore } from "@/store/modal/useModalStore";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { formatPhone, initialsOf } from "./identity";
 import {
+  ALL_FIELDS_MODE,
   COMPLETION_KEYS,
   EDIT_MODES,
   FIELD_CONFIG,
   FIELD_MODE,
   GENDER_OPTIONS,
-  NEXT_FIELD_ORDER,
   isFilled,
-  type EditableField,
   type Profile,
 } from "./profileFields";
+import type { Mode } from "@/store/modal/useModalStore";
 
 export type { Profile } from "./profileFields";
 
@@ -56,8 +56,9 @@ function formatDob(value: string, locale: string) {
 
 /**
  * Read-only Personal Details (approved design, client 2026-12-06). Editing
- * happens on this same page, one field per sheet (`ProfileEditSheets`,
- * mounted by ProfileWrap) — a row's Edit / + Add opens that field's sheet.
+ * happens on this same page in sheets (`ProfileEditSheets`, mounted by
+ * ProfileWrap): a row's Edit / + Add opens that field's sheet, the header
+ * "Edit Details" opens one sheet with all fields.
  */
 function ProfileCard({ profile, loading = false }: ProfileCardProps) {
   const open = useModalStore((s) => s.open);
@@ -88,20 +89,17 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
   const initials = initialsOf(name);
   const phone = isFilled(saved.phone) ? formatPhone(String(saved.phone)) : "";
 
-  /** Opens that field's sheet (one at a time; no history entry, no URL param). */
-  const openField = (field: EditableField) => {
+  /** Opens one profile sheet (only one at a time; no URL param). */
+  const openSheet = (mode: Mode) => {
     EDIT_MODES.forEach((m) => closeModal(m));
-    open(FIELD_MODE[field]);
+    open(mode);
     void trackEvent("Profile Edit Started", { section_edited: "personal_details" });
   };
-
-  /** Header "Edit Details": the next field still to fill, else Name. */
-  const openNextField = () => openField(NEXT_FIELD_ORDER.find((k) => !isFilled(saved[k])) ?? "name");
 
   const editDetailsButton = (className: string) => (
     <button
       type="button"
-      onClick={openNextField}
+      onClick={() => openSheet(ALL_FIELDS_MODE)}
       className={`items-center gap-1.5 rounded-full bg-white px-3.5 min-h-9 body-small !font-bold text-brand shadow-sm active:bg-[var(--color-primary-bg-soft)] ${className}`}
     >
       <PencilLineIcon size={15} aria-hidden="true" />
@@ -232,7 +230,7 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
                 (value ? (
                   <button
                     type="button"
-                    onClick={() => openField(key)}
+                    onClick={() => openSheet(FIELD_MODE[key])}
                     className="shrink-0 rounded-full px-3 min-h-9 body-small !font-bold text-brand hover:bg-[var(--color-primary-bg-soft)]"
                   >
                     {profileT("personalDetails.edit")}
@@ -240,7 +238,7 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => openField(key)}
+                    onClick={() => openSheet(FIELD_MODE[key])}
                     className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand bg-white px-3 min-h-8 body-small !font-bold text-brand hover:bg-[var(--color-primary-bg-soft)]"
                   >
                     <Plus size={14} strokeWidth={2.5} aria-hidden="true" />

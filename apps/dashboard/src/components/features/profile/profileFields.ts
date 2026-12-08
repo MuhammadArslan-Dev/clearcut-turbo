@@ -6,7 +6,7 @@ import type { Mode } from "@/store/modal/useModalStore";
 /**
  * Profile > Personal Details: the field list, validation and the per-field
  * edit-sheet modes, shared by the read-only rows (`ProfileCard`) and the
- * one-field edit sheets (`ProfileEditSheets`).
+ * edit sheets (`ProfileEditSheets`).
  */
 
 export type Profile = {
@@ -50,10 +50,11 @@ export const FIELD_MODE = {
   email: "profile-edit-email",
 } as const satisfies Record<EditableField, Mode>;
 
-export const EDIT_MODES: readonly Mode[] = Object.values(FIELD_MODE);
+/** The header "Edit Details" sheet: every field in one form. */
+export const ALL_FIELDS_MODE = "profile-edit-all" as const satisfies Mode;
 
-/** Order the header "Edit Details" button walks to find the next field to fill. */
-export const NEXT_FIELD_ORDER: readonly EditableField[] = ["gender", "dob", "name", "email"];
+/** Every profile edit sheet; only one is ever open. */
+export const EDIT_MODES: readonly Mode[] = [...Object.values(FIELD_MODE), ALL_FIELDS_MODE];
 
 export const isFilled = (v: unknown) => String(v ?? "").trim() !== "";
 

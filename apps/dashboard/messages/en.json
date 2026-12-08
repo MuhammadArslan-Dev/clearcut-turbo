@@ -234,6 +234,7 @@
         "nameTitle": "Edit name",
         "nameSubtitle": "This is how your name appears in the app",
         "nameHelper": "Enter your full name (e.g. Rohit Dalal)",
+        "allTitle": "Edit details",
         "genderTitle": "Select gender",
         "dobTitle": "Date of birth",
         "dobSubtitle": "Used to personalise your prep",

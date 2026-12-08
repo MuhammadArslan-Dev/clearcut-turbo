@@ -12,7 +12,8 @@ export type Mode =
   | "account-delete-confirm"
   | "preparation-guide"
   | "cutoff-meter-info"
-  // Profile > Personal Details: one edit sheet per field (ProfileEditSheets).
+  // Profile > Personal Details: one edit sheet per field + the all-fields one (ProfileEditSheets).
+  | "profile-edit-all"
   | "profile-edit-name"
   | "profile-edit-gender"
   | "profile-edit-dob"
