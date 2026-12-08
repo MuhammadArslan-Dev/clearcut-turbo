@@ -9,6 +9,7 @@ import TodaysPlanCard from "@/components/features/learn/TodaysPlanCard";
 import LearnGoalsCard from "@/components/features/learn/LearnGoalsCard";
 import PlanTicketCard from "@/components/features/learn/PlanTicketCard";
 import PriorityPlanCard from "@/components/features/learn/PriorityPlanCard";
+import StrengthsCard from "@/components/features/learn/StrengthsCard";
 import MyCoursesWrapTwo from "@/components/features/dashboard/mycourse/MyCoursesWrapTwo";
 import { useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
@@ -73,6 +74,13 @@ const USE_EXAM_MODE_SWITCHER = true;
  * Set to false to bring back the phase 149 layout below (all of its components are untouched).
  */
 const USE_LEARN_OPTION12 = true;
+
+/**
+ * Phase 157: the "Your preparation" strong/weak card (StrengthsCard). Built and verified, kept OFF for now
+ * (user 2026-12-08). The component and its data hook stay in place — flip this to true (or swap it for the
+ * GrowthBook flag) to bring it back; nothing is deleted.
+ */
+const SHOW_STRENGTHS_CARD = false;
 
 export default function LearnPage() {
   const {
@@ -194,6 +202,11 @@ export default function LearnPage() {
                       <>
                         <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <PriorityPlanCard />
+                        </div>
+                        {/* Phase 157: "Your preparation" strong/weak card from the per-chapter mastery ratings. Renders
+                            nothing until there is data (ratings off / no level / too few answers → hidden or empty-state). */}
+                        <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          {SHOW_STRENGTHS_CARD && <StrengthsCard />}
                         </div>
                         {/* Phase 163: referral banner AFTER Today's Free Test and Today's goals (the two daily must-dos, client
                             2026-12-06); the whole banner opens Refer & earn. Renders nothing when it may not show. */}
