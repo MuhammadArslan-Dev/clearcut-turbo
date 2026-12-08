@@ -90,8 +90,8 @@ export default function DailyTestTodayCard({
       bgcolor="white"
       bordercolor={surface.borderColor}
       padding="12px"
-      borderRadius={16}
-      className="!h-auto md:!rounded-2xl md:!p-5"
+      borderRadius={12}
+      className="!h-auto md:!rounded-xl md:!p-5"
       style={{ backgroundImage: surface.backgroundImage }}
     >
       <div className="flex items-center gap-3 md:gap-4">
@@ -130,11 +130,11 @@ export default function DailyTestTodayCard({
           {attempted ? (
             <>
               {/* Phone (compact) */}
-              <p className="mt-1 inline-flex rounded-lg bg-white/60 px-2 py-0.5 pr-2.5 body-medium !font-medium text-surface-gray-normal md:hidden">
+              <p className="mt-1 inline-flex rounded-md bg-white/60 px-2 py-0.5 pr-2.5 body-medium !font-medium text-surface-gray-normal md:hidden">
                 <span>{scoredText}</span>
               </p>
               {/* Desktop (calmer) */}
-              <p className="mt-1 hidden rounded-lg bg-white/60 px-2 py-0.5 body-medium !font-medium text-surface-gray-normal md:inline-flex">
+              <p className="mt-1 hidden rounded-md bg-white/60 px-2 py-0.5 body-medium !font-medium text-surface-gray-normal md:inline-flex">
                 <span>{scoredText}</span>
               </p>
               <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full md:max-w-[320px]">

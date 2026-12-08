@@ -18,7 +18,7 @@ export interface DailyTestBandProps {
  */
 export default function DailyTestBand({ title, subtitle }: DailyTestBandProps) {
   return (
-    <section className="relative hidden min-h-[108px] overflow-hidden bg-[var(--color-brand-dark)] text-white md:flex md:items-center md:rounded-2xl">
+    <section className="relative hidden min-h-[108px] overflow-hidden bg-[var(--color-brand-dark)] text-white md:flex md:items-center md:rounded-xl">
       {/* Decorative glow — same layer as the referral banner. */}
       <div
         aria-hidden="true"
