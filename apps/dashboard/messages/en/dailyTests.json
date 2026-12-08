@@ -25,7 +25,10 @@
     "breadcrumbLearn": "Learn",
     "backAria": "Go back",
     "upgrade": "Upgrade",
-    "unlockBanner": "Unlock all previous tests with Premium"
+    "unlockBanner": "Unlock all previous tests with Premium",
+    "bandSubtitle": "Attempt today's test and track your progress",
+    "freeTestsLeft": "{remaining} of {limit} free tests left",
+    "scored": "Scored <v>{score}/{total} ({percent}%)</v>"
   },
   "row": {
     "locked": "Locked",
@@ -47,7 +50,8 @@
     "notAttempted": "Not Attempted",
     "inProgress": "In Progress",
     "unlock": "Unlock",
-    "bestInline": "Best {score}/{total}"
+    "bestInline": "Best {score}/{total}",
+    "done": "Done"
   },
   "upsell": {
     "premiumActive": "Premium Plan Active",
@@ -215,7 +219,17 @@
     "loadFailed": "Failed to load attempt history. Please try again.",
     "noAttempts": "No completed attempts yet.",
     "timeSec": "{seconds} sec",
-    "timeMinSec": "{minutes} min {seconds} sec"
+    "timeMinSec": "{minutes} min {seconds} sec",
+    "bandSubtitle": "Review your attempts and keep improving",
+    "resultEyebrow": "YOUR RESULT",
+    "msgExcellent": "Excellent! Great work",
+    "msgGood": "Good effort - keep improving",
+    "msgKeep": "Keep practicing - you can do better",
+    "statTimeTaken": "Time taken",
+    "statBest": "Best",
+    "infoQuestions": "Questions",
+    "infoTime": "Time",
+    "infoSubject": "Subject"
   },
   "info": {
     "title": "Test Info",

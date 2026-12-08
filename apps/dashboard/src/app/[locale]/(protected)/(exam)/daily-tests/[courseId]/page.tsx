@@ -5,19 +5,19 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import { ChevronRight } from "lucide-react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { ChevronRight, Crown } from "lucide-react";
+import { useRouter } from "@/i18n/navigation";
 import { Card } from "@clearcut/ui/card";
-import { Button } from "@clearcut/ui/button";
-import { LockIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import MobilePageHeader from "@/components/layout/MobilePageHeader";
+import DailyTestBand from "@/components/features/daily-tests/DailyTestBand";
+import DailyTestTodayCard from "@/components/features/daily-tests/DailyTestTodayCard";
 import DailyTestHistoryRow from "@/components/features/daily-tests/DailyTestHistoryRow";
 import Pagination from "@/components/ui/widgets/pagination/Pagination";
 import { useDailyTestFlowNavigation } from "@/components/features/daily-tests/hooks/useDailyTestFlowNavigation";
 import { useEnrollmentForCourse } from "@/components/features/daily-tests/hooks/useEnrollmentForCourse";
 import { usePaywallsStore } from "@/components/features/PayWalls/usePaywallsStore";
-import FreeCreditChip from "@/components/features/free-credits/FreeCreditChip";
+import { useFreeCredits } from "@/components/features/free-credits/useFreeCredits";
 import { useDailyTestHistory } from "@/components/features/daily-tests/hooks/useDailyTestHistory";
 import { DailyTestHistoryItem } from "@/lib/api/dailyTests";
 import { isUsableDailyTestId } from "@/components/features/daily-tests/testId";
@@ -54,24 +54,19 @@ export default function DailyTestHistoryPage() {
     }
   }, [rowsWithoutId, courseId]);
 
-  // Months that have tests, newest first ("2026-09"); always shows the latest month.
+  const today = dateKey(new Date());
+  const todayTest = useMemo(() => tests.find((x) => x.test_date === today), [tests, today]);
+
+  // Previous tests = the newest month's tests, minus today's (shown in its own card).
   const months = useMemo(() => Array.from(new Set(tests.map((x) => x.test_date.slice(0, 7)))), [tests]);
   const activeMonth = months[0] ?? "";
-  const monthTests = useMemo(() => tests.filter((x) => x.test_date.startsWith(activeMonth)), [tests, activeMonth]);
+  const previousTests = useMemo(
+    () => tests.filter((x) => x.test_date.startsWith(activeMonth) && x.test_date !== today),
+    [tests, activeMonth, today],
+  );
 
-  const totalPages = Math.max(1, Math.ceil(monthTests.length / PAGE_SIZE));
-  const pageTests = monthTests.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  const handleAttempt = (test: DailyTestHistoryItem) => {
-    // Locked rows open the same unlock modal as the Upgrade CTAs.
-    if (test.locked) {
-      goToUpgrade();
-      return;
-    }
-    // Full-screen attempt experience lives outside daily-tests' own
-    // DashboardShell-wrapped layout — see daily-test-attempt/layout.tsx.
-    flow.push(`/daily-test-attempt/${courseId}/${test.test_id}`);
-  };
+  const totalPages = Math.max(1, Math.ceil(previousTests.length / PAGE_SIZE));
+  const pageTests = previousTests.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const course = useEnrollmentForCourse(courseId);
   const openPaywall = usePaywallsStore((s) => s.open);
@@ -83,27 +78,18 @@ export default function DailyTestHistoryPage() {
   };
   const goToProfile = () => router.push(`/dashboard/profile`);
 
+  const startTest = (test: DailyTestHistoryItem) => {
+    if (test.locked) {
+      goToUpgrade();
+      return;
+    }
+    // Full-screen attempt experience lives outside daily-tests' own shell.
+    flow.push(`/daily-test-attempt/${courseId}/${test.test_id}`);
+  };
+
   const pageTitle = t("list.pageTitle");
 
-  // Mobile: a solid brand-blue app bar spanning the full width at the very top
-  // (shared component, rendered outside the padded container so it reaches both
-  // edges). Desktop: a clean in-content header (breadcrumb + bold dark title)
-  // above the cards; the page already renders inside the dashboard shell.
-  const mobileHeader = (
-    <MobilePageHeader title={pageTitle} backHref="/dashboard" backLabel={t("list.backAria")} />
-  );
-  const desktopHeader = (
-    <div className="hidden md:block">
-      <nav aria-label="breadcrumb" className="flex items-center gap-1.5 body-small text-surface-gray-muted">
-        <Link href="/dashboard" className="hover:text-brand">
-          {t("list.breadcrumbLearn")}
-        </Link>
-        <ChevronRight size={14} aria-hidden="true" />
-        <span className="!font-semibold text-surface-gray-normal">{pageTitle}</span>
-      </nav>
-      <h1 className="mt-1 heading-large !font-bold text-surface-gray-normal">{pageTitle}</h1>
-    </div>
-  );
+  const mobileHeader = <MobilePageHeader title={pageTitle} backHref="/dashboard" backLabel={t("list.backAria")} />;
 
   if (isError) {
     return (
@@ -116,17 +102,19 @@ export default function DailyTestHistoryPage() {
     );
   }
 
+  const isPaid = history?.is_paid ?? false;
+
   return (
     <>
       {mobileHeader}
       <div className="mx-auto flex max-w-[1200px] flex-col gap-4 p-4 md:p-6">
-        {desktopHeader}
+        {/* Desktop: blue hero band. Mobile uses the app bar above. */}
+        <DailyTestBand title={pageTitle} subtitle={t("list.bandSubtitle")} />
 
-        {/* Calm header: exam identity + free-tests-left + a quiet upgrade link.
-            The dense premium card / info strip were removed for a simpler read. */}
-        <Card bgcolor="white" padding="20px" borderRadius={16} className="!h-auto">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-center gap-4">
+        {/* Exam-identity header card: logo + title + free-tests meter + Upgrade. */}
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="20px" borderRadius={16} className="!h-auto">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-4">
               {history?.exam.logo_url ? (
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-gray-100">
                   <Image src={history.exam.logo_url} alt={history.exam.short_name} fill className="object-cover" unoptimized />
@@ -135,31 +123,32 @@ export default function DailyTestHistoryPage() {
                 <div className="h-16 w-16 shrink-0 rounded-full bg-gray-100" />
               )}
               <div className="min-w-0">
-                {/* h2: the page's single h1 is the mobile app bar / desktop page title above. */}
-                <h2 className="heading-xlarge !font-bold">
+                {/* h2: the single h1 is the mobile app bar / desktop band title. */}
+                <h2 className="heading-large !font-bold text-surface-gray-normal">
                   {t("list.title", { exam: history?.exam.short_name ?? t("list.defaultExam") })}
                 </h2>
                 <p className="body-medium text-surface-gray-muted">{history?.exam.name ?? ""}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 md:flex-col md:items-end md:gap-2">
-              {/* CC-196: free-credits counter; renders nothing outside the treatment. */}
-              <FreeCreditChip exam={history?.exam.short_name} paid={history?.is_paid} />
-              {history && !history.is_paid && (
+            <div className="flex items-center gap-4 md:gap-5">
+              <FreeTestsMeter exam={history?.exam.short_name} paid={isPaid} />
+              <span className="hidden h-10 w-px shrink-0 bg-surface-gray-muted/20 md:block" aria-hidden="true" />
+              {history && !isPaid && (
                 <button
                   type="button"
                   onClick={goToUpgrade}
-                  className="body-medium !font-semibold text-brand underline underline-offset-2 cursor-pointer"
+                  className="flex shrink-0 items-center gap-1.5 body-medium !font-semibold text-brand underline underline-offset-2 cursor-pointer"
                 >
+                  <Crown size={18} />
                   {t("list.upgrade")}
                 </button>
               )}
-              {history?.is_paid && (
+              {isPaid && (
                 <button
                   type="button"
                   onClick={goToProfile}
-                  className="body-small !font-semibold text-[var(--color-success-strong)] cursor-pointer"
+                  className="body-small shrink-0 !font-semibold text-[var(--color-success-strong)] cursor-pointer"
                 >
                   {t("upsell.premiumActive")}
                 </button>
@@ -168,71 +157,76 @@ export default function DailyTestHistoryPage() {
           </div>
         </Card>
 
-      <div className="flex flex-col gap-4">
-        {/* Main card */}
-        <Card bgcolor="white" padding="20px" borderRadius={16} className="!h-auto min-w-0">
+        {/* Loading skeletons */}
+        {!history ? (
+          <div className="flex flex-col gap-4">
+            <Skeleton className="h-40 w-full rounded-2xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
+          </div>
+        ) : (
           <>
-              {/* Calm "unlock previous tests" banner above the rows, for free users. */}
-              {history && !history.is_paid && (
-                <div className="mb-5 flex flex-col gap-3 rounded-xl bg-[var(--color-primary-soft)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white">
-                      <LockIcon size={15} color="var(--color-brand)" />
-                    </div>
-                    <p className="body-medium !font-medium text-surface-gray-normal">{t("list.unlockBanner")}</p>
-                  </div>
-                  <Button
-                    variant="soft"
-                    color="primary"
-                    size="sm"
-                    rounded="50px"
-                    onClick={goToUpgrade}
-                    className="shrink-0"
-                  >
-                    {t("list.upgrade")}
-                  </Button>
-                </div>
-              )}
+            {/* Today's Test — rich, tier-tinted card. */}
+            {todayTest && (
+              <DailyTestTodayCard
+                test={todayTest}
+                title={t("list.today")}
+                onStart={() => startTest(todayTest)}
+                onViewResult={() => flow.push(`/daily-tests/${courseId}/${todayTest.test_id}`)}
+                onAttemptAgain={() => flow.push(`/daily-test-attempt/${courseId}/${todayTest.test_id}/new`)}
+              />
+            )}
 
-              {!history ? (
+            {/* Calm "unlock previous tests" banner (free users). */}
+            {!isPaid && (
+              <button
+                type="button"
+                onClick={goToUpgrade}
+                className="flex w-full items-center gap-3 rounded-2xl bg-[var(--color-warning-bg-soft)] px-5 py-4 text-left cursor-pointer"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white">
+                  <Crown size={18} className="text-[var(--color-warning-strong)]" />
+                </span>
+                <span className="body-large flex-1 !font-bold text-[var(--color-warning-strong)]">{t("list.unlockBanner")}</span>
+                <ChevronRight size={20} className="shrink-0 text-[var(--color-warning-strong)]" />
+              </button>
+            )}
+
+            {/* Previous tests */}
+            {previousTests.length === 0 ? (
+              !todayTest && <p className="body-medium text-surface-gray-muted">{t("list.noTests")}</p>
+            ) : (
+              <>
                 <div className="flex flex-col gap-3">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <Skeleton key={i} className="h-24 w-full rounded-xl" />
+                  {pageTests.map((test) => (
+                    <DailyTestHistoryRow
+                      key={test.test_id}
+                      test={test}
+                      title={t("list.defaultExam")}
+                      onAttempt={() => startTest(test)}
+                      onViewHistory={() => flow.push(`/daily-tests/${courseId}/${test.test_id}`)}
+                      onAttemptAgain={() => flow.push(`/daily-test-attempt/${courseId}/${test.test_id}/new`)}
+                    />
                   ))}
                 </div>
-              ) : monthTests.length === 0 ? (
-                <p className="body-medium text-surface-gray-muted">{t("list.noTests")}</p>
-              ) : (
-                <>
-                  <div className="flex flex-col gap-3">
-                    {pageTests.map((test) => (
-                      <DailyTestHistoryRow
-                        key={test.test_id}
-                        test={test}
-                        title={testTitle(test.test_date, t)}
-                        isToday={test.test_date === dateKey(new Date())}
-                        onAttempt={() => handleAttempt(test)}
-                        onViewHistory={() => flow.push(`/daily-tests/${courseId}/${test.test_id}`)}
-                        onAttemptAgain={() => flow.push(`/daily-test-attempt/${courseId}/${test.test_id}/new`)}
-                      />
-                    ))}
-                  </div>
 
-                  <div className="mt-4 flex flex-col items-center justify-between gap-3 md:flex-row">
+                {totalPages > 1 && (
+                  <div className="mt-1 flex flex-col items-center justify-between gap-3 md:flex-row">
                     <p className="body-small text-surface-gray-muted">
                       {t("list.showing", {
                         from: (page - 1) * PAGE_SIZE + 1,
-                        to: Math.min(page * PAGE_SIZE, monthTests.length),
-                        total: monthTests.length,
+                        to: Math.min(page * PAGE_SIZE, previousTests.length),
+                        total: previousTests.length,
                       })}
                     </p>
                     <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                   </div>
-                </>
-              )}
+                )}
+              </>
+            )}
           </>
-        </Card>
-      </div>
+        )}
 
         <LockedContentModal />
       </div>
@@ -240,18 +234,36 @@ export default function DailyTestHistoryPage() {
   );
 }
 
-function dateKey(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/**
+ * "4 of 5 free tests left" chip + green progress bar. Renders nothing outside
+ * the free-credits treatment (or for paid users), so every other user's header
+ * is unchanged. Reuses the shared free-credits data source.
+ */
+function FreeTestsMeter({ exam, paid }: { exam: string | null | undefined; paid?: boolean }) {
+  const t = useTranslations("DailyTests");
+  const { credits } = useFreeCredits(exam, { skip: paid });
+  if (!credits.active || credits.limit <= 0) return null;
+  const pct = Math.round((Math.max(0, credits.remaining) / credits.limit) * 100);
+  return (
+    <div className="min-w-0 flex-1 md:w-[240px] md:flex-none">
+      <span
+        className="inline-block rounded-full px-3 py-1 body-small !font-semibold"
+        style={{ backgroundColor: "var(--color-success-bg-soft)", color: "var(--color-success-strong)" }}
+      >
+        {t("list.freeTestsLeft", { remaining: Math.max(0, credits.remaining), limit: credits.limit })}
+      </span>
+      <div className="relative mt-2 h-1.5 w-full overflow-hidden rounded-full">
+        <span className="absolute inset-0 rounded-full" style={{ backgroundColor: "var(--color-success)", opacity: 0.18 }} aria-hidden="true" />
+        <span
+          className="absolute inset-y-0 left-0 rounded-full"
+          style={{ width: `${pct}%`, backgroundColor: "var(--color-success)" }}
+          aria-hidden="true"
+        />
+      </div>
+    </div>
+  );
 }
 
-// "Today's Test" / "Yesterday's Test" / "Daily Test" — the date itself is shown
-// in the row's date block.
-function testTitle(testDate: string, t: (key: string) => string): string {
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  if (testDate === dateKey(today)) return t("list.today");
-  if (testDate === dateKey(yesterday)) return t("list.yesterday");
-  return t("list.defaultExam");
+function dateKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }

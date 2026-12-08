@@ -25,7 +25,10 @@
     "breadcrumbLearn": "लर्न",
     "backAria": "वापस जाएँ",
     "upgrade": "अपग्रेड करें",
-    "unlockBanner": "सभी पिछले टेस्ट प्रीमियम के साथ अनलॉक करें"
+    "unlockBanner": "सभी पिछले टेस्ट प्रीमियम के साथ अनलॉक करें",
+    "bandSubtitle": "आज का टेस्ट दें और अपनी प्रगति ट्रैक करें",
+    "freeTestsLeft": "{limit} में से {remaining} फ्री टेस्ट बाकी",
+    "scored": "स्कोर <v>{score}/{total} ({percent}%)</v>"
   },
   "row": {
     "locked": "लॉक्ड",
@@ -47,7 +50,8 @@
     "notAttempted": "नहीं दिया गया",
     "inProgress": "जारी है",
     "unlock": "अनलॉक करें",
-    "bestInline": "सर्वश्रेष्ठ {score}/{total}"
+    "bestInline": "सर्वश्रेष्ठ {score}/{total}",
+    "done": "पूरा"
   },
   "upsell": {
     "premiumActive": "प्रीमियम प्लान चालू है",
@@ -215,7 +219,17 @@
     "loadFailed": "अटेम्प्ट हिस्ट्री लोड नहीं हो सकी। कृपया दोबारा प्रयास करें।",
     "noAttempts": "अभी तक कोई पूरा प्रयास नहीं है।",
     "timeSec": "{seconds} सेकंड",
-    "timeMinSec": "{minutes} मिनट {seconds} सेकंड"
+    "timeMinSec": "{minutes} मिनट {seconds} सेकंड",
+    "bandSubtitle": "अपने प्रयास देखें और बेहतर बनते रहें",
+    "resultEyebrow": "आपका रिज़ल्ट",
+    "msgExcellent": "बहुत बढ़िया! शानदार काम",
+    "msgGood": "अच्छा प्रयास - सुधार जारी रखें",
+    "msgKeep": "अभ्यास जारी रखें - आप और बेहतर कर सकते हैं",
+    "statTimeTaken": "लिया गया समय",
+    "statBest": "सर्वश्रेष्ठ",
+    "infoQuestions": "प्रश्न",
+    "infoTime": "समय",
+    "infoSubject": "विषय"
   },
   "info": {
     "title": "टेस्ट की जानकारी",
