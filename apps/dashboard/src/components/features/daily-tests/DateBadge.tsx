@@ -41,7 +41,7 @@ export default function DateBadge({ date, size = "md" }: DateBadgeProps) {
         </span>
       )}
       <div
-        className="flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-2xl border-[1.5px]"
+        className="flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-lg border-[1.5px]"
         style={{
           backgroundColor: "color-mix(in srgb, var(--color-brand) 12%, white)",
           borderColor: "color-mix(in srgb, var(--color-brand) 28%, white)",

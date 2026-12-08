@@ -175,9 +175,15 @@ export default function LearnPage() {
                         data={courses}
                         isLoading={isFetching}
                         hideTitle
-                        belowCard={
+                        /* Client 2026-12-08: on phones each course slide holds its card AND its plan ticket, so both
+                           swipe together and the dots sit under the ticket; from md up the ticket stays once under the
+                           card (the "desktop" copy is hidden below md). The Add Exam slide has no ticket. */
+                        belowCard={(course, place) =>
                           !hideForSetup && (
-                            <PlanTicketCard className={`mb-4 md:mb-0 ${onAddExamSlide ? "hidden md:block" : ""}`} />
+                            <PlanTicketCard
+                              course={course}
+                              className={place === "desktop" ? "hidden md:block" : undefined}
+                            />
                           )
                         }
                       />

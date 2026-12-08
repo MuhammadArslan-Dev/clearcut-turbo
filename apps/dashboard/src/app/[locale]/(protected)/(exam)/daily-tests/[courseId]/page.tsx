@@ -113,7 +113,7 @@ export default function DailyTestHistoryPage() {
         <DailyTestBand title={pageTitle} subtitle={t("list.bandSubtitle")} />
 
         {/* Exam-identity header card: logo + title + free-tests meter + Upgrade. */}
-        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={16} className="!h-auto md:!rounded-2xl md:!p-5">
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!rounded-lg md:!p-5">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-5">
             <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
               {history?.exam.logo_url ? (
@@ -166,10 +166,10 @@ export default function DailyTestHistoryPage() {
         {/* Loading skeletons */}
         {!history ? (
           <div className="flex flex-col gap-3 md:gap-4">
-            <Skeleton className="h-40 w-full rounded-2xl" />
-            <Skeleton className="h-14 w-full rounded-xl" />
-            <Skeleton className="h-20 w-full rounded-2xl" />
-            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-lg" />
+            <Skeleton className="h-14 w-full rounded-md" />
+            <Skeleton className="h-20 w-full rounded-lg" />
+            <Skeleton className="h-20 w-full rounded-lg" />
           </div>
         ) : (
           <>
@@ -189,7 +189,7 @@ export default function DailyTestHistoryPage() {
               <button
                 type="button"
                 onClick={goToUpgrade}
-                className="flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl border px-3 py-2 text-left cursor-pointer md:min-h-[56px] md:gap-3 md:px-5 md:py-2.5"
+                className="flex min-h-[48px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left cursor-pointer md:min-h-[56px] md:gap-3 md:px-5 md:py-2.5"
                 style={{
                   backgroundImage:
                     "linear-gradient(90deg, color-mix(in srgb, var(--color-gold) 14%, white), color-mix(in srgb, var(--color-gold) 10%, white))",
@@ -197,7 +197,7 @@ export default function DailyTestHistoryPage() {
                 }}
               >
                 <span
-                  className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg md:h-9 md:w-9"
+                  className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-md md:h-9 md:w-9"
                   style={{ backgroundColor: "color-mix(in srgb, var(--color-gold) 24%, white)" }}
                 >
                   <Crown className="h-4 w-4 text-[var(--color-gold)] md:h-[18px] md:w-[18px]" />

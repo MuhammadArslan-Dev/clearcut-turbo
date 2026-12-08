@@ -55,7 +55,6 @@ import QuestionsDock from "@/components/features/attempt-ui/QuestionsDock";
 import FullscreenButton from "@/components/features/attempt-ui/FullscreenButton";
 import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
 import ModalHeader from "@/components/features/test-series/components/ModalHeader";
-import BottomNavWrap from "@/components/features/navigation/bottom-bar/dashboard-bar/BottomNavWrap";
 import DashboardShell from "@/components/layout/dasbboard/DashboardShell";
 import MobilePageHeader from "@/components/layout/MobilePageHeader";
 import DailyTestBand from "@/components/features/daily-tests/DailyTestBand";
@@ -1215,14 +1214,14 @@ function ResultPageSkeleton() {
   const t = useTranslations("DailyTests");
   return (
     <DashboardShell>
-      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)] pb-20 md:pb-0">
+      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)]">
         <MobilePageHeader title={t("result.pageTitle")} backLabel={t("result.backToHistory")} />
         <div className="mx-auto flex max-w-[1100px] flex-col gap-3 p-3 md:gap-4 md:p-6">
           <Skeleton className="hidden h-5 w-48 md:block" />
-          <Skeleton className="hidden h-[108px] w-full rounded-2xl md:block" />
-          <Skeleton className="h-[70px] w-full rounded-2xl md:h-[106px]" />
-          <Skeleton className="h-[180px] w-full rounded-2xl md:h-[200px]" />
-          <Skeleton className="h-[260px] w-full rounded-2xl md:h-[240px]" />
+          <Skeleton className="hidden h-[108px] w-full rounded-lg md:block" />
+          <Skeleton className="h-[70px] w-full rounded-lg md:h-[106px]" />
+          <Skeleton className="h-[180px] w-full rounded-lg md:h-[200px]" />
+          <Skeleton className="h-[260px] w-full rounded-lg md:h-[240px]" />
         </div>
       </main>
     </DashboardShell>
@@ -1287,7 +1286,7 @@ function ResultStatTile({
 }) {
   return (
     <div
-      className="flex min-w-0 flex-col items-center justify-center rounded-xl px-1 py-1.5 text-center md:rounded-2xl md:px-2 md:py-2.5"
+      className="flex min-w-0 flex-col items-center justify-center rounded-md px-1 py-1.5 text-center md:rounded-lg md:px-2 md:py-2.5"
       style={{ backgroundColor: `color-mix(in srgb, ${color} 11%, white)` }}
     >
       <span className="heading-small block !font-extrabold leading-tight md:hidden" style={{ color: valueColor ?? color }}>
@@ -1431,7 +1430,7 @@ function DailyTestResultView({
 
   return (
     <DashboardShell>
-      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)] pb-20 md:pb-0">
+      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)]">
         <MobilePageHeader title={pageTitle} onBack={backToHistory} backLabel={t("result.backToHistory")} />
         <div className="mx-auto flex max-w-[1100px] flex-col gap-3 p-3 md:gap-4 md:p-6">
           {/* Desktop: back link above the blue band (phones use the app bar above). */}
@@ -1446,7 +1445,7 @@ function DailyTestResultView({
           <DailyTestBand title={pageTitle} subtitle={isToday ? t("result.bandSubtitle") : t("result.bandSubtitlePast")} />
 
           {/* Exam header: logo + "{exam} • Daily Test" + "{date} • Attempt N". */}
-          <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={16} className="!h-auto md:!p-5">
+          <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!p-5">
             <div className="flex items-center gap-3 md:gap-4">
               {history?.exam.logo_url ? (
                 <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full md:h-16 md:w-16">
@@ -1476,7 +1475,7 @@ function DailyTestResultView({
             bgcolor="white"
             bordercolor={surface.borderColor}
             padding="12px"
-            borderRadius={16}
+            borderRadius={8}
             className="!h-auto md:!p-5"
             style={{ backgroundImage: surface.backgroundImage }}
           >
@@ -1522,7 +1521,7 @@ function DailyTestResultView({
               <button
                 type="button"
                 onClick={openUnlockModal}
-                className="mt-3 flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-[var(--color-primary-bg-soft)] px-3 py-2 text-left md:mt-4 md:gap-3 md:px-4 md:py-2.5"
+                className="mt-3 flex w-full cursor-pointer items-center gap-2.5 rounded-md bg-[var(--color-primary-bg-soft)] px-3 py-2 text-left md:mt-4 md:gap-3 md:px-4 md:py-2.5"
               >
                 <Crown className="h-[18px] w-[18px] shrink-0 text-[var(--color-warning-strong)] md:h-5 md:w-5" />
                 <span className="min-w-0 flex-1">
@@ -1539,7 +1538,7 @@ function DailyTestResultView({
               bgcolor="white"
               bordercolor="color-mix(in srgb, var(--color-gold) 38%, white)"
               padding="12px"
-              borderRadius={16}
+              borderRadius={8}
               className="!h-auto md:!p-6"
               style={{
                 backgroundImage:
@@ -1548,7 +1547,7 @@ function DailyTestResultView({
             >
               <div className="flex items-start gap-3 md:flex-col md:items-center md:gap-2 md:text-center">
                 <span
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl md:h-10 md:w-10"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md md:h-10 md:w-10"
                   style={{ backgroundColor: "color-mix(in srgb, var(--color-gold) 24%, white)" }}
                 >
                   <Crown className="h-5 w-5 text-[var(--color-gold)] md:h-[22px] md:w-[22px]" />
@@ -1604,7 +1603,7 @@ function DailyTestResultView({
           {/* UNLOCKED: soft green "on the right track" banner. */}
           {result.is_paid && (
             <div
-              className="flex items-center gap-3 rounded-2xl border px-3 py-2.5 md:gap-4 md:px-5 md:py-3"
+              className="flex items-center gap-3 rounded-lg border px-3 py-2.5 md:gap-4 md:px-5 md:py-3"
               style={{
                 backgroundImage:
                   "linear-gradient(90deg, color-mix(in srgb, var(--color-success) 6%, white), color-mix(in srgb, var(--color-success) 14%, white))",
@@ -1612,7 +1611,7 @@ function DailyTestResultView({
               }}
             >
               <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl md:h-11 md:w-11"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md md:h-11 md:w-11"
                 style={{ backgroundColor: "color-mix(in srgb, var(--color-success) 14%, white)" }}
               >
                 <Trophy className="h-5 w-5 text-[var(--icon-positive-normal)] md:h-6 md:w-6" />
@@ -1633,7 +1632,7 @@ function DailyTestResultView({
 
           {/* Question Review: internals unchanged (heading, filter pills, DailyTestReviewRow list); only the card shell matches the new cards. */}
           {result.is_paid && result.questions && (
-            <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={16} className="!h-auto md:!p-5">
+            <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!p-5">
               <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                   <h2 className="heading-small !font-semibold">{t("result.reviewTitle")}</h2>
@@ -1685,7 +1684,6 @@ function DailyTestResultView({
             </div>
           </Button>
         </div>
-        <BottomNavWrap />
       </main>
       <LockedContentModal />
     </DashboardShell>

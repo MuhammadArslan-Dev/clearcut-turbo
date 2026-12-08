@@ -11,7 +11,13 @@ export type Mode =
   | "account-delete"
   | "account-delete-confirm"
   | "preparation-guide"
-  | "cutoff-meter-info";
+  | "cutoff-meter-info"
+  // Profile > Personal Details: one edit sheet per field + the all-fields one (ProfileEditSheets).
+  | "profile-edit-all"
+  | "profile-edit-name"
+  | "profile-edit-gender"
+  | "profile-edit-dob"
+  | "profile-edit-email";
 
 export interface State {
   stack: Mode[]; // 👈 modal stack
