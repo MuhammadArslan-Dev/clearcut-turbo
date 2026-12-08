@@ -83,11 +83,11 @@ function StatPill({ icon, iconColor, label, value }: { icon: React.ReactNode; ic
 // narrow phones (three columns would truncate the labels), side by side from sm.
 function InfoStat({ icon, iconColor, label, value }: { icon: React.ReactNode; iconColor: string; label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center sm:flex-row sm:items-center sm:gap-3 sm:text-left">
       <IconBadge color={iconColor} sizeClass="h-8 w-8 md:h-10 md:w-10">
         {icon}
       </IconBadge>
-      <div className="w-full min-w-0 pr-1 sm:w-auto">
+      <div className="w-full min-w-0 sm:w-auto sm:pr-1">
         <p className="body-small !font-semibold uppercase leading-tight tracking-wide text-surface-gray-muted truncate">{label}</p>
         <p className="heading-small !font-bold leading-tight text-surface-gray-normal break-words">
           <span className="body-medium block !font-bold md:hidden">{value}</span>
