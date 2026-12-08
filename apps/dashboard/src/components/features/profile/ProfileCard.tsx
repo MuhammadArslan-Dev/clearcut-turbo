@@ -14,6 +14,7 @@ import {
   FIELD_CONFIG,
   FIELD_MODE,
   GENDER_OPTIONS,
+  formatDob,
   isFilled,
   type Profile,
 } from "./profileFields";
@@ -30,25 +31,6 @@ type ProfileCardProps = {
   loading?: boolean;
 };
 
-/* =======================
-   Helpers
-======================= */
-
-const DATE_LOCALES: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
-
-/** "1995-08-14" -> "14 Aug 1995" in the page language; anything unparseable unchanged. */
-function formatDob(value: string, locale: string) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!m) return value;
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  if (isNaN(d.getTime())) return value;
-  return new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(d);
-}
 
 /* =======================
    Component

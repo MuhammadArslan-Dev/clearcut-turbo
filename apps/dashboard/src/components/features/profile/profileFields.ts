@@ -58,6 +58,23 @@ export const EDIT_MODES: readonly Mode[] = [...Object.values(FIELD_MODE), ALL_FI
 
 export const isFilled = (v: unknown) => String(v ?? "").trim() !== "";
 
+/** Page language -> Intl locale for dates. */
+export const DATE_LOCALES: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
+
+/** "1995-08-14" -> "14 Aug 1995" in the page language; anything unparseable unchanged. */
+export function formatDob(value: string, locale: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return value;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (isNaN(d.getTime())) return value;
+  return new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(d);
+}
+
 export function formatDOBInput(value: string) {
   const digits = value.replace(/\D/g, "");
   const year = digits.slice(0, 4);

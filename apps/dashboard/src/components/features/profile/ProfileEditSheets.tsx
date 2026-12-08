@@ -2,16 +2,17 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { useTranslations } from "next-intl";
-import { AlertCircle, Check, Circle, CircleCheck, Loader2, UserRound, UsersRound } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { AlertCircle, Check, ChevronDown, Circle, CircleCheck, Loader2, UserRound, UsersRound } from "lucide-react";
 import { Input } from "@clearcut/ui/input";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useModalStore } from "@/store/modal/useModalStore";
-import { CrossIcon, LockIcon } from "@/components/ui/icons";
+import { CalendarIcon, CrossIcon, LockIcon } from "@/components/ui/icons";
 import { cta } from "@/components/features/referral/cta";
 import { BottomSheet } from "../Sheets/BottomSheet";
 import { Modal } from "../Sheets/Modal";
 import { formatPhone } from "./identity";
+import DobWheelPicker, { defaultDob } from "./DobWheelPicker";
 import {
   ALL_FIELDS_MODE,
   EDIT_MODES,
@@ -20,6 +21,7 @@ import {
   GENDER_OPTIONS,
   dobBounds,
   formatDOBInput,
+  formatDob,
   isFilled,
   normaliseField,
   validate,
@@ -295,6 +297,7 @@ function FieldSheetBody({
 
   const onChange = (next: string) => {
     setValue(field === "dob" ? formatDOBInput(next) : next);
+    if (field === "dob") setTouched(true); // the wheel has no blur
     clearErrors?.(field);
   };
 
@@ -352,6 +355,15 @@ function FieldSheetBody({
             onSelect={(opt) => onChange(opt)}
             label={(opt) => profileT(`personalDetails.genderValue.${opt}`)}
           />
+        ) : field === "dob" ? (
+          <DobField
+            value={value}
+            savedValue={String(profile.dob ?? "")}
+            onChange={onChange}
+            labelledBy={titleId}
+            error={fieldError}
+            errorId={errorId}
+          />
         ) : (
           <FieldInput
             field={field}
@@ -366,7 +378,7 @@ function FieldSheetBody({
           />
         )}
 
-        {fieldError ? (
+        {fieldError && field !== "dob" ? (
           <FieldError id={errorId} message={fieldError} />
         ) : (
           field === "name" && (
@@ -404,6 +416,20 @@ function AllFieldsSheetBody({
     email: String(profile.email ?? ""),
   }));
   const [touched, setTouched] = useState<Partial<Record<EditableField, boolean>>>({});
+  /** Date of birth wheel, expanded inline under its row (one wheel, collapsible). */
+  const [dobOpen, setDobOpen] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const wheelRef = useRef<HTMLDivElement>(null);
+
+  /* Opening the wheel scrolls the sheet body (not the page) so it is fully visible. */
+  useEffect(() => {
+    if (!dobOpen) return;
+    const body = bodyRef.current;
+    const wheel = wheelRef.current;
+    if (!body || !wheel) return;
+    const gap = wheel.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+    if (gap > 0) body.scrollBy({ top: gap + 16, behavior: "smooth" });
+  }, [dobOpen]);
   const [submitted, setSubmitted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   /** Set synchronously so a double tap on Save sends ONE request. */
@@ -433,6 +459,7 @@ function AllFieldsSheetBody({
 
   const onChange = (f: EditableField, next: string) => {
     setDraft((d) => ({ ...d, [f]: f === "dob" ? formatDOBInput(next) : next }));
+    if (f === "dob") blur("dob"); // the wheel has no blur
     clearErrors?.(f);
   };
   const blur = (f: EditableField) => setTouched((t) => (t[f] ? t : { ...t, [f]: true }));
@@ -467,7 +494,7 @@ function AllFieldsSheetBody({
     </p>
   );
 
-  const textField = (f: Exclude<EditableField, "gender">) => {
+  const textField = (f: "name" | "email") => {
     const err = errorFor(f);
     return (
       <div>
@@ -511,7 +538,7 @@ function AllFieldsSheetBody({
       />
 
       {/* Scrollable body; the footer below stays visible. */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-2">
+      <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-2">
         {topError && <ErrorBanner message={topError} />}
 
         <div className="flex flex-col gap-4">
@@ -530,7 +557,21 @@ function AllFieldsSheetBody({
             {genderError && <FieldError id={errorId("gender")} message={genderError} />}
           </div>
 
-          {textField("dob")}
+          <div>
+            {label("dob")}
+            <DobField
+              collapsible
+              expanded={dobOpen}
+              onToggle={() => setDobOpen((o) => !o)}
+              value={draft.dob}
+              savedValue={String(profile.dob ?? "")}
+              onChange={(v) => onChange("dob", v)}
+              labelledBy={labelId("dob")}
+              error={errorFor("dob")}
+              errorId={errorId("dob")}
+              wheelRef={wheelRef}
+            />
+          </div>
           {textField("email")}
 
           <div>
@@ -578,8 +619,8 @@ function FieldInput({
   autoFocus,
   clearLabel,
 }: {
-  /** "phone" renders the locked, read-only field. */
-  field: Exclude<EditableField, "gender"> | "phone";
+  /** "phone" renders the locked, read-only field. (DOB uses DobField.) */
+  field: "name" | "email" | "phone";
   value: string;
   onChange?: (v: string) => void;
   onBlur?: () => void;
@@ -593,9 +634,7 @@ function FieldInput({
   const Icon = config.icon;
   const inputRef = useRef<HTMLInputElement>(null);
   const locked = field === "phone";
-  /* Local dates (not toISOString/UTC), age 10–100 — same range validate() enforces. */
-  const bounds = field === "dob" ? dobBounds() : null;
-  const clearable = !locked && field !== "dob" && value !== "";
+  const clearable = !locked && value !== "";
 
   return (
     <div className="relative">
@@ -614,14 +653,12 @@ function FieldInput({
       <Input
         ref={inputRef}
         readOnly={locked}
-        type={field === "dob" ? "date" : field === "email" ? "email" : field === "phone" ? "tel" : "text"}
+        type={field === "email" ? "email" : field === "phone" ? "tel" : "text"}
         inputMode={field === "email" ? "email" : undefined}
-        autoComplete={field === "name" ? "name" : field === "email" ? "email" : field === "dob" ? "bday" : undefined}
+        autoComplete={field === "name" ? "name" : field === "email" ? "email" : undefined}
         autoFocus={autoFocus}
-        min={bounds?.min}
-        max={bounds?.max}
         value={value}
-        placeholder={field === "dob" || locked ? undefined : config.placeholder}
+        placeholder={locked ? undefined : config.placeholder}
         aria-labelledby={labelledBy}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={error ? errorId : undefined}
@@ -647,6 +684,119 @@ function FieldInput({
         >
           <CrossIcon size={18} color="var(--color-surface-gray-muted)" />
         </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Date of birth: a date row ("14 Aug 1995", calendar chip, × back to the saved
+ * value) above the wheel picker. Not a text input, so the phone keyboard never
+ * opens. `collapsible` (all-fields sheet): the row is a button that expands the
+ * wheel inline beneath it.
+ */
+function DobField({
+  value,
+  savedValue,
+  onChange,
+  labelledBy,
+  error,
+  errorId,
+  collapsible = false,
+  expanded = true,
+  onToggle,
+  wheelRef,
+}: {
+  value: string;
+  savedValue: string;
+  onChange: (v: string) => void;
+  labelledBy: string;
+  error?: string;
+  errorId: string;
+  collapsible?: boolean;
+  expanded?: boolean;
+  onToggle?: () => void;
+  wheelRef?: React.Ref<HTMLDivElement>;
+}) {
+  const profileT = useTranslations("profile");
+  const locale = useLocale();
+  /* Local dates (not toISOString/UTC), age 10–100 — the same range validate() enforces. */
+  const { min, max } = dobBounds();
+  const shown = isFilled(value) ? formatDob(value, locale) : "";
+  const revertable = value !== savedValue;
+  const wheelId = `${errorId}-wheel`;
+
+  const rowClass = `flex h-12 w-full items-center gap-3 rounded-xl border pl-2 text-left ${revertable ? "pr-11" : "pr-3"} ${
+    error
+      ? "border-[var(--color-danger)] bg-[var(--color-danger-bg-soft)]"
+      : "border-[var(--border-gray-subtle)] bg-white"
+  }`;
+  const rowContent = (
+    <>
+      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary-bg-soft)]">
+        <CalendarIcon size={17} color="var(--color-brand)" />
+      </span>
+      <span className={`min-w-0 flex-1 truncate ${shown ? "body-large !font-semibold text-surface-gray-normal" : "body-medium text-surface-gray-muted"}`}>
+        {shown || profileT("personalDetails.sheet.selectDob")}
+      </span>
+      {collapsible && !revertable && (
+        <ChevronDown
+          size={18}
+          aria-hidden="true"
+          className={`shrink-0 text-surface-gray-muted transition-transform ${expanded ? "rotate-180" : ""}`}
+        />
+      )}
+    </>
+  );
+
+  return (
+    <div>
+      <div className="relative">
+        {collapsible ? (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={expanded}
+            aria-controls={wheelId}
+            aria-labelledby={labelledBy}
+            aria-describedby={error ? errorId : undefined}
+            className={`${rowClass} cursor-pointer`}
+          >
+            {rowContent}
+          </button>
+        ) : (
+          <div className={rowClass} aria-live="polite">
+            {rowContent}
+          </div>
+        )}
+        {revertable && (
+          <button
+            type="button"
+            aria-label={profileT("personalDetails.sheet.clear")}
+            onClick={() => onChange(savedValue)}
+            className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full hover:bg-[var(--background-gray-subtle)]"
+          >
+            <CrossIcon size={18} color="var(--color-surface-gray-muted)" />
+          </button>
+        )}
+      </div>
+      {error && <FieldError id={errorId} message={error} />}
+      {expanded && (
+        <div ref={wheelRef} id={wheelId} role="group" aria-labelledby={labelledBy} className="mt-3">
+          <DobWheelPicker
+            value={value}
+            onChange={onChange}
+            min={min}
+            max={max}
+            fallback={defaultDob(min, max)}
+            locale={locale}
+            labels={{
+              day: profileT("personalDetails.sheet.day"),
+              month: profileT("personalDetails.sheet.month"),
+              year: profileT("personalDetails.sheet.year"),
+            }}
+          />
+        </div>
       )}
     </div>
   );

@@ -1,0 +1,297 @@
+"use client";
+
+import React, { useCallback, useEffect, useId, useMemo, useRef } from "react";
+import { DATE_LOCALES, localDateString } from "./profileFields";
+
+/**
+ * Wheel-style date picker (Day | Month | Year), approved design
+ * docs/profile-sheets/profile-3-gender-and-dob.png. No dependency: each
+ * column is a vertical scroll-snap list; the item nearest the centre line is
+ * the selected one. Value in and out is a local `YYYY-MM-DD` string, always
+ * inside [min, max] (the same bounds `validate()` uses), so the wheel can
+ * never land on a date the server rejects.
+ */
+
+export type DobWheelPickerProps = {
+  /** `YYYY-MM-DD`; blank / invalid shows `fallback`. */
+  value: string;
+  /** Called with the new `YYYY-MM-DD` only when the user moves a wheel. */
+  onChange: (value: string) => void;
+  /** Inclusive local `YYYY-MM-DD` bounds. */
+  min: string;
+  max: string;
+  /** Shown when `value` is blank or unparseable (e.g. 1 Jan, 20 years ago). */
+  fallback: string;
+  /** Page language (en / hi / mr) for the month names. */
+  locale: string;
+  labels: { day: string; month: string; year: string };
+  className?: string;
+};
+
+const ITEM_H = 44;
+const VISIBLE = 3;
+const PAD = ((VISIBLE - 1) / 2) * ITEM_H;
+
+type Parts = { y: number; m: number; d: number }; // m: 1-12
+
+const daysInMonth = (y: number, m: number) => new Date(y, m, 0).getDate();
+
+function parse(v: string): Parts | null {
+  const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v ?? "");
+  if (!r) return null;
+  const p = { y: Number(r[1]), m: Number(r[2]), d: Number(r[3]) };
+  const dt = new Date(p.y, p.m - 1, p.d);
+  return dt.getFullYear() === p.y && dt.getMonth() === p.m - 1 && dt.getDate() === p.d ? p : null;
+}
+
+const toStr = ({ y, m, d }: Parts) => localDateString(new Date(y, m - 1, d));
+
+/** Day clamped to the month's length (31 Mar -> Feb = 28/29), then into [min, max]. */
+export function clampParts(p: Parts, min: string, max: string): Parts {
+  const fixed = { ...p, d: Math.min(p.d, daysInMonth(p.y, p.m)) };
+  const s = toStr(fixed);
+  if (s < min) return parse(min)!;
+  if (s > max) return parse(max)!;
+  return fixed;
+}
+
+/** 1 Jan, `age` years before today, kept inside [min, max]. */
+export function defaultDob(min: string, max: string, age = 20, now: Date = new Date()): string {
+  return toStr(clampParts({ y: now.getFullYear() - age, m: 1, d: 1 }, min, max));
+}
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+export default function DobWheelPicker({
+  value,
+  onChange,
+  min,
+  max,
+  fallback,
+  locale,
+  labels,
+  className = "",
+}: DobWheelPickerProps) {
+  const current = useMemo(() => {
+    const p = parse(value) ?? parse(fallback) ?? parse(max)!;
+    return clampParts(p, min, max);
+  }, [value, fallback, min, max]);
+
+  const minY = Number(min.slice(0, 4));
+  const maxY = Number(max.slice(0, 4));
+
+  const monthNames = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? "en-GB", { month: "short" });
+    return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(2000, i, 1)));
+  }, [locale]);
+
+  const days = useMemo(
+    () => Array.from({ length: daysInMonth(current.y, current.m) }, (_, i) => ({ value: i + 1, label: String(i + 1) })),
+    [current.y, current.m],
+  );
+  const months = useMemo(() => monthNames.map((label, i) => ({ value: i + 1, label })), [monthNames]);
+  const years = useMemo(
+    () => Array.from({ length: maxY - minY + 1 }, (_, i) => ({ value: minY + i, label: String(minY + i) })),
+    [minY, maxY],
+  );
+
+  const set = (patch: Partial<Parts>) => {
+    const next = toStr(clampParts({ ...current, ...patch }, min, max));
+    if (next !== value) onChange(next);
+  };
+
+  return (
+    <div className={`relative flex select-none ${className}`} style={{ height: ITEM_H * VISIBLE }}>
+      <WheelColumn label={labels.day} items={days} selected={current.d} onSelect={(d) => set({ d })} />
+      <span aria-hidden="true" className="my-3 w-px shrink-0 bg-[var(--border-gray-subtle)]" />
+      <WheelColumn label={labels.month} items={months} selected={current.m} onSelect={(m) => set({ m })} />
+      <span aria-hidden="true" className="my-3 w-px shrink-0 bg-[var(--border-gray-subtle)]" />
+      <WheelColumn label={labels.year} items={years} selected={current.y} onSelect={(y) => set({ y })} />
+    </div>
+  );
+}
+
+/* =======================
+   One column
+======================= */
+
+type Item = { value: number; label: string };
+
+function WheelColumn({
+  label,
+  items,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  items: Item[];
+  selected: number;
+  onSelect: (value: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const baseId = useId();
+  /** True while the user scrolls / drags; the column then must not be re-positioned under the finger. */
+  const userScrolling = useRef(false);
+  /** Scroll events caused by our own scrollTo are not user input. */
+  const programmatic = useRef(false);
+  const settleTimer = useRef<number | undefined>(undefined);
+  const drag = useRef<{ y: number; top: number } | null>(null);
+
+  const selectedIndex = Math.max(0, items.findIndex((it) => it.value === selected));
+  /** Latest index, for re-aligning after a pick that was clamped back to the same value. */
+  const latestIndex = useRef(selectedIndex);
+  useEffect(() => {
+    latestIndex.current = selectedIndex;
+  });
+
+  const scrollToIndex = useCallback((index: number, smooth: boolean) => {
+    const el = ref.current;
+    if (!el) return;
+    const top = index * ITEM_H;
+    if (Math.abs(el.scrollTop - top) < 1) return;
+    programmatic.current = true;
+    el.scrollTo({ top, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" });
+  }, []);
+
+  /** Select, then make sure the column sits on the (possibly clamped) result. */
+  const pick = useCallback(
+    (v: number) => {
+      onSelect(v);
+      window.requestAnimationFrame(() => scrollToIndex(latestIndex.current, true));
+    },
+    [onSelect, scrollToIndex],
+  );
+
+  /* Keep the wheel on the selected item (first paint, taps, keys, clamping). */
+  useEffect(() => {
+    if (!userScrolling.current) scrollToIndex(selectedIndex, true);
+  }, [selectedIndex, items.length, scrollToIndex]);
+
+  /* First paint: jump without animation. */
+  useEffect(() => {
+    scrollToIndex(selectedIndex, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Scroll stopped: the item nearest the centre line becomes the value. */
+  const settle = useCallback(() => {
+    window.clearTimeout(settleTimer.current);
+    const el = ref.current;
+    if (!el || drag.current) return;
+    const wasUser = userScrolling.current;
+    userScrolling.current = false;
+    programmatic.current = false;
+    const index = Math.min(items.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM_H)));
+    if (wasUser && items[index] && items[index].value !== selected) {
+      pick(items[index].value);
+    } else {
+      scrollToIndex(selectedIndex, true);
+    }
+  }, [items, selected, selectedIndex, pick, scrollToIndex]);
+
+  /** Finger / wheel input wins over a running programmatic animation. */
+  const markUser = () => {
+    programmatic.current = false;
+    userScrolling.current = true;
+  };
+
+  const onScroll = () => {
+    if (!programmatic.current) userScrolling.current = true;
+    window.clearTimeout(settleTimer.current);
+    // Fallback for browsers without `scrollend` (older Safari / WebViews).
+    settleTimer.current = window.setTimeout(settle, 120);
+  };
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !("onscrollend" in window)) return;
+    el.addEventListener("scrollend", settle);
+    return () => el.removeEventListener("scrollend", settle);
+  }, [settle]);
+
+  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
+
+  /* Mouse drag on desktop (touch and the mouse wheel scroll natively). */
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse" || !ref.current) return;
+    drag.current = { y: e.clientY, top: ref.current.scrollTop };
+    ref.current.style.scrollSnapType = "none";
+    ref.current.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!drag.current || !ref.current) return;
+    userScrolling.current = true;
+    ref.current.scrollTop = drag.current.top - (e.clientY - drag.current.y);
+  };
+  const endDrag = (e: React.PointerEvent) => {
+    if (!drag.current || !ref.current) return;
+    const moved = Math.abs(e.clientY - drag.current.y) > 4;
+    drag.current = null;
+    ref.current.style.scrollSnapType = "";
+    if (moved) settle();
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, PageUp: -3, PageDown: 3 };
+    let next: number | null = null;
+    if (e.key in step) next = selectedIndex + step[e.key];
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = items.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    const it = items[Math.min(items.length - 1, Math.max(0, next))];
+    if (it && it.value !== selected) pick(it.value);
+  };
+
+  const optionId = (i: number) => `${baseId}-opt-${i}`;
+
+  return (
+    <div className="relative min-w-0 flex-1">
+      {/* Highlight band behind the centre row. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-1.5 rounded-xl bg-[var(--color-primary-bg-soft)]"
+        style={{ top: PAD, height: ITEM_H }}
+      />
+      <div
+        ref={ref}
+        role="listbox"
+        tabIndex={0}
+        aria-label={label}
+        aria-activedescendant={optionId(selectedIndex)}
+        onScroll={onScroll}
+        onTouchMove={markUser}
+        onWheel={markUser}
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        className="no-scrollbar relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-bg-soft)] cursor-grab active:cursor-grabbing"
+        style={{ paddingTop: PAD, paddingBottom: PAD }}
+      >
+        {items.map((it, i) => {
+          const on = i === selectedIndex;
+          return (
+            <div
+              key={it.value}
+              id={optionId(i)}
+              role="option"
+              aria-selected={on}
+              onClick={() => it.value !== selected && pick(it.value)}
+              className={`flex snap-center items-center justify-center ${
+                on
+                  ? "heading-medium !font-bold text-[var(--color-brand-dark)]"
+                  : "body-large text-surface-gray-muted"
+              }`}
+              style={{ height: ITEM_H }}
+            >
+              {it.label}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
