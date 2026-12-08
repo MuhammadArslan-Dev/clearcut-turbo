@@ -175,6 +175,8 @@
   },
   "history": {
     "back": "Back to Daily Tests",
+    "yourAttempts": "Your attempts",
+    "youScored": "You scored",
     "titleToday": "Today's Daily Test",
     "titleDated": "{date} Daily Test",
     "attemptedTimes": "Attempted {count, plural, one {# time} other {# times}}",

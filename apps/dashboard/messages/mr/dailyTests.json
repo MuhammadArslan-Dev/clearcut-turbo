@@ -175,6 +175,8 @@
   },
   "history": {
     "back": "डेली टेस्टकडे परत जा",
+    "yourAttempts": "तुमचे प्रयत्न",
+    "youScored": "तुम्ही मिळवले",
     "titleToday": "आजची डेली टेस्ट",
     "titleDated": "{date} ची डेली टेस्ट",
     "attemptedTimes": "{count} वेळा दिली",
