@@ -36,7 +36,8 @@ export default function MobilePageHeader({ title, onBack, backHref, backLabel }:
   };
 
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-1 bg-[var(--color-brand-dark)] px-2 py-3 text-white shadow-[0_1px_0_var(--color-brand-dark)] md:hidden">
+    // Compact app bar: 40px back button + 4px padding = 48px tall, 16px bold title.
+    <header className="sticky top-0 z-10 flex items-center gap-1 bg-[var(--color-brand-dark)] px-2 py-1 text-white shadow-[0_1px_0_var(--color-brand-dark)] md:hidden">
       <button
         type="button"
         onClick={handleBack}
@@ -45,7 +46,7 @@ export default function MobilePageHeader({ title, onBack, backHref, backLabel }:
       >
         <ArrowIcon color="currentColor" />
       </button>
-      <h1 className="min-w-0 flex-1 truncate heading-medium !font-bold text-white">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate heading-small !font-bold text-white">{title}</h1>
     </header>
   );
 }
