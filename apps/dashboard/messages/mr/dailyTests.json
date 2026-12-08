@@ -20,7 +20,15 @@
     "headerDesc": "तुमची तयारी मजबूत करण्यासाठी डेली टेस्टचा सराव करा. तुम्ही एकच टेस्ट अनेकदा देऊ शकता आणि तुमच्या प्रगतीचा मागोवा घेऊ शकता.",
     "infoStrip": "तुम्ही प्रत्येक डेली टेस्ट अनेकदा देऊ शकता. प्रयत्नांचा इतिहास पाहण्यासाठी किंवा नवीन प्रयत्न सुरू करण्यासाठी टेस्टवर क्लिक करा.",
     "sectionTitle": "डेली टेस्ट",
-    "sectionSubtitle": "आजची टेस्ट द्या आणि तुमची तयारी योग्य मार्गावर ठेवा."
+    "sectionSubtitle": "आजची टेस्ट द्या आणि तुमची तयारी योग्य मार्गावर ठेवा.",
+    "pageTitle": "डेली टेस्ट",
+    "breadcrumbLearn": "शिका",
+    "backAria": "मागे जा",
+    "upgrade": "अपग्रेड करा",
+    "unlockBanner": "सर्व मागील टेस्ट प्रीमियमसह अनलॉक करा",
+    "bandSubtitle": "आजचा टेस्ट द्या आणि तुमची प्रगती ट्रॅक करा",
+    "freeTestsLeft": "{limit} पैकी {remaining} मोफत टेस्ट शिल्लक",
+    "scored": "स्कोअर <v>{score}/{total} ({percent}%)</v>"
   },
   "row": {
     "locked": "लॉक",
@@ -40,7 +48,10 @@
     "bestScore": "सर्वोत्तम स्कोअर",
     "lastAttempt": "शेवटचा प्रयत्न",
     "notAttempted": "दिलेली नाही",
-    "inProgress": "सुरू आहे"
+    "inProgress": "सुरू आहे",
+    "unlock": "अनलॉक करा",
+    "bestInline": "सर्वोत्तम {score}/{total}",
+    "done": "पूर्ण"
   },
   "upsell": {
     "premiumActive": "प्रीमियम प्लॅन सक्रिय आहे",
@@ -168,6 +179,8 @@
   },
   "history": {
     "back": "डेली टेस्टकडे परत जा",
+    "yourAttempts": "तुमचे प्रयत्न",
+    "youScored": "तुम्ही मिळवले",
     "titleToday": "आजची डेली टेस्ट",
     "titleDated": "{date} ची डेली टेस्ट",
     "attemptedTimes": "{count} वेळा दिली",
@@ -206,7 +219,17 @@
     "loadFailed": "प्रयत्नांचा इतिहास लोड होऊ शकला नाही. कृपया पुन्हा प्रयत्न करा.",
     "noAttempts": "अजून कोणताही पूर्ण प्रयत्न नाही.",
     "timeSec": "{seconds} सेकंद",
-    "timeMinSec": "{minutes} मिनिटे {seconds} सेकंद"
+    "timeMinSec": "{minutes} मिनिटे {seconds} सेकंद",
+    "bandSubtitle": "तुमचे प्रयत्न पाहा आणि सुधारत राहा",
+    "resultEyebrow": "तुमचा निकाल",
+    "msgExcellent": "उत्कृष्ट! छान काम",
+    "msgGood": "चांगला प्रयत्न - सुधारत राहा",
+    "msgKeep": "सराव सुरू ठेवा - तुम्ही अधिक चांगले करू शकता",
+    "statTimeTaken": "लागलेला वेळ",
+    "statBest": "सर्वोत्तम",
+    "infoQuestions": "प्रश्न",
+    "infoTime": "वेळ",
+    "infoSubject": "विषय"
   },
   "info": {
     "title": "टेस्टची माहिती",

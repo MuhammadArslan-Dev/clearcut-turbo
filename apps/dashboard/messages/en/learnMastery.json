@@ -1,0 +1,16 @@
+{
+  "title": "Your preparation",
+  "subtitle": "Where you're strong and where to focus",
+  "tracked": "{n} topics",
+  "focusTitle": "Focus here",
+  "empty": "Keep practising — as you take more tests, your strong and weak topics will show up here.",
+  "label": {
+    "strong": "Strong",
+    "theek": "OK",
+    "weak": "Weak"
+  },
+  "strongTitle": "{n} topics you've got down",
+  "allStrong": "Great going — no weak topics right now. Keep it up!",
+  "more": "+{n} more",
+  "cta": "Practice weak topics"
+}

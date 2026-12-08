@@ -20,7 +20,15 @@
     "headerDesc": "अपनी तैयारी मज़बूत करने के लिए डेली टेस्ट का अभ्यास करें। आप एक ही टेस्ट कई बार दे सकते हैं और अपनी प्रगति ट्रैक कर सकते हैं।",
     "infoStrip": "आप हर डेली टेस्ट कई बार दे सकते हैं। अपनी अटेम्प्ट हिस्ट्री देखने या नया प्रयास शुरू करने के लिए किसी टेस्ट पर क्लिक करें।",
     "sectionTitle": "डेली टेस्ट",
-    "sectionSubtitle": "आज का टेस्ट दें और अपनी तैयारी सही रास्ते पर रखें।"
+    "sectionSubtitle": "आज का टेस्ट दें और अपनी तैयारी सही रास्ते पर रखें।",
+    "pageTitle": "डेली टेस्ट",
+    "breadcrumbLearn": "लर्न",
+    "backAria": "वापस जाएँ",
+    "upgrade": "अपग्रेड करें",
+    "unlockBanner": "सभी पिछले टेस्ट प्रीमियम के साथ अनलॉक करें",
+    "bandSubtitle": "आज का टेस्ट दें और अपनी प्रगति ट्रैक करें",
+    "freeTestsLeft": "{limit} में से {remaining} फ्री टेस्ट बाकी",
+    "scored": "स्कोर <v>{score}/{total} ({percent}%)</v>"
   },
   "row": {
     "locked": "लॉक्ड",
@@ -40,7 +48,10 @@
     "bestScore": "सर्वश्रेष्ठ स्कोर",
     "lastAttempt": "आखिरी प्रयास",
     "notAttempted": "नहीं दिया गया",
-    "inProgress": "जारी है"
+    "inProgress": "जारी है",
+    "unlock": "अनलॉक करें",
+    "bestInline": "सर्वश्रेष्ठ {score}/{total}",
+    "done": "पूरा"
   },
   "upsell": {
     "premiumActive": "प्रीमियम प्लान चालू है",
@@ -168,6 +179,8 @@
   },
   "history": {
     "back": "डेली टेस्ट पर वापस जाएं",
+    "yourAttempts": "आपके प्रयास",
+    "youScored": "आपने स्कोर किया",
     "titleToday": "आज का डेली टेस्ट",
     "titleDated": "{date} का डेली टेस्ट",
     "attemptedTimes": "{count} बार दिया गया",
@@ -206,7 +219,17 @@
     "loadFailed": "अटेम्प्ट हिस्ट्री लोड नहीं हो सकी। कृपया दोबारा प्रयास करें।",
     "noAttempts": "अभी तक कोई पूरा प्रयास नहीं है।",
     "timeSec": "{seconds} सेकंड",
-    "timeMinSec": "{minutes} मिनट {seconds} सेकंड"
+    "timeMinSec": "{minutes} मिनट {seconds} सेकंड",
+    "bandSubtitle": "अपने प्रयास देखें और बेहतर बनते रहें",
+    "resultEyebrow": "आपका रिज़ल्ट",
+    "msgExcellent": "बहुत बढ़िया! शानदार काम",
+    "msgGood": "अच्छा प्रयास - सुधार जारी रखें",
+    "msgKeep": "अभ्यास जारी रखें - आप और बेहतर कर सकते हैं",
+    "statTimeTaken": "लिया गया समय",
+    "statBest": "सर्वश्रेष्ठ",
+    "infoQuestions": "प्रश्न",
+    "infoTime": "समय",
+    "infoSubject": "विषय"
   },
   "info": {
     "title": "टेस्ट की जानकारी",

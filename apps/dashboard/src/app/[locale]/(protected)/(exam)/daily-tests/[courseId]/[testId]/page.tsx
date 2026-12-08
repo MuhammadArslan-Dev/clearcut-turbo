@@ -3,39 +3,96 @@
 import { useEffect, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, CalendarDays, Clock, Eye, FileText, Info, Lightbulb, RefreshCw, Target, TrendingUp, Trophy } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import Image from "next/image";
+import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, Clock, Eye, Layers, Lightbulb, RefreshCw, Target, Trophy } from "lucide-react";
 import { Card } from "@clearcut/ui/card";
 import { Button } from "@clearcut/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import MobilePageHeader from "@/components/layout/MobilePageHeader";
+import DailyTestBand from "@/components/features/daily-tests/DailyTestBand";
+import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
+import ScoreRing, { scoreTier, tierSurface } from "@/components/ui/ScoreRing";
 import { useDailyTestFlowNavigation } from "@/components/features/daily-tests/hooks/useDailyTestFlowNavigation";
 import { useDailyTestAttempts } from "@/components/features/daily-tests/hooks/useDailyTestAttempts";
 import { SECONDS_PER_QUESTION } from "@/components/features/daily-tests/constants";
 import { isUsableDailyTestId } from "@/components/features/daily-tests/testId";
 import { logger } from "@/lib/sentry/sentry-logger";
-import InfoRow from "@/components/features/daily-tests/InfoRow";
 import { DailyTestAttemptSummary } from "@/lib/api/dailyTests";
 
-// Attempt History for ONE daily test: every completed attempt (same
-// DailyTest, same questions each time), a "Attempt Again" action, and a
-// View Result link per attempt. Lives under the daily-tests layout, so it
-// gets the same sidebar shell as the Daily Tests list.
+// "Your attempts" for ONE daily test, in the data-rich professional design: a
+// blue hero band, a header card, a tier-coloured RESULT hero (ScoreRing + stat
+// chips + illustration), a friendly attempts list, and a Test info + Tip
+// column. Navigation/data are unchanged — visual upgrade only.
 
 const DATE_LOCALES: Record<string, string> = { en: "en-GB", hi: "hi-IN", mr: "mr-IN" };
 
 const percentOf = (a: { score: number; total_questions: number }) =>
   a.total_questions > 0 ? Math.round((a.score / a.total_questions) * 100) : 0;
 
-type ResultTone = "excellent" | "good" | "practice" | "improve";
-const toneFor = (pct: number): ResultTone =>
-  pct >= 80 ? "excellent" : pct >= 60 ? "good" : pct >= 40 ? "practice" : "improve";
+// A tinted icon chip (circle or rounded square) — brand/success/info accents.
+// `sizeClass` sizes it with Tailwind classes so it can grow from md.
+function IconBadge({
+  color,
+  shape = "circle",
+  sizeClass = "h-9 w-9",
+  children,
+}: {
+  color: string;
+  shape?: "circle" | "square";
+  sizeClass?: string;
+  children: React.ReactNode;
+}) {
+  const radius = shape === "square" ? "rounded-2xl" : "rounded-full";
+  return (
+    <span className={`relative flex shrink-0 items-center justify-center ${radius} ${sizeClass}`}>
+      <span
+        className={`absolute inset-0 ${radius}`}
+        style={{ backgroundColor: `color-mix(in srgb, ${color} 12%, white)` }}
+        aria-hidden="true"
+      />
+      <span className="relative flex items-center justify-center" style={{ color }}>
+        {children}
+      </span>
+    </span>
+  );
+}
 
-const TONE_CLASS: Record<ResultTone, string> = {
-  excellent: "bg-green-50 text-[var(--icon-positive-normal)]",
-  good: "bg-green-50 text-[var(--icon-positive-normal)]",
-  practice: "bg-amber-50 text-[var(--color-warning-strong)]",
-  improve: "bg-red-50 text-[var(--icon-negative-normal)]",
-};
+// White stat pill inside the result hero ("Time taken / 32 sec").
+function StatPill({ icon, iconColor, label, value }: { icon: React.ReactNode; iconColor: string; label: string; value: string }) {
+  return (
+    <div className="flex min-h-[56px] min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-white/80 px-3 py-2 shadow-sm md:min-h-[52px] md:gap-2.5 md:px-3">
+      <IconBadge color={iconColor} sizeClass="h-9 w-9">
+        {icon}
+      </IconBadge>
+      <div className="min-w-0">
+        <p className="body-small whitespace-nowrap leading-tight text-surface-gray-muted">{label}</p>
+        <p className="heading-small whitespace-nowrap !font-bold leading-tight text-surface-gray-normal">
+          <span className="md:hidden">{value}</span>
+          <span className="body-large hidden !font-bold md:inline">{value}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// One row of the Test-info card (icon + UPPERCASE label + value). Stacked on
+// narrow phones (three columns would truncate the labels), side by side from sm.
+function InfoStat({ icon, iconColor, label, value }: { icon: React.ReactNode; iconColor: string; label: string; value: string }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      <IconBadge color={iconColor} sizeClass="h-10 w-10">
+        {icon}
+      </IconBadge>
+      <div className="w-full min-w-0 pr-1 sm:w-auto">
+        <p className="body-small !font-semibold uppercase leading-tight tracking-wide text-surface-gray-muted truncate">{label}</p>
+        <p className="heading-small !font-bold leading-tight text-surface-gray-normal break-words">
+          <span className="md:hidden">{value}</span>
+          <span className="body-medium hidden !font-semibold md:inline">{value}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default function DailyTestAttemptHistoryPage() {
   const flow = useDailyTestFlowNavigation();
@@ -45,7 +102,7 @@ export default function DailyTestAttemptHistoryPage() {
   const { courseId, testId } = params;
   const { data, isLoading, isError } = useDailyTestAttempts(courseId, testId);
 
-  // CC-190: /daily-tests/{course}/null has no attempts to show — go to the list (the query above is disabled for it).
+  // CC-190: /daily-tests/{course}/null has no attempts to show — go to the list.
   const testIdUsable = isUsableDailyTestId(testId);
   useEffect(() => {
     if (testIdUsable) return;
@@ -54,23 +111,11 @@ export default function DailyTestAttemptHistoryPage() {
   }, [testIdUsable, courseId, testId, flow]);
 
   const dateFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? "en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }),
+    () => new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? "en-GB", { day: "2-digit", month: "short", year: "numeric" }),
     [locale],
   );
   const dateTimeFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? "en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+    () => new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? "en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }),
     [locale],
   );
 
@@ -78,319 +123,314 @@ export default function DailyTestAttemptHistoryPage() {
     if (seconds == null) return "-";
     const minutes = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return minutes === 0
-      ? t("history.timeSec", { seconds: secs })
-      : t("history.timeMinSec", { minutes, seconds: secs });
+    return minutes === 0 ? t("history.timeSec", { seconds: secs }) : t("history.timeMinSec", { minutes, seconds: secs });
   };
 
-  const attempts = data?.attempts ?? [];
-  // API returns newest first; the chart and first→best maths want oldest first.
-  const chronological = useMemo(() => [...attempts].sort((a, b) => a.attempt_number - b.attempt_number), [attempts]);
-  const first = chronological[0];
+  const attempts = useMemo(() => data?.attempts ?? [], [data]);
+  // API returns newest first; "best" is the highest-scoring attempt.
   const best = useMemo(
-    () => chronological.reduce<DailyTestAttemptSummary | null>((b, a) => (!b || percentOf(a) > percentOf(b) ? a : b), null),
-    [chronological],
+    () => attempts.reduce<DailyTestAttemptSummary | null>((b, a) => (!b || percentOf(a) > percentOf(b) ? a : b), null),
+    [attempts],
   );
-  const bestTime = useMemo(() => {
-    const times = attempts.map((a) => a.time_taken_seconds).filter((s): s is number => s != null);
-    return times.length ? Math.min(...times) : null;
-  }, [attempts]);
 
-  const improvementPoints = first && best ? percentOf(best) - percentOf(first) : 0;
-  const improvementRelative =
-    first && best && first.score > 0 ? Math.round(((best.score - first.score) / first.score) * 100) : null;
-
-  const totalQuestions = data?.total_questions ?? first?.total_questions ?? 0;
+  const totalQuestions = data?.total_questions ?? attempts[0]?.total_questions ?? 0;
   const durationMinutes = Math.round((totalQuestions * SECONDS_PER_QUESTION) / 60);
   const examName = data?.exam?.short_name ?? t("list.defaultExam");
+  const subject = data?.section_name ?? examName;
   const testDate = data?.test_date ? dateFmt.format(new Date(data.test_date)) : "";
   const title = data?.is_today ? t("history.titleToday") : testDate ? t("history.titleDated", { date: testDate }) : t("list.defaultExam");
+  const pageTitle = t("history.yourAttempts");
 
   const backToList = () => flow.goUp(`/daily-tests/${courseId}`);
   const attemptAgain = () => flow.push(`/daily-test-attempt/${courseId}/${testId}/new`);
   const viewResult = (attemptId: string) => flow.push(`/daily-test-attempt/${courseId}/${testId}/${attemptId}`);
 
+  const mobileHeader = <MobilePageHeader title={pageTitle} onBack={backToList} backLabel={t("history.back")} />;
+
   if (isError) {
     return (
-      <div className="mx-auto max-w-[1200px] p-4 md:p-6">
-        <p className="body-medium text-red-500">{t("history.loadFailed")}</p>
-      </div>
+      <>
+        {mobileHeader}
+        <div className="mx-auto max-w-[1100px] p-4 md:p-6">
+          <p className="body-medium text-red-500">{t("history.loadFailed")}</p>
+        </div>
+      </>
     );
   }
 
+  const bestPct = best ? percentOf(best) : 0;
+  const bestTier = scoreTier(bestPct);
+  const heroSurface = tierSurface(best ? bestTier.key : null);
+
+  const statPills = best ? (
+    <>
+      <StatPill
+        icon={<Clock size={20} />}
+        iconColor="var(--color-brand)"
+        label={t("history.statTimeTaken")}
+        value={formatDuration(best.time_taken_seconds)}
+      />
+      <StatPill
+        icon={<Trophy size={20} />}
+        iconColor={bestTier.key === "strong" ? "var(--color-success)" : "var(--color-warning-subtle)"}
+        label={t("history.statBest")}
+        value={`${best.score}/${best.total_questions}`}
+      />
+    </>
+  ) : null;
+
+  const attemptedChipDesktop =
+    attempts.length > 0 ? (
+      <StatusChip
+        label={t("history.attemptedTimes", { count: attempts.length })}
+        variant="soft"
+        tone="success"
+        size="sm"
+        iconLeft={<CheckCircle2 size={13} />}
+      />
+    ) : null;
+
+  const attemptedChip =
+    attempts.length > 0 ? (
+      <StatusChip
+        label={t("history.attemptedTimes", { count: attempts.length })}
+        variant="soft"
+        tone="success"
+        size="md"
+        iconLeft={<CheckCircle2 size={15} />}
+      />
+    ) : null;
+
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-4 p-4 md:p-6">
-      <button
-        onClick={backToList}
-        className="body-medium flex w-fit cursor-pointer items-center gap-2 !font-medium text-brand"
-      >
-        <ArrowLeft size={16} />
-        {t("history.back")}
-      </button>
+    <>
+      {mobileHeader}
+      <div className="mx-auto flex max-w-[1100px] flex-col gap-4 p-4 md:p-6">
+        {/* Desktop: back link above the blue band. */}
+        <button
+          onClick={backToList}
+          className="body-medium hidden w-fit cursor-pointer items-center gap-2 !font-semibold text-brand md:flex"
+        >
+          <ArrowLeft size={16} />
+          {t("history.back")}
+        </button>
+        <DailyTestBand title={pageTitle} subtitle={t("history.bandSubtitle")} />
 
-      {/* Header */}
-      <Card bgcolor="white" border="border-gray-200" padding="16px" borderRadius={12}>
-        {isLoading || !data ? (
-          <Skeleton className="h-14 w-full" />
-        ) : (
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-center gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand/9 text-brand">
-                <CalendarDays size={22} />
-              </span>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="heading-medium !font-semibold">{title}</h1>
-                  {attempts.length > 0 && (
-                    <span className="body-small rounded-full bg-green-50 px-3 py-1 !font-medium text-[var(--icon-positive-normal)]">
-                      {t("history.attemptedTimes", { count: attempts.length })}
-                    </span>
-                  )}
-                </div>
-                <p className="body-medium text-surface-gray-muted">
-                  {[testDate, examName].filter(Boolean).join(" • ")}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-stretch gap-1 md:items-end">
-              <Button
-                size="lg"
-                sx={{ borderRadius: "50px", paddingX: "28px" }}
-                disabled={data.locked}
-                leftIcon={<RefreshCw size={16} />}
-                onClick={attemptAgain}
-              >
-                {t("history.attemptAgain")}
-              </Button>
-              <p className="body-small text-surface-gray-muted">
-                {data.locked ? t("history.lockedHint") : t("history.canAttemptMultiple")}
-              </p>
-            </div>
-          </div>
-        )}
-      </Card>
-
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <Card bgcolor="white" border="border-gray-200" padding="20px" borderRadius={12}>
-            <h2 className="heading-small !font-semibold">{t("history.title")}</h2>
-            <p className="body-medium mb-4 text-surface-gray-muted">{t("history.subtitle")}</p>
-
-            {isLoading || !data ? (
-              <div className="flex flex-col gap-3">
-                <Skeleton className="h-20 w-full rounded-xl" />
-                <Skeleton className="h-40 w-full rounded-xl" />
-              </div>
-            ) : attempts.length === 0 ? (
-              <p className="body-medium text-surface-gray-muted">{t("history.noAttempts")}</p>
-            ) : (
-              <>
-                {/* Summary tiles */}
-                <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                  <SummaryTile
-                    icon={<FileText size={20} />}
-                    tone="bg-brand/9 text-brand"
-                    value={String(attempts.length)}
-                    label={t("history.totalAttempts")}
-                  />
-                  <SummaryTile
-                    icon={<Trophy size={20} />}
-                    tone="bg-green-50 text-[var(--icon-positive-normal)]"
-                    value={best ? `${best.score} / ${best.total_questions}` : "-"}
-                    label={t("history.bestScore")}
-                    sub={best ? `(${percentOf(best)}%)` : undefined}
-                  />
-                  <SummaryTile
-                    icon={<Clock size={20} />}
-                    tone="bg-purple-50 text-purple-600"
-                    value={formatDuration(bestTime)}
-                    label={t("history.bestTime")}
-                  />
-                  <SummaryTile
-                    icon={<TrendingUp size={20} />}
-                    tone="bg-amber-50 text-[var(--color-warning-strong)]"
-                    value={attempts.length > 1 ? `${improvementPoints >= 0 ? "+" : ""}${improvementPoints}%` : "-"}
-                    label={t("history.improvement")}
-                    sub={t("history.improvementSub")}
-                  />
-                </div>
-
-                {/* Attempts table */}
-                <div className="overflow-x-auto rounded-xl border border-gray-200">
-                  <table className="w-full min-w-[640px] text-left">
-                    <thead className="bg-[var(--background-gray-subtle)]">
-                      <tr className="body-medium !font-semibold text-surface-gray-normal">
-                        <th className="px-4 py-3">{t("history.colNumber")}</th>
-                        <th className="px-4 py-3">{t("history.colAttemptedAt")}</th>
-                        <th className="px-4 py-3">{t("history.colTimeTaken")}</th>
-                        <th className="px-4 py-3">{t("history.colScore")}</th>
-                        <th className="px-4 py-3">{t("history.colResult")}</th>
-                        <th className="px-4 py-3">{t("history.colAction")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {attempts.map((a) => {
-                        const pct = percentOf(a);
-                        const tone = toneFor(pct);
-                        return (
-                          <tr key={a.attempt_id} className="border-t border-gray-100">
-                            <td className="body-medium px-4 py-3 !font-semibold">{a.attempt_number}</td>
-                            <td className="body-medium px-4 py-3">
-                              {a.completed_at ? dateTimeFmt.format(new Date(a.completed_at)) : "-"}
-                            </td>
-                            <td className="body-medium px-4 py-3">{formatDuration(a.time_taken_seconds)}</td>
-                            <td className="px-4 py-3">
-                              <p className="body-medium !font-semibold leading-tight">
-                                {a.score} / {a.total_questions}
-                              </p>
-                              <p className="body-small leading-tight text-surface-gray-muted">({pct}%)</p>
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className={`body-small rounded-full px-3 py-1 !font-medium ${TONE_CLASS[tone]}`}>
-                                {t(`history.${tone === "excellent" ? "excellent" : tone === "good" ? "goodEffort" : tone === "practice" ? "keepPracticing" : "needsImprovement"}`)}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3">
-                              <button
-                                onClick={() => viewResult(a.attempt_id)}
-                                className="body-medium flex cursor-pointer items-center gap-2 rounded-md border border-brand px-4 py-1.5 !font-medium text-brand hover:bg-brand/9"
-                              >
-                                <Eye size={16} />
-                                {t("history.viewResult")}
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="body-medium mt-4 flex items-start gap-2 rounded-lg bg-[var(--color-primary-bg-soft)] px-4 py-3 text-brand">
-                  <Info size={18} className="mt-0.5 shrink-0" />
-                  <span>{t("history.note")}</span>
-                </div>
-              </>
-            )}
-          </Card>
-
-          {/* Progress chart — only meaningful with 2+ attempts */}
-          {data && chronological.length > 1 && (
-            <Card bgcolor="white" border="border-gray-200" padding="20px" borderRadius={12}>
-              <div className="flex flex-col gap-4 lg:flex-row">
+        {/* Header card: calendar + test name + "Attempted N times" + Attempt again. */}
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={20} className="!h-auto md:!rounded-2xl md:!p-5">
+          {isLoading || !data ? (
+            <Skeleton className="h-14 w-full" />
+          ) : (
+            <>
+              {/* Icon tile + title/date on the left, Attempt again inline on the right (all widths). */}
+              <div className="flex items-center gap-2 md:gap-4">
+                <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-9 w-9 md:h-12 md:w-12">
+                  <CalendarDays className="h-[18px] w-[18px] md:h-6 md:w-6" />
+                </IconBadge>
+                <span className="hidden h-10 w-px shrink-0 bg-surface-gray-muted/20 md:block" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <h2 className="heading-small !font-semibold">{t("history.progressTitle")}</h2>
-                  <p className="body-medium mb-2 text-surface-gray-muted">
-                    {improvementPoints > 0 ? t("history.progressImproving") : t("history.progressKeepGoing")}
+                  <div className="flex min-w-0 items-center gap-x-4 md:flex-wrap md:gap-x-3 md:gap-y-1">
+                    <h2 className="min-w-0 !font-bold leading-tight text-surface-gray-normal md:truncate md:whitespace-nowrap">
+                      <span className="body-large !font-bold md:hidden">{title}</span>
+                      <span className="heading-medium hidden md:inline">{title}</span>
+                    </h2>
+                    {attemptedChipDesktop && <span className="hidden md:inline-flex">{attemptedChipDesktop}</span>}
+                  </div>
+                  <p className="mt-0.5 truncate whitespace-nowrap text-surface-gray-muted">
+                    <span className="body-small md:hidden">{[testDate, examName].filter(Boolean).join(" - ")}</span>
+                    <span className="body-medium hidden md:inline">{[testDate, examName].filter(Boolean).join(" - ")}</span>
                   </p>
-                  <div className="h-[220px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart
-                        data={chronological.map((a) => ({
-                          name: t("history.chartAttempt", { number: a.attempt_number }),
-                          score: a.score,
-                          label: `${a.score} (${percentOf(a)}%)`,
-                        }))}
-                        margin={{ top: 24, right: 24, left: -16, bottom: 0 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                        <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                        <YAxis domain={[0, totalQuestions || "auto"]} allowDecimals={false} tick={{ fontSize: 12 }} />
-                        <Area
-                          type="monotone"
-                          dataKey="score"
-                          stroke="var(--color-brand)"
-                          strokeWidth={2}
-                          fill="var(--color-brand)"
-                          fillOpacity={0.12}
-                          dot={{ r: 4, fill: "var(--color-brand)", stroke: "var(--color-brand)" }}
-                          isAnimationActive={false}
-                        >
-                          <LabelList dataKey="label" position="top" style={{ fontSize: 12 }} />
-                        </Area>
-                      </AreaChart>
-                    </ResponsiveContainer>
+                </div>
+
+                <Button
+                  size="lg"
+                  color="primary"
+                  rounded="50px"
+                  disabled={data.locked}
+                  leftIcon={<RefreshCw className="h-3.5 w-3.5 md:h-4 md:w-4" />}
+                  onClick={attemptAgain}
+                  className="min-h-[36px] shrink-0 px-2.5 text-xs leading-[1.5] sm:text-sm md:min-h-[44px] md:px-6"
+                >
+                  {t("history.attemptAgain")}
+                </Button>
+              </div>
+              {/* Phone: the chip gets its own line under the text column (too wide beside the button at 360px). */}
+              {attemptedChip && <div className="mt-2 pl-[44px] md:hidden">{attemptedChip}</div>}
+            </>
+          )}
+        </Card>
+
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            {/* RESULT HERO */}
+            <Card
+              bgcolor="white"
+              bordercolor={heroSurface.borderColor}
+              padding="16px"
+              borderRadius={20}
+              className="!h-auto md:!rounded-2xl md:!p-5"
+              style={{ backgroundImage: heroSurface.backgroundImage }}
+            >
+              {isLoading || !data ? (
+                <Skeleton className="h-36 w-full rounded-xl" />
+              ) : best ? (
+                <>
+                  <div className="flex items-center gap-3 md:gap-5">
+                    {/* ~108px ring on phones, ~156px from md. */}
+                    <div className="h-[108px] w-[108px] shrink-0 md:h-[156px] md:w-[156px]">
+                      <ScoreRing score={best.score} total={best.total_questions} fill />
+                    </div>
+                    <span className="w-px shrink-0 self-stretch bg-surface-gray-muted/20" aria-hidden="true" />
+
+                    <div className="min-w-0 flex-1">
+                      {/* Floated so the message wraps beside it, then uses the full width below it. */}
+                      <Image
+                        src={bestTier.illustration}
+                        alt=""
+                        width={140}
+                        height={140}
+                        aria-hidden="true"
+                        priority
+                        unoptimized
+                        className="pointer-events-none float-right -mr-1 -mt-1 ml-1 h-12 w-12 object-contain md:-mr-2 md:-mt-2 md:ml-3 md:h-[100px] md:w-[100px]"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <Target size={16} style={{ color: bestTier.color }} />
+                        <span className="body-small !font-bold uppercase tracking-wider text-surface-gray-muted">{t("history.resultEyebrow")}</span>
+                      </div>
+                      <h3 className="mt-1 !font-bold leading-tight text-surface-gray-normal">
+                        <span className="heading-small md:hidden">{t(`history.${bestTier.message}`)}</span>
+                        <span className="heading-large hidden md:inline">{t(`history.${bestTier.message}`)}</span>
+                      </h3>
+                      {/* Desktop: pills under the message, beside the ring. */}
+                      <div className="mt-3 hidden clear-both grid-cols-2 gap-3 md:grid">{statPills}</div>
+                    </div>
+                  </div>
+                  {/* Phone: pills as one full-width row under ring + message. */}
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 md:hidden">{statPills}</div>
+                </>
+              ) : (
+                <p className="body-medium text-surface-gray-muted">{t("history.noAttempts")}</p>
+              )}
+            </Card>
+
+            {/* Your attempts — friendly list */}
+            {data && attempts.length > 0 && (
+              <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="20px" borderRadius={16} className="!h-auto">
+                <div className="mb-4 flex items-center gap-2.5">
+                  <IconBadge color="var(--color-brand)" sizeClass="h-10 w-10">
+                    <Layers size={18} />
+                  </IconBadge>
+                  <div>
+                    <h2 className="heading-small !font-bold text-surface-gray-normal">{t("history.yourAttempts")}</h2>
+                    <p className="body-small text-surface-gray-muted">{t("history.subtitle")}</p>
                   </div>
                 </div>
 
-                <div className="flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl bg-[var(--color-primary-bg-soft)] p-5 text-center lg:w-[260px]">
-                  <Target size={28} className="text-brand" />
-                  <p className="body-medium text-surface-gray-muted">{t("history.improvedBy")}</p>
-                  <p className="heading-large !font-bold text-brand">
-                    {improvementRelative != null
-                      ? `${improvementRelative >= 0 ? "+" : ""}${improvementRelative}%`
-                      : `${improvementPoints >= 0 ? "+" : ""}${improvementPoints}%`}
-                  </p>
-                  {first && best && (
-                    <p className="body-medium !font-medium">
-                      {t("history.fromTo", {
-                        from: `${first.score}/${first.total_questions}`,
-                        to: `${best.score}/${best.total_questions}`,
-                      })}
-                    </p>
-                  )}
-                  <p className="body-small mt-2 italic text-surface-gray-muted">{t("history.quote")}</p>
+                <div className="flex flex-col gap-3">
+                  {attempts.map((a) => {
+                    const pct = percentOf(a);
+                    const tier = scoreTier(pct);
+                    return (
+                      <div key={a.attempt_id} className="flex items-start gap-2.5 rounded-xl bg-[var(--background-gray-subtle)] p-2.5 sm:items-center sm:gap-3 sm:p-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white body-large !font-bold text-surface-gray-normal sm:h-10 sm:w-10">
+                          {a.attempt_number}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="body-medium !font-bold text-surface-gray-normal">
+                            {t("result.attemptNumber", { number: a.attempt_number })}
+                            {" - "}
+                            <span style={{ color: tier.color }}>
+                              {a.score}/{a.total_questions} ({pct}%)
+                            </span>
+                          </p>
+                          <p className="body-small mb-2 flex items-center gap-1.5 text-surface-gray-muted">
+                            <CalendarDays size={13} />
+                            {a.completed_at ? dateTimeFmt.format(new Date(a.completed_at)) : "-"}
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <div className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full sm:max-w-[220px]">
+                              <span className="absolute inset-0 rounded-full" style={{ backgroundColor: tier.color, opacity: 0.18 }} aria-hidden="true" />
+                              <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, backgroundColor: tier.color }} aria-hidden="true" />
+                            </div>
+                            <span className="body-small shrink-0 text-surface-gray-muted">{pct}%</span>
+                            <Button
+                              variant="outlined"
+                              color="primary"
+                              size="sm"
+                              rounded="50px"
+                              leftIcon={<Eye size={13} />}
+                              onClick={() => viewResult(a.attempt_id)}
+                              className="ml-1 min-h-[30px] shrink-0 px-2.5 text-xs leading-[1.5] !bg-white sm:hidden"
+                            >
+                              {t("history.viewResult")}
+                            </Button>
+                          </div>
+                        </div>
+                        <Button
+                          variant="outlined"
+                          color="primary"
+                          size="sm"
+                          rounded="50px"
+                          leftIcon={<Eye size={15} />}
+                          onClick={() => viewResult(a.attempt_id)}
+                          className="hidden shrink-0 !bg-white sm:inline-flex"
+                        >
+                          {t("history.viewResult")}
+                        </Button>
+                      </div>
+                    );
+                  })}
                 </div>
+              </Card>
+            )}
+          </div>
+
+          {/* Test info + Tip (right column on desktop, stacked on mobile). */}
+          <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[320px]">
+            <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="18px" borderRadius={16} className="!h-auto">
+              <div className="mb-4 flex items-center gap-2">
+                <IconBadge color="var(--color-brand)" sizeClass="h-8 w-8">
+                  <InfoGlyph />
+                </IconBadge>
+                <p className="heading-medium !font-bold text-surface-gray-normal">
+                  <span className="md:hidden">{t("history.testInformation")}</span>
+                  <span className="body-large hidden !font-bold md:inline">{t("history.testInformation")}</span>
+                </p>
+              </div>
+              <div className="flex items-stretch justify-between gap-2 lg:flex-col lg:gap-4">
+                <InfoStat icon={<Layers size={22} />} iconColor="var(--color-brand)" label={t("history.infoQuestions")} value={String(totalQuestions)} />
+                <span className="w-px self-stretch bg-surface-gray-muted/20 lg:h-px lg:w-full lg:self-auto" aria-hidden="true" />
+                <InfoStat icon={<Clock size={22} />} iconColor="var(--color-success)" label={t("history.infoTime")} value={t("attempt.minutesValue", { count: durationMinutes })} />
+                <span className="w-px self-stretch bg-surface-gray-muted/20 lg:h-px lg:w-full lg:self-auto" aria-hidden="true" />
+                <InfoStat icon={<BookOpen size={22} />} iconColor="var(--color-info)" label={t("history.infoSubject")} value={subject} />
               </div>
             </Card>
-          )}
+
+            <div className="flex items-center gap-3 rounded-2xl bg-[var(--color-primary-bg-soft)] p-4 lg:flex-col lg:items-start lg:gap-2">
+              <div className="flex items-center gap-2">
+                <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-11 w-11 md:h-9 md:w-9">
+                  <Lightbulb size={18} />
+                </IconBadge>
+                <p className="heading-large !font-bold text-brand">
+                  <span className="md:hidden">{t("history.tip")}</span>
+                  <span className="body-large hidden !font-bold md:inline">{t("history.tip")}</span>
+                </p>
+              </div>
+              <span className="h-10 w-px bg-brand/20 lg:hidden" aria-hidden="true" />
+              <p className="body-medium flex-1 text-surface-gray-normal">{t("history.tipBody")}</p>
+            </div>
+          </aside>
         </div>
-
-        {/* Test information + tip */}
-        <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[300px]">
-          <Card bgcolor="white" border="border-gray-200" padding="16px" borderRadius={12}>
-            <div className="mb-3 flex items-center gap-2">
-              <FileText size={18} className="text-brand" />
-              <p className="body-large !font-semibold">{t("history.testInformation")}</p>
-            </div>
-            <div className="flex flex-col gap-3">
-              <InfoRow icon={<FileText size={16} />} label={t("attempt.exam")} value={examName} />
-              <InfoRow icon={<Clock size={16} />} label={t("attempt.section")} value={data?.section_name ?? "—"} />
-              <InfoRow icon={<FileText size={16} />} label={t("attempt.totalQuestions")} value={String(totalQuestions)} />
-              <InfoRow icon={<Clock size={16} />} label={t("attempt.totalMarks")} value={String(totalQuestions)} />
-              <InfoRow
-                icon={<Clock size={16} />}
-                label={t("attempt.timeDuration")}
-                value={t("attempt.minutesValue", { count: durationMinutes })}
-              />
-            </div>
-          </Card>
-
-          <div className="flex items-start gap-3 rounded-xl bg-[var(--color-primary-bg-soft)] p-4">
-            <Lightbulb size={22} className="mt-0.5 shrink-0 text-brand" />
-            <div>
-              <p className="body-medium !font-semibold text-brand">{t("history.tip")}</p>
-              <p className="body-medium text-surface-gray-muted">{t("history.tipBody")}</p>
-            </div>
-          </div>
-        </aside>
       </div>
-    </div>
+    </>
   );
 }
 
-function SummaryTile({
-  icon,
-  tone,
-  value,
-  label,
-  sub,
-}: {
-  icon: React.ReactNode;
-  tone: string;
-  value: string;
-  label: string;
-  sub?: string;
-}) {
+// Small inline glyph kept token-coloured by its IconBadge wrapper.
+function InfoGlyph() {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-[var(--background-gray-subtle)] p-3">
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tone}`}>{icon}</span>
-      <div className="min-w-0">
-        <p className="body-large !font-semibold leading-tight">{value}</p>
-        <p className="body-small leading-tight text-surface-gray-muted">{label}</p>
-        {sub && <p className="body-xsmall leading-tight text-surface-gray-muted">{sub}</p>}
-      </div>
-    </div>
+    <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-current body-xsmall !font-bold leading-none" aria-hidden="true">
+      i
+    </span>
   );
 }

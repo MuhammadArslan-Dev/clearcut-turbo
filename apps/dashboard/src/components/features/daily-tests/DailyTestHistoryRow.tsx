@@ -1,18 +1,17 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { CheckCircle2, Play, RefreshCw, BarChart3 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { CheckCircle2, Play } from "lucide-react";
 import { Card } from "@clearcut/ui/card";
 import { Button } from "@clearcut/ui/button";
 import { LockIcon } from "@/components/ui/icons";
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
+import DateBadge from "./DateBadge";
 import { DailyTestHistoryItem } from "@/lib/api/dailyTests";
 
 export interface DailyTestHistoryRowProps {
   test: DailyTestHistoryItem;
   title: string;
-  /** The "Today's Test" row gets a light highlight. */
-  isToday?: boolean;
   onAttempt: () => void;
   /** Attempted rows: open this test's Attempt History. */
   onViewHistory?: () => void;
@@ -21,161 +20,114 @@ export interface DailyTestHistoryRowProps {
 }
 
 // Three real states a row can be in (`locked` on the backend already implies
-// `!attempted`): locked (unpaid + not today), attempted (has a completed
-// attempt), or available (can be started/resumed right now).
+// `!attempted`): locked (unpaid past test), attempted (has a completed
+// attempt), or available (can be started/resumed).
 type RowStatus = "locked" | "attempted" | "available";
 
-// en-US so the row reads "Sep 2026" and "10:24 AM", like the design.
-const DATE_LOCALES: Record<string, string> = { en: "en-US", hi: "hi-IN", mr: "mr-IN" };
-
+/**
+ * A clean "previous test" row on the Daily Tests list, matching the approved
+ * design: a soft-blue date badge, the test title, a status chip, and ONE clear
+ * action. "Today's Test" is rendered separately by `DailyTestTodayCard`.
+ */
 export default function DailyTestHistoryRow({
   test,
   title,
-  isToday,
   onAttempt,
   onViewHistory,
   onAttemptAgain,
 }: DailyTestHistoryRowProps) {
   const t = useTranslations("DailyTests");
-  const locale = useLocale();
-  const dateLocale = DATE_LOCALES[locale] ?? "en-US";
 
   const status: RowStatus = test.locked ? "locked" : test.attempted ? "attempted" : "available";
-
-  const [y, m, d] = test.test_date.split("-").map(Number);
-  const dateObj = new Date(y, m - 1, d);
-  const monthYear = new Intl.DateTimeFormat(dateLocale, { month: "short", year: "numeric" }).format(dateObj);
-
-  const attempts = test.attempts_count ?? (test.attempted ? 1 : 0);
   const best = test.best_score;
-  const bestPercent = best && best.total_questions > 0 ? Math.round((best.score / best.total_questions) * 100) : null;
-  const lastAttempt = test.last_attempt_at
-    ? new Intl.DateTimeFormat(dateLocale, { hour: "2-digit", minute: "2-digit" }).format(new Date(test.last_attempt_at))
-    : "-";
+  const hasBest = !!best && best.total_questions > 0;
 
   return (
-    <Card
-      bgcolor={isToday ? "var(--color-primary-soft)" : "white"}
-      bordercolor={isToday ? "var(--color-brand)" : undefined}
-      padding="16px"
-      borderRadius={12}
-      className="!h-auto"
-    >
-      {/*
-        The single-line layout (date | title | stats | actions) needs real
-        room: it only switches on at `2xl` (1536px) rather than `lg`
-        (1024px), because `lg` is also where the page puts the 300px Test
-        Info sidebar next to this card — at 1024–1400px the two together
-        left too little width for the 3 nowrap stat columns, and they
-        visually overlapped instead of shrinking. Below `2xl` this stays
-        the same stacked layout used on mobile/tablet, which never breaks.
-      */}
-      <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-center 2xl:gap-6">
-        {/* Date + title + status */}
-        <div className="flex items-center gap-4 2xl:w-[270px] 2xl:shrink-0">
-          <div className="w-24 shrink-0 border-r border-gray-200 pr-4 text-center">
-            <p className="heading-large !font-semibold leading-tight">{dateObj.getDate()}</p>
-            <p className="body-small whitespace-nowrap leading-tight text-surface-gray-muted">{monthYear}</p>
-          </div>
-          <div className="min-w-0">
-            <p className="body-large !font-semibold truncate">{title}</p>
-            <div className="mt-1">
+    <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="14px 18px" borderRadius={18} className="!h-auto md:!rounded-2xl md:!px-5 md:!py-2.5">
+      <div className="flex flex-row items-center gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <DateBadge date={test.test_date} size="md" />
+          {/* Thin divider, as in the design. */}
+          <span className="h-12 w-px shrink-0 bg-surface-gray-muted/20 md:h-10" aria-hidden="true" />
+
+          <div className="min-w-0 flex-1 md:flex md:items-center md:gap-4">
+            <p className="heading-medium !font-bold truncate text-surface-gray-normal">
+              <span className="md:hidden">{title}</span>
+              <span className="body-large hidden !font-semibold md:inline">{title}</span>
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 md:mt-0">
               {status === "locked" && (
-                <StatusChip
-                  label={t("row.locked")}
-                  variant="soft"
-                  tone="neutral"
-                  iconLeft={<LockIcon size={11} />}
-                  onClick={onAttempt}
-                />
+                <StatusChip label={t("row.locked")} variant="soft" tone="neutral" size="md" className="md:py-1 md:text-xs" iconLeft={<LockIcon size={14} />} />
               )}
               {status === "attempted" && (
-                <StatusChip label={t("row.attempted")} variant="soft" tone="success" iconLeft={<CheckCircle2 size={12} />} />
+                <>
+                  <StatusChip label={t("row.done")} variant="soft" tone="success" size="md" className="md:py-1 md:text-xs" iconLeft={<CheckCircle2 size={14} />} />
+                  {hasBest && (
+                    <span className="body-small text-surface-gray-muted">
+                      {t("row.bestInline", { score: best!.score, total: best!.total_questions })}
+                    </span>
+                  )}
+                </>
               )}
               {status === "available" && (
                 <StatusChip
                   label={test.in_progress ? t("row.inProgress") : t("row.notAttempted")}
                   variant="soft"
                   tone="neutral"
+                  size="md"
+                  className="md:py-1 md:text-xs"
                 />
               )}
             </div>
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-4 2xl:flex-1 2xl:divide-x 2xl:divide-gray-200 2xl:border-l 2xl:border-gray-200 2xl:pl-6">
-          <Stat label={t("row.attempts")} value={t("row.attemptsCount", { count: attempts })} />
-          <Stat
-            label={t("row.bestScore")}
-            value={best ? `${best.score} / ${best.total_questions}` : "-"}
-            sub={bestPercent != null ? `(${bestPercent}%)` : undefined}
-            className="2xl:pl-3"
-          />
-          <Stat label={t("row.lastAttempt")} value={lastAttempt} className="2xl:pl-3" />
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-col gap-2 2xl:w-[180px] 2xl:shrink-0 2xl:border-l 2xl:border-gray-200 2xl:pl-6">
-          {status === "locked" && (
-            <>
-              <Button variant="soft" color="gray" size="md" rounded="10px" fullWidth onClick={onAttempt} leftIcon={<LockIcon size={14} />}>
-                {t("row.locked")}
-              </Button>
-              <p className="body-xsmall text-center text-surface-gray-muted">{t("row.upgradeToAttempt")}</p>
-            </>
-          )}
-          {status === "attempted" && (
-            <>
-              <Button
-                variant="solid"
-                color="primary"
-                size="md"
-                rounded="10px"
-                fullWidth
-                leftIcon={<RefreshCw size={16} />}
-                onClick={onAttemptAgain ?? onAttempt}
-              >
-                {t("row.attemptAgain")}
-              </Button>
-              <Button
-                variant="outlined"
-                color="primary"
-                size="md"
-                rounded="10px"
-                fullWidth
-                leftIcon={<BarChart3 size={16} />}
-                onClick={onViewHistory ?? onAttempt}
-              >
-                {t("row.viewHistory")}
-              </Button>
-            </>
-          )}
+        {/* One clear action per state */}
+        <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-5">
           {status === "available" && (
             <Button
               variant="solid"
               color="primary"
               size="md"
               rounded="10px"
-              fullWidth
               leftIcon={<Play size={16} />}
               onClick={onAttempt}
             >
               {test.in_progress ? t("row.resume") : t("row.start")}
             </Button>
           )}
+
+          {status === "locked" && (
+            <button
+              type="button"
+              onClick={onAttempt}
+              className="heading-small !font-bold text-brand underline underline-offset-4 cursor-pointer"
+            >
+              <span className="md:hidden">{t("row.unlock")}</span>
+              <span className="body-medium hidden !font-bold md:inline">{t("row.unlock")}</span>
+            </button>
+          )}
+
+          {status === "attempted" && (
+            <>
+              <button
+                type="button"
+                onClick={onViewHistory ?? onAttempt}
+                className="body-small text-surface-gray-muted hover:text-surface-gray-normal cursor-pointer"
+              >
+                {t("row.viewResult")}
+              </button>
+              <button
+                type="button"
+                onClick={onAttemptAgain ?? onAttempt}
+                className="body-medium !font-semibold text-brand underline underline-offset-2 cursor-pointer"
+              >
+                {t("row.attemptAgain")}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </Card>
-  );
-}
-
-function Stat({ label, value, sub, className }: { label: string; value: string; sub?: string; className?: string }) {
-  return (
-    <div className={className}>
-      <p className="body-small whitespace-nowrap leading-tight text-surface-gray-muted">{label}</p>
-      <p className="body-medium whitespace-nowrap !font-semibold leading-tight">{value}</p>
-      {sub && <p className="body-xsmall leading-tight text-surface-gray-muted">{sub}</p>}
-    </div>
   );
 }
