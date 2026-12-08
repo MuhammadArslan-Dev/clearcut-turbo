@@ -5,10 +5,11 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import { Info } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
+import { ChevronRight, Info } from "lucide-react";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Card } from "@clearcut/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import MobilePageHeader from "@/components/layout/MobilePageHeader";
 import DailyTestHistoryRow from "@/components/features/daily-tests/DailyTestHistoryRow";
 import PremiumUpsell from "@/components/features/daily-tests/PremiumUpsell";
 import InfoStrip from "@/components/features/attempt-ui/InfoStrip";
@@ -82,18 +83,47 @@ export default function DailyTestHistoryPage() {
   };
   const goToProfile = () => router.push(`/dashboard/profile`);
 
+  const pageTitle = t("list.pageTitle");
+
+  // Mobile: a solid brand-blue app bar spanning the full width at the very top
+  // (shared component, rendered outside the padded container so it reaches both
+  // edges). Desktop: a clean in-content header (breadcrumb + bold dark title)
+  // above the cards; the page already renders inside the dashboard shell.
+  const mobileHeader = (
+    <MobilePageHeader title={pageTitle} backHref="/dashboard" backLabel={t("list.backAria")} />
+  );
+  const desktopHeader = (
+    <div className="hidden md:block">
+      <nav aria-label="breadcrumb" className="flex items-center gap-1.5 body-small text-surface-gray-muted">
+        <Link href="/dashboard" className="hover:text-brand">
+          {t("list.breadcrumbLearn")}
+        </Link>
+        <ChevronRight size={14} aria-hidden="true" />
+        <span className="!font-semibold text-surface-gray-normal">{pageTitle}</span>
+      </nav>
+      <h1 className="mt-1 heading-large !font-bold text-surface-gray-normal">{pageTitle}</h1>
+    </div>
+  );
+
   if (isError) {
     return (
-      <div className="mx-auto max-w-[1200px] p-4 md:p-6">
-        <p className="body-medium text-red-500">{t("list.loadFailed")}</p>
-      </div>
+      <>
+        {mobileHeader}
+        <div className="mx-auto max-w-[1200px] p-4 md:p-6">
+          <p className="body-medium text-red-500">{t("list.loadFailed")}</p>
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-4 p-4 md:p-6">
-      {/* Header: exam, title, upgrade card, tabs, info strip */}
-      <Card bgcolor="white" border="border-gray-200" padding="20px" borderRadius={12} className="!h-auto">
+    <>
+      {mobileHeader}
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-4 p-4 md:p-6">
+        {desktopHeader}
+
+        {/* Header: exam, title, upgrade card, tabs, info strip */}
+        <Card bgcolor="white" padding="20px" borderRadius={16} className="!h-auto">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="flex items-center gap-4">
             {history?.exam.logo_url ? (
@@ -104,9 +134,10 @@ export default function DailyTestHistoryPage() {
               <div className="h-16 w-16 shrink-0 rounded-full bg-gray-100" />
             )}
             <div>
-              <h1 className="heading-xlarge !font-bold">
+              {/* h2: the page's single h1 is the mobile app bar / desktop page title above. */}
+              <h2 className="heading-xlarge !font-bold">
                 {t("list.title", { exam: history?.exam.short_name ?? t("list.defaultExam") })}
-              </h1>
+              </h2>
               <p className="body-medium text-surface-gray-muted">{history?.exam.name ?? ""}</p>
             </div>
           </div>
@@ -132,7 +163,7 @@ export default function DailyTestHistoryPage() {
 
       <div className="flex flex-col gap-4">
         {/* Main card */}
-        <Card bgcolor="white" border="border-gray-200" padding="20px" borderRadius={12} className="!h-auto min-w-0">
+        <Card bgcolor="white" padding="20px" borderRadius={16} className="!h-auto min-w-0">
           <>
               {history && !history.is_paid && (
                 <div className="body-small mb-4 flex items-center gap-1.5 text-surface-gray-muted">
@@ -186,8 +217,9 @@ export default function DailyTestHistoryPage() {
         </Card>
       </div>
 
-      <LockedContentModal />
-    </div>
+        <LockedContentModal />
+      </div>
+    </>
   );
 }
 

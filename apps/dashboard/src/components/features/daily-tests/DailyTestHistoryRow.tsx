@@ -58,7 +58,7 @@ export default function DailyTestHistoryRow({
       bgcolor={isToday ? "var(--color-primary-soft)" : "white"}
       bordercolor={isToday ? "var(--color-brand)" : undefined}
       padding="16px"
-      borderRadius={12}
+      borderRadius={16}
       className="!h-auto"
     >
       {/*

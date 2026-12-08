@@ -20,7 +20,10 @@
     "headerDesc": "Practice daily tests to strengthen your preparation. You can attempt the same test multiple times and track your progress.",
     "infoStrip": "You can attempt each daily test multiple times. Click on a test to view your attempt history or start a new attempt.",
     "sectionTitle": "Daily Tests",
-    "sectionSubtitle": "Attempt today's test and keep your preparation on track."
+    "sectionSubtitle": "Attempt today's test and keep your preparation on track.",
+    "pageTitle": "Daily Tests",
+    "breadcrumbLearn": "Learn",
+    "backAria": "Go back"
   },
   "row": {
     "locked": "Locked",
