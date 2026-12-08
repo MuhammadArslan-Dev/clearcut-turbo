@@ -61,6 +61,29 @@ export default function ProfileEditSheets({ profile, onEdit, errors, serverError
     [],
   );
 
+  /* Phone / browser back closes the open sheet instead of leaving the page (the
+     phone back gesture is how people dismiss a sheet). Opening a sheet pushes one
+     same-URL history entry; back pops it and we close the sheet. If the sheet is
+     closed another way (X, overlay, Save, Esc) we pop our own entry again — only
+     when it is still the current one, so a real navigation is never undone. */
+  const sheetOpen = field !== null;
+  useEffect(() => {
+    if (!sheetOpen || typeof window === "undefined") return;
+    const MARK = "profileEditSheet";
+    window.history.pushState({ ...(window.history.state ?? {}), [MARK]: true }, "");
+    let popped = false;
+    const onPop = () => {
+      popped = true;
+      const { closeModal: close } = useModalStore.getState();
+      EDIT_MODES.forEach((m) => close(m));
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (!popped && window.history.state?.[MARK]) window.history.back();
+    };
+  }, [sheetOpen]);
+
   const handleClose = useCallback(() => {
     if (field) closeModal(FIELD_MODE[field]);
     clearErrors?.();
