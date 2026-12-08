@@ -16,6 +16,7 @@ import {
   Lightbulb,
   ListChecks,
   Maximize,
+  Target,
   Trophy,
   XCircle,
 } from "lucide-react";
@@ -26,7 +27,7 @@ import { parseFreeCreditsLock, type FreeCreditsLock } from "@/lib/api/freeCredit
 import { useFreeCreditsAbandonBeacon } from "@/components/features/free-credits/useFreeCreditsAbandonBeacon";
 import { useEnrollmentForCourse } from "@/components/features/daily-tests/hooks/useEnrollmentForCourse";
 import DailyTestReviewRow, { type ReviewStatus } from "@/components/features/daily-tests/DailyTestReviewRow";
-import { TestResult, getOutcome } from "@clearcut/motion/test/flow";
+import { getOutcome } from "@clearcut/motion/test/flow";
 import { scoringToResultData } from "@/lib/api/scoring";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateCutoffMeterQueries } from "@/components/features/preparation/hooks/useProgressCapabilities";
@@ -56,6 +57,10 @@ import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
 import ModalHeader from "@/components/features/test-series/components/ModalHeader";
 import BottomNavWrap from "@/components/features/navigation/bottom-bar/dashboard-bar/BottomNavWrap";
 import DashboardShell from "@/components/layout/dasbboard/DashboardShell";
+import MobilePageHeader from "@/components/layout/MobilePageHeader";
+import DailyTestBand from "@/components/features/daily-tests/DailyTestBand";
+import ScoreRing, { scoreTier, tierSurface } from "@/components/ui/ScoreRing";
+import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
 import ContactUsModal from "@/components/modals/contact-us/ContactUsModal";
 import { useModalStore } from "@/store/modal/useModalStore";
 import { trackLiteTestAbandoned, trackLiteTestStarted, trackLiteTestSubmitted, watchTestAbandoned } from "@/lib/analytics/testFunnel";
@@ -1204,43 +1209,25 @@ const AttemptPageSkeleton = () => (
   </div>
 );
 
-// Mirrors DailyTestResultView's shape (header, score card, review list) inside
-// the same DashboardShell so the sidebar doesn't pop in after loading.
-const ResultPageSkeleton = () => (
-  <DashboardShell>
-    <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)] pb-20 md:pb-0">
-      <div className="mx-auto flex max-w-[1000px] flex-col gap-4 p-4">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-14 w-14 rounded-full" />
-          <div className="flex flex-col gap-1.5">
-            <Skeleton className="h-6 w-56" />
-            <Skeleton className="h-4 w-32" />
-          </div>
+// Mirrors DailyTestResultView's shape (app bar / band, exam header, result hero,
+// upsell or review card) inside the same DashboardShell so nothing pops in after loading.
+function ResultPageSkeleton() {
+  const t = useTranslations("DailyTests");
+  return (
+    <DashboardShell>
+      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)] pb-20 md:pb-0">
+        <MobilePageHeader title={t("result.pageTitle")} backLabel={t("result.backToHistory")} />
+        <div className="mx-auto flex max-w-[1100px] flex-col gap-3 p-3 md:gap-4 md:p-6">
+          <Skeleton className="hidden h-5 w-48 md:block" />
+          <Skeleton className="hidden h-[108px] w-full rounded-2xl md:block" />
+          <Skeleton className="h-[70px] w-full rounded-2xl md:h-[106px]" />
+          <Skeleton className="h-[180px] w-full rounded-2xl md:h-[200px]" />
+          <Skeleton className="h-[260px] w-full rounded-2xl md:h-[240px]" />
         </div>
-        <Card bgcolor="white" border="border-gray-200" padding="20px" borderRadius={12}>
-          <Skeleton className="mb-2 h-6 w-40" />
-          <Skeleton className="mb-4 h-4 w-72" />
-          <div className="flex flex-col items-center gap-4 sm:flex-row">
-            <Skeleton className="h-[150px] w-[150px] shrink-0 rounded-full" />
-            <div className="grid w-full flex-1 grid-cols-3 gap-4">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          </div>
-        </Card>
-        <Card bgcolor="white" border="border-gray-200" padding="20px" borderRadius={12}>
-          <Skeleton className="mb-4 h-6 w-40" />
-          <div className="flex flex-col gap-2">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-14 w-full rounded-xl" />
-            ))}
-          </div>
-        </Card>
-      </div>
-    </main>
-  </DashboardShell>
-);
+      </main>
+    </DashboardShell>
+  );
+}
 
 const CountRow = ({
   label,
@@ -1279,6 +1266,44 @@ type ReviewFilter = "all" | "correct" | "incorrect" | "skipped";
 // Same lazy-loaded interstitial the preparation/test-series shells mount.
 const LockedContentModal = dynamic(() => import("@/components/features/PayWalls/LockedContentModal"), { ssr: false });
 
+// "YYYY-MM-DD" in the device's local time (the daily test's own date format).
+function localDateKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// One of the four result tiles (Correct / Wrong / Skipped / Accuracy): a soft
+// tint of `color`, the value big in `valueColor` (default `color`), and a
+// coloured dot + label under it. Phone: compact 16px value; from md: 24px.
+function ResultStatTile({
+  value,
+  label,
+  color,
+  valueColor,
+}: {
+  value: string;
+  label: string;
+  color: string;
+  valueColor?: string;
+}) {
+  return (
+    <div
+      className="flex min-w-0 flex-col items-center justify-center rounded-xl px-1 py-1.5 text-center md:rounded-2xl md:px-2 md:py-2.5"
+      style={{ backgroundColor: `color-mix(in srgb, ${color} 11%, white)` }}
+    >
+      <span className="heading-small block !font-extrabold leading-tight md:hidden" style={{ color: valueColor ?? color }}>
+        {value}
+      </span>
+      <span className="heading-large hidden !font-extrabold leading-tight md:block" style={{ color: valueColor ?? color }}>
+        {value}
+      </span>
+      <span className="mt-0.5 flex max-w-full items-center gap-1 text-surface-gray-normal md:gap-1.5">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full md:h-2 md:w-2" style={{ backgroundColor: color }} aria-hidden="true" />
+        <span className="body-small truncate md:!font-medium">{label}</span>
+      </span>
+    </div>
+  );
+}
+
 function DailyTestResultView({
   result,
   courseId,
@@ -1289,7 +1314,6 @@ function DailyTestResultView({
   testId: string;
 }) {
   const flow = useDailyTestFlowNavigation();
-  const motionLang = useMotionLang();
   const { history } = useDailyTestHistory(courseId);
   const [filter, setFilter] = useState<ReviewFilter>("all");
 
@@ -1348,188 +1372,321 @@ function DailyTestResultView({
     { key: "skipped", label: t("result.skipped"), count: skipped },
   ];
 
-  // Same outcome as the result ring below (real cutoff when there is one), so the two never disagree.
+  // Pass / near / below against the real cutoff when there is one (phase 103). The
+  // "Cutoff cleared" chip and the paid banner both read this, so they never disagree.
   const outcome = getOutcome(resultData);
   const bannerTitle =
     outcome === "pass" ? t("result.greatJob") : outcome === "near" ? t("result.goodEffort") : t("result.keepPracticing");
+  const cutoff = resultData.cutoff;
+  const cutoffCleared = cutoff != null && outcome === "pass";
+  const cutoffLabel =
+    cutoff != null
+      ? t("result.cutoff", { n: new Intl.NumberFormat(DATE_LOCALES[locale] ?? "en-GB", { maximumFractionDigits: 1 }).format(cutoff) })
+      : "";
+
+  // Ring, tier tint, message and illustration: correct / total questions, the same
+  // rule as Attempt History (ScoreRing derives the identical percent from score/total).
+  const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const tier = scoreTier(percent);
+  const surface = tierSurface(tier.key);
+
+  const pageTitle = t("result.pageTitle");
+  const isToday = testDate != null && testDate === localDateKey(new Date());
+  const backToHistory = () => flow.goUp(`/daily-tests/${courseId}/${testId}`);
+
+  const metaLine = [dateLabel, result.attempt_number ? t("result.attemptNumber", { number: result.attempt_number }) : ""]
+    .filter(Boolean)
+    .join(" • ");
+  const examLine = `${examName} • ${t("list.defaultExam")}`;
+
+  const statTiles = (
+    <>
+      <ResultStatTile value={String(correct)} label={t("result.correct")} color="var(--color-success)" />
+      <ResultStatTile value={String(incorrect)} label={t("result.wrong")} color="var(--color-danger)" />
+      <ResultStatTile
+        value={String(skipped)}
+        label={t("result.skipped")}
+        color="var(--color-surface-gray-muted)"
+        valueColor="var(--color-surface-gray-normal)"
+      />
+      <ResultStatTile value={`${percent}%`} label={t("result.accuracy")} color="var(--color-brand)" />
+    </>
+  );
+
+  const cutoffChips =
+    cutoff != null ? (
+      <div className="flex flex-col items-center gap-1">
+        <StatusChip label={cutoffLabel} variant="soft" tone="neutral" size="sm" className="!bg-white/80" />
+        {cutoffCleared && (
+          <StatusChip
+            label={t("result.cutoffCleared")}
+            variant="soft"
+            tone="success"
+            size="sm"
+            iconLeft={<CheckCircle2 size={12} />}
+          />
+        )}
+      </div>
+    ) : null;
 
   return (
     <DashboardShell>
-    <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)] pb-20 md:pb-0">
-      <div className="mx-auto flex max-w-[1000px] flex-col gap-4 px-0 py-4 md:p-4">
-        <div className="flex items-center gap-3 px-4 md:px-0">
-          {history?.exam.logo_url && (
-            <Image
-              src={history.exam.logo_url}
-              alt=""
-              width={56}
-              height={56}
-              unoptimized
-              className="h-14 w-14 rounded-full object-cover"
-            />
-          )}
-          <div>
-            <h1 className="heading-medium !font-semibold">{examName} • {t("list.defaultExam")}</h1>
-            {(dateLabel || result.attempt_number) && (
-              <p className="body-medium text-surface-gray-muted">
-                {[dateLabel, result.attempt_number ? t("result.attemptNumber", { number: result.attempt_number }) : ""]
-                  .filter(Boolean)
-                  .join(" • ")}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <Card bgcolor="white" border="border-gray-200" padding="20px" borderRadius={12} className="max-md:!rounded-none max-md:!border-x-0">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <h2 className="heading-small !font-semibold">{t("result.title")}</h2>
-              <p className="body-medium text-surface-gray-muted">
-                {result.is_paid ? t("result.paidDesc") : t("result.freeDesc")}
-              </p>
-            </div>
-            {result.is_paid ? (
-              <div className="flex items-center gap-3 rounded-lg bg-[var(--color-success-bg-soft)] px-4 py-3">
-                <Trophy size={22} className="text-[var(--icon-positive-normal)]" />
-                <div>
-                  <Text as="p" variant="body-medium" weight="semibold" className="text-[var(--icon-positive-normal)]">
-                    {bannerTitle}
-                  </Text>
-                  <Text as="p" variant="body-small" className="text-[var(--icon-positive-normal)]">
-                    {t("result.rightTrack")}
-                  </Text>
-                </div>
-              </div>
-            ) : (
-              <div
-                onClick={openUnlockModal}
-                className="flex cursor-pointer items-center gap-3 rounded-lg bg-[var(--color-primary-bg-soft)] px-4 py-3"
-              >
-                <Crown size={22} className="text-[var(--color-warning-strong)]" />
-                <div>
-                  <Text as="p" variant="body-medium" weight="semibold" color="gray-normal">
-                    {t("result.lockedTitle")}
-                  </Text>
-                  <Text as="p" variant="body-small" color="gray-muted">
-                    {t("result.lockedDesc")}
-                  </Text>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Animated result (@clearcut/motion TestResult): ring count-up, Nibbu, stat chips, confetti when cleared. */}
-          <div className="mx-auto mt-4 w-full max-w-[520px] lg:max-w-none">
-            <TestResult
-              type="daily"
-              lang={motionLang}
-              data={resultData}
-              actions={false}
-              wide
-            />
-          </div>
-        </Card>
-
-        {!result.is_paid && (
-          <Card
-            padding="24px"
-            borderRadius={12}
-            className="flex flex-col items-center gap-4 text-center !border-amber-200 !bg-amber-50 max-md:!rounded-none max-md:!border-x-0"
+      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)] pb-20 md:pb-0">
+        <MobilePageHeader title={pageTitle} onBack={backToHistory} backLabel={t("result.backToHistory")} />
+        <div className="mx-auto flex max-w-[1100px] flex-col gap-3 p-3 md:gap-4 md:p-6">
+          {/* Desktop: back link above the blue band (phones use the app bar above). */}
+          <button
+            type="button"
+            onClick={backToHistory}
+            className="body-medium hidden w-fit cursor-pointer items-center gap-2 !font-semibold text-brand md:flex"
           >
-            <Crown size={22} className="text-[var(--color-warning-strong)]" />
-            <div>
-              <p className="heading-small !font-semibold">{t("result.wantToSee")}</p>
-              <p className="body-medium text-surface-gray-muted">
-                {t("result.wantToSeeDesc")}
-              </p>
-            </div>
-            <div className="grid w-full max-w-[720px] grid-cols-1 gap-4 text-left sm:grid-cols-3">
-              {[
-                { icon: <ListChecks size={20} />, title: t("result.feature1Title"), body: t("result.feature1Body") },
-                { icon: <BookOpen size={20} />, title: t("result.feature2Title"), body: t("result.feature2Body") },
-                { icon: <BarChart3 size={20} />, title: t("result.feature3Title"), body: t("result.feature3Body") },
-              ].map((f) => (
-                <div key={f.title} className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-[var(--color-warning-strong)]">
-                    {f.icon}
-                  </span>
-                  <div>
-                    <Text as="p" variant="body-medium" weight="semibold" color="gray-normal">
-                      {f.title}
-                    </Text>
-                    <Text as="p" variant="body-small" color="gray-muted">
-                      {f.body}
-                    </Text>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <Button
-              size="lg"
-              sx={{ borderRadius: "50px", paddingX: "32px" }}
-              rightIcon={<ChevronIcon size={16} variant="right" color="white" />}
-              disabled={!course?.exam}
-              onClick={openUnlockModal}
-            >
-              {t("result.upgrade")}
-            </Button>
-          </Card>
-        )}
+            <ArrowLeft size={16} />
+            {t("result.backToHistory")}
+          </button>
+          <DailyTestBand title={pageTitle} subtitle={isToday ? t("result.bandSubtitle") : t("result.bandSubtitlePast")} />
 
-        {result.is_paid && result.questions && (
-          <Card bgcolor="white" border="border-gray-200" padding="20px" borderRadius={12} className="max-md:!rounded-none max-md:!border-x-0">
-            <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <h2 className="heading-small !font-semibold">{t("result.reviewTitle")}</h2>
-                <p className="body-medium text-surface-gray-muted">{t("result.reviewDesc")}</p>
+          {/* Exam header: logo + "{exam} • Daily Test" + "{date} • Attempt N". */}
+          <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={16} className="!h-auto md:!p-5">
+            <div className="flex items-center gap-3 md:gap-4">
+              {history?.exam.logo_url ? (
+                <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full md:h-16 md:w-16">
+                  <Image src={history.exam.logo_url} alt="" fill className="object-contain" unoptimized />
+                </div>
+              ) : (
+                <div className="h-11 w-11 shrink-0 rounded-full bg-gray-100 md:h-16 md:w-16" />
+              )}
+              <span className="h-10 w-px shrink-0 bg-surface-gray-muted/20 md:h-12" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <h2 className="!font-bold leading-tight text-surface-gray-normal">
+                  <span className="heading-small block truncate md:hidden">{examLine}</span>
+                  <span className="heading-medium hidden truncate md:block">{examLine}</span>
+                </h2>
+                {metaLine && (
+                  <p className="mt-0.5 text-surface-gray-muted">
+                    <span className="body-small block truncate md:hidden">{metaLine}</span>
+                    <span className="body-medium hidden truncate md:block">{metaLine}</span>
+                  </p>
+                )}
               </div>
-              <div className="flex flex-wrap gap-2">
-                {filters.map((f) => (
-                  <button
-                    key={f.key}
-                    onClick={() => setFilter(f.key)}
-                    disabled={f.count === 0}
-                    className={`body-small flex items-center gap-1.5 rounded-full px-4 py-2 !font-medium ${
-                      f.count === 0
-                        ? "cursor-not-allowed bg-gray-100 text-surface-gray-muted opacity-50"
-                        : filter === f.key
-                          ? "cursor-pointer bg-brand text-white"
-                          : "cursor-pointer bg-gray-100 text-surface-gray-normal"
-                    }`}
-                  >
-                    {filter !== f.key && f.icon}
-                    {f.label} ({f.count})
-                  </button>
+            </div>
+          </Card>
+
+          {/* RESULT HERO: tier-tinted ring + message + illustration + the four stat tiles. */}
+          <Card
+            bgcolor="white"
+            bordercolor={surface.borderColor}
+            padding="12px"
+            borderRadius={16}
+            className="!h-auto md:!p-5"
+            style={{ backgroundImage: surface.backgroundImage }}
+          >
+            <div className="flex items-center gap-3 md:gap-5">
+              <div className="flex shrink-0 flex-col items-center gap-1.5 md:gap-2">
+                {/* ~88px ring on phones, ~156px from md (same as Attempt History). */}
+                <div className="h-[88px] w-[88px] md:h-[156px] md:w-[156px]">
+                  <ScoreRing score={correct} total={total} fill />
+                </div>
+                {cutoffChips}
+              </div>
+              <span className="w-px shrink-0 self-stretch bg-surface-gray-muted/20" aria-hidden="true" />
+
+              <div className="min-w-0 flex-1">
+                {/* Floated so the message wraps beside it, then uses the full width below it. */}
+                <Image
+                  src={tier.illustration}
+                  alt=""
+                  width={140}
+                  height={140}
+                  aria-hidden="true"
+                  priority
+                  unoptimized
+                  className="pointer-events-none float-right -mr-1 -mt-1 ml-1 h-10 w-10 object-contain md:-mr-2 md:-mt-2 md:ml-3 md:h-[100px] md:w-[100px]"
+                />
+                <div className="flex items-center gap-1.5">
+                  <Target size={16} style={{ color: tier.color }} />
+                  <span className="body-small !font-bold uppercase tracking-wider text-surface-gray-muted">{t("history.resultEyebrow")}</span>
+                </div>
+                <h3 className="mt-1 !font-bold leading-tight text-surface-gray-normal">
+                  <span className="body-medium block !font-bold md:hidden">{t(`history.${tier.message}`)}</span>
+                  <span className="heading-large hidden md:inline">{t(`history.${tier.message}`)}</span>
+                </h3>
+                {/* Desktop: the four tiles under the message, beside the ring. */}
+                <div className="mt-4 hidden clear-both grid-cols-4 gap-3 md:grid">{statTiles}</div>
+              </div>
+            </div>
+            {/* Phone: the four tiles as one full-width row under ring + message. */}
+            <div className="mt-3 grid grid-cols-4 gap-2 md:hidden">{statTiles}</div>
+
+            {/* Free user: compact notice that the detailed analysis is locked. */}
+            {!result.is_paid && (
+              <button
+                type="button"
+                onClick={openUnlockModal}
+                className="mt-3 flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-[var(--color-primary-bg-soft)] px-3 py-2 text-left md:mt-4 md:gap-3 md:px-4 md:py-2.5"
+              >
+                <Crown className="h-[18px] w-[18px] shrink-0 text-[var(--color-warning-strong)] md:h-5 md:w-5" />
+                <span className="min-w-0 flex-1">
+                  <span className="body-medium block !font-bold text-surface-gray-normal">{t("result.lockedTitle")}</span>
+                  <span className="body-small block text-surface-gray-muted">{t("result.lockedDesc")}</span>
+                </span>
+              </button>
+            )}
+          </Card>
+
+          {/* LOCKED: the gold-cream upsell (same treatment as the Premium banner on the Daily Tests list). */}
+          {!result.is_paid && (
+            <Card
+              bgcolor="white"
+              bordercolor="color-mix(in srgb, var(--color-gold) 38%, white)"
+              padding="12px"
+              borderRadius={16}
+              className="!h-auto md:!p-6"
+              style={{
+                backgroundImage:
+                  "linear-gradient(135deg, color-mix(in srgb, var(--color-gold) 10%, white), color-mix(in srgb, var(--color-gold) 16%, white))",
+              }}
+            >
+              <div className="flex items-start gap-3 md:flex-col md:items-center md:gap-2 md:text-center">
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl md:h-10 md:w-10"
+                  style={{ backgroundColor: "color-mix(in srgb, var(--color-gold) 24%, white)" }}
+                >
+                  <Crown className="h-5 w-5 text-[var(--color-gold)] md:h-[22px] md:w-[22px]" />
+                </span>
+                <div className="min-w-0">
+                  <p className="!font-bold leading-tight text-[var(--color-highlight-yellow-text)]">
+                    <span className="body-large block !font-bold md:hidden">{t("result.wantToSee")}</span>
+                    <span className="heading-medium hidden md:block">{t("result.wantToSee")}</span>
+                  </p>
+                  <p className="mt-1 text-surface-gray-muted">
+                    <span className="body-small block md:hidden">{t("result.wantToSeeDesc")}</span>
+                    <span className="body-medium hidden md:block">{t("result.wantToSeeDesc")}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 grid grid-cols-1 gap-2.5 md:mx-auto md:mt-5 md:max-w-[860px] md:grid-cols-3 md:gap-6">
+                {[
+                  { icon: <ListChecks className="h-4 w-4 md:h-5 md:w-5" />, title: t("result.feature1Title"), body: t("result.feature1Body") },
+                  { icon: <BookOpen className="h-4 w-4 md:h-5 md:w-5" />, title: t("result.feature2Title"), body: t("result.feature2Body") },
+                  { icon: <BarChart3 className="h-4 w-4 md:h-5 md:w-5" />, title: t("result.feature3Title"), body: t("result.feature3Body") },
+                ].map((f) => (
+                  <div key={f.title} className="flex items-start gap-2.5 md:gap-3">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--color-highlight-yellow-text)] md:h-10 md:w-10"
+                      style={{ backgroundColor: "color-mix(in srgb, var(--color-gold) 22%, white)" }}
+                    >
+                      {f.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="body-medium !font-bold leading-tight text-surface-gray-normal">{f.title}</p>
+                      <p className="body-small mt-0.5 text-surface-gray-muted">{f.body}</p>
+                    </div>
+                  </div>
                 ))}
               </div>
-            </div>
 
-            <div className="flex flex-col gap-2">
-              {reviewed.map(({ q, status }, index) =>
-                filter === "all" || filter === status ? (
-                  <DailyTestReviewRow key={q.question_id} index={index} total={total} q={q} status={status} />
-                ) : null,
-              )}
-            </div>
-          </Card>
-        )}
+              <div className="mt-4 flex justify-center md:mt-5">
+                <Button
+                  size="lg"
+                  sx={{ borderRadius: "50px", paddingX: "32px" }}
+                  rightIcon={<ChevronIcon size={16} variant="right" color="white" />}
+                  disabled={!course?.exam}
+                  onClick={openUnlockModal}
+                  className="min-h-[40px] w-full text-sm sm:w-auto md:min-h-[44px] md:text-base"
+                >
+                  {t("result.upgrade")}
+                </Button>
+              </div>
+            </Card>
+          )}
 
-        <Button
-          size="lg"
-          variant={result.is_paid ? undefined : "soft"}
-          color={result.is_paid ? undefined : "gray"}
-          sx={{ borderRadius: "50px" }}
-          fullWidth
-          onClick={() => flow.goUp(`/daily-tests/${courseId}/${testId}`)}
-        >
-          <div className="flex items-center gap-2">
-            <ArrowLeft size={16} />
-            <span>{t("result.backToHistory")}</span>
-          </div>
-        </Button>
-      </div>
-      <BottomNavWrap />
-    </main>
+          {/* UNLOCKED: soft green "on the right track" banner. */}
+          {result.is_paid && (
+            <div
+              className="flex items-center gap-3 rounded-2xl border px-3 py-2.5 md:gap-4 md:px-5 md:py-3"
+              style={{
+                backgroundImage:
+                  "linear-gradient(90deg, color-mix(in srgb, var(--color-success) 6%, white), color-mix(in srgb, var(--color-success) 14%, white))",
+                borderColor: "color-mix(in srgb, var(--color-success) 22%, white)",
+              }}
+            >
+              <span
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl md:h-11 md:w-11"
+                style={{ backgroundColor: "color-mix(in srgb, var(--color-success) 14%, white)" }}
+              >
+                <Trophy className="h-5 w-5 text-[var(--icon-positive-normal)] md:h-6 md:w-6" />
+              </span>
+              <span className="h-8 w-px shrink-0 bg-surface-gray-muted/20" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="!font-bold leading-tight text-[var(--color-success-strong)]">
+                  <span className="body-large block !font-bold md:hidden">{bannerTitle}</span>
+                  <span className="heading-medium hidden md:block">{bannerTitle}</span>
+                </p>
+                <p className="text-[var(--color-success-strong)]">
+                  <span className="body-small block md:hidden">{t("result.rightTrack")}</span>
+                  <span className="body-medium hidden md:block">{t("result.rightTrack")}</span>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Question Review: internals unchanged (heading, filter pills, DailyTestReviewRow list); only the card shell matches the new cards. */}
+          {result.is_paid && result.questions && (
+            <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={16} className="!h-auto md:!p-5">
+              <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <h2 className="heading-small !font-semibold">{t("result.reviewTitle")}</h2>
+                  <p className="body-medium text-surface-gray-muted">{t("result.reviewDesc")}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {filters.map((f) => (
+                    <button
+                      key={f.key}
+                      onClick={() => setFilter(f.key)}
+                      disabled={f.count === 0}
+                      className={`body-small flex items-center gap-1.5 rounded-full px-4 py-2 !font-medium ${
+                        f.count === 0
+                          ? "cursor-not-allowed bg-gray-100 text-surface-gray-muted opacity-50"
+                          : filter === f.key
+                            ? "cursor-pointer bg-brand text-white"
+                            : "cursor-pointer bg-gray-100 text-surface-gray-normal"
+                      }`}
+                    >
+                      {filter !== f.key && f.icon}
+                      {f.label} ({f.count})
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {reviewed.map(({ q, status }, index) =>
+                  filter === "all" || filter === status ? (
+                    <DailyTestReviewRow key={q.question_id} index={index} total={total} q={q} status={status} />
+                  ) : null,
+                )}
+              </div>
+            </Card>
+          )}
+
+          <Button
+            size="lg"
+            variant={result.is_paid ? undefined : "soft"}
+            color={result.is_paid ? undefined : "gray"}
+            sx={{ borderRadius: "50px" }}
+            fullWidth
+            onClick={backToHistory}
+            className="min-h-[40px] text-sm md:min-h-[44px] md:text-base"
+          >
+            <div className="flex items-center gap-2">
+              <ArrowLeft size={16} />
+              <span>{t("result.backToHistory")}</span>
+            </div>
+          </Button>
+        </div>
+        <BottomNavWrap />
+      </main>
       <LockedContentModal />
     </DashboardShell>
   );
