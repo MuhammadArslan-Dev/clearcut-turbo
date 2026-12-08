@@ -113,7 +113,7 @@ export type ProfileErrorCode =
 export const NAME_MIN = 2;
 export const NAME_MAX = 60;
 export const EMAIL_MAX = 255;
-export const DOB_MIN_AGE = 10;
+export const DOB_MIN_AGE = 18;
 export const DOB_MAX_AGE = 100;
 
 /** Starts with a letter; then letters/marks, spaces, dot, apostrophes (' ’), hyphen. */
@@ -154,7 +154,7 @@ function yearsBefore(from: Date, years: number): string {
   return localDateString(new Date(y, m, Math.min(from.getDate(), lastDay)));
 }
 
-/** Allowed DOB range for the native date input and the validation: age 10–100, local dates. */
+/** Allowed DOB range for the wheel picker and the validation: age 18–100 (exactly 18 today is allowed), local dates. */
 export function dobBounds(now: Date = new Date()) {
   return {
     today: localDateString(now),

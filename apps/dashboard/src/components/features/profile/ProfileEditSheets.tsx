@@ -720,7 +720,7 @@ function DobField({
 }) {
   const profileT = useTranslations("profile");
   const locale = useLocale();
-  /* Local dates (not toISOString/UTC), age 10–100 — the same range validate() enforces. */
+  /* Local dates (not toISOString/UTC), age 18–100 — the same range validate() enforces. */
   const { min, max } = dobBounds();
   const shown = isFilled(value) ? formatDob(value, locale) : "";
   const revertable = value !== savedValue;

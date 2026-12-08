@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useId, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { DATE_LOCALES, localDateString } from "./profileFields";
 
 /**
@@ -20,7 +20,7 @@ export type DobWheelPickerProps = {
   /** Inclusive local `YYYY-MM-DD` bounds. */
   min: string;
   max: string;
-  /** Shown when `value` is blank or unparseable (e.g. 1 Jan, 20 years ago). */
+  /** Shown when `value` is blank or unparseable (e.g. 1 Jan, 25 years ago). */
   fallback: string;
   /** Page language (en / hi / mr) for the month names. */
   locale: string;
@@ -56,7 +56,7 @@ export function clampParts(p: Parts, min: string, max: string): Parts {
 }
 
 /** 1 Jan, `age` years before today, kept inside [min, max]. */
-export function defaultDob(min: string, max: string, age = 20, now: Date = new Date()): string {
+export function defaultDob(min: string, max: string, age = 25, now: Date = new Date()): string {
   return toStr(clampParts({ y: now.getFullYear() - age, m: 1, d: 1 }, min, max));
 }
 
@@ -137,6 +137,11 @@ function WheelColumn({
   const programmatic = useRef(false);
   const settleTimer = useRef<number | undefined>(undefined);
   const drag = useRef<{ y: number; top: number } | null>(null);
+  /** Where our own smooth scroll is heading, so a second call for the same spot doesn't restart it. */
+  const targetTop = useRef<number | null>(null);
+  /** Item under the centre line WHILE the user scrolls (visual only; the value is committed on settle). */
+  const [liveIndex, setLiveIndex] = useState<number | null>(null);
+  const liveRaf = useRef<number | undefined>(undefined);
 
   const selectedIndex = Math.max(0, items.findIndex((it) => it.value === selected));
   /** Latest index, for re-aligning after a pick that was clamped back to the same value. */
@@ -149,7 +154,8 @@ function WheelColumn({
     const el = ref.current;
     if (!el) return;
     const top = index * ITEM_H;
-    if (Math.abs(el.scrollTop - top) < 1) return;
+    if (Math.abs(el.scrollTop - top) < 1 || targetTop.current === top) return;
+    targetTop.current = top;
     programmatic.current = true;
     el.scrollTo({ top, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" });
   }, []);
@@ -182,6 +188,8 @@ function WheelColumn({
     const wasUser = userScrolling.current;
     userScrolling.current = false;
     programmatic.current = false;
+    targetTop.current = null;
+    setLiveIndex(null);
     const index = Math.min(items.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM_H)));
     if (wasUser && items[index] && items[index].value !== selected) {
       pick(items[index].value);
@@ -193,11 +201,25 @@ function WheelColumn({
   /** Finger / wheel input wins over a running programmatic animation. */
   const markUser = () => {
     programmatic.current = false;
+    targetTop.current = null;
     userScrolling.current = true;
   };
 
   const onScroll = () => {
-    if (!programmatic.current) userScrolling.current = true;
+    if (!programmatic.current) {
+      userScrolling.current = true;
+      /* Live highlight: at most one update per frame, and React state only
+         changes when the centred item changes (no re-render storm). */
+      if (liveRaf.current === undefined) {
+        liveRaf.current = window.requestAnimationFrame(() => {
+          liveRaf.current = undefined;
+          const el = ref.current;
+          if (!el || !userScrolling.current) return;
+          const i = Math.min(items.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM_H)));
+          setLiveIndex((prev) => (prev === i ? prev : i));
+        });
+      }
+    }
     window.clearTimeout(settleTimer.current);
     // Fallback for browsers without `scrollend` (older Safari / WebViews).
     settleTimer.current = window.setTimeout(settle, 120);
@@ -210,7 +232,13 @@ function WheelColumn({
     return () => el.removeEventListener("scrollend", settle);
   }, [settle]);
 
-  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(settleTimer.current);
+      if (liveRaf.current !== undefined) window.cancelAnimationFrame(liveRaf.current);
+    },
+    [],
+  );
 
   /* Mouse drag on desktop (touch and the mouse wheel scroll natively). */
   const onPointerDown = (e: React.PointerEvent) => {
@@ -245,6 +273,8 @@ function WheelColumn({
   };
 
   const optionId = (i: number) => `${baseId}-opt-${i}`;
+  /** Bold item: follows the centre live while the user scrolls, else the committed value. */
+  const shownIndex = liveIndex ?? selectedIndex;
 
   return (
     <div className="relative min-w-0 flex-1">
@@ -272,13 +302,13 @@ function WheelColumn({
         style={{ paddingTop: PAD, paddingBottom: PAD }}
       >
         {items.map((it, i) => {
-          const on = i === selectedIndex;
+          const on = i === shownIndex;
           return (
             <div
               key={it.value}
               id={optionId(i)}
               role="option"
-              aria-selected={on}
+              aria-selected={i === selectedIndex}
               onClick={() => it.value !== selected && pick(it.value)}
               className={`flex snap-center items-center justify-center ${
                 on

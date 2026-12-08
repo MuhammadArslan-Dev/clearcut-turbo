@@ -255,7 +255,7 @@
         "nameLength": "Name must be between 2 and 60 characters.",
         "nameChars": "Name can only contain letters, spaces, dots, apostrophes and hyphens.",
         "dobEmpty": "Please select your date of birth.",
-        "dobMinAge": "You must be at least 10 years old.",
+        "dobMinAge": "You must be at least 18 years old.",
         "dobRange": "Please enter a valid date of birth.",
         "dobFormat": "Date must be in YYYY-MM-DD format.",
         "dobInvalid": "Please enter a valid date.",
