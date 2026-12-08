@@ -469,7 +469,7 @@ function WheelColumn({
               role="option"
               aria-selected={i === selectedIndex}
               onClick={() => it.value !== selected && pick(it.value)}
-              className={`flex snap-center snap-always items-center justify-center ${
+              className={`flex snap-center items-center justify-center ${
                 on
                   ? "heading-medium !font-bold text-[var(--color-brand-dark)]"
                   : "body-large text-surface-gray-muted"
