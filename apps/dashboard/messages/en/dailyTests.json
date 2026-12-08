@@ -175,7 +175,14 @@
     "reviewDesc": "Review your answers and learn from your mistakes.",
     "backToDailyTests": "Back to Daily Tests",
     "attemptNumber": "Attempt {number}",
-    "backToHistory": "Back to Attempt History"
+    "backToHistory": "Back to Attempt History",
+    "pageTitle": "Your result",
+    "bandSubtitle": "Here is your score for today's Daily Test",
+    "bandSubtitlePast": "Here is your score for this Daily Test",
+    "cutoff": "Cutoff {n}",
+    "cutoffCleared": "Cutoff cleared",
+    "wrong": "Wrong",
+    "accuracy": "Accuracy"
   },
   "history": {
     "back": "Back to Daily Tests",

@@ -43,25 +43,25 @@ export default function DailyTestHistoryRow({
   const hasBest = !!best && best.total_questions > 0;
 
   return (
-    <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="14px 18px" borderRadius={18} className="!h-auto md:!rounded-2xl md:!px-5 md:!py-2.5">
-      <div className="flex flex-row items-center gap-4">
-        <div className="flex min-w-0 flex-1 items-center gap-4">
+    <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="8px 12px" borderRadius={16} className="!h-auto md:!rounded-2xl md:!px-5 md:!py-2.5">
+      <div className="flex flex-row items-center gap-3 md:gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
           <DateBadge date={test.test_date} size="md" />
           {/* Thin divider, as in the design. */}
-          <span className="h-12 w-px shrink-0 bg-surface-gray-muted/20 md:h-10" aria-hidden="true" />
+          <span className="h-10 w-px shrink-0 bg-surface-gray-muted/20" aria-hidden="true" />
 
           <div className="min-w-0 flex-1 md:flex md:items-center md:gap-4">
             <p className="heading-medium !font-bold truncate text-surface-gray-normal">
-              <span className="md:hidden">{title}</span>
+              <span className="body-medium block truncate !font-bold md:hidden">{title}</span>
               <span className="body-large hidden !font-semibold md:inline">{title}</span>
             </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 md:mt-0">
+            <div className="mt-1 flex flex-wrap items-center gap-2 md:mt-0">
               {status === "locked" && (
-                <StatusChip label={t("row.locked")} variant="soft" tone="neutral" size="md" className="md:py-1 md:text-xs" iconLeft={<LockIcon size={14} />} />
+                <StatusChip label={t("row.locked")} variant="soft" tone="neutral" size="sm" iconLeft={<LockIcon size={14} />} />
               )}
               {status === "attempted" && (
                 <>
-                  <StatusChip label={t("row.done")} variant="soft" tone="success" size="md" className="md:py-1 md:text-xs" iconLeft={<CheckCircle2 size={14} />} />
+                  <StatusChip label={t("row.done")} variant="soft" tone="success" size="sm" iconLeft={<CheckCircle2 size={14} />} />
                   {hasBest && (
                     <span className="body-small text-surface-gray-muted">
                       {t("row.bestInline", { score: best!.score, total: best!.total_questions })}
@@ -74,8 +74,7 @@ export default function DailyTestHistoryRow({
                   label={test.in_progress ? t("row.inProgress") : t("row.notAttempted")}
                   variant="soft"
                   tone="neutral"
-                  size="md"
-                  className="md:py-1 md:text-xs"
+                  size="sm"
                 />
               )}
             </div>
@@ -103,7 +102,7 @@ export default function DailyTestHistoryRow({
               onClick={onAttempt}
               className="heading-small !font-bold text-brand underline underline-offset-4 cursor-pointer"
             >
-              <span className="md:hidden">{t("row.unlock")}</span>
+              <span className="body-medium block !font-bold md:hidden">{t("row.unlock")}</span>
               <span className="body-medium hidden !font-bold md:inline">{t("row.unlock")}</span>
             </button>
           )}

@@ -108,30 +108,30 @@ export default function DailyTestHistoryPage() {
   return (
     <>
       {mobileHeader}
-      <div className="mx-auto flex max-w-[1100px] flex-col gap-4 p-4 md:p-6">
+      <div className="mx-auto flex max-w-[1100px] flex-col gap-3 p-3 md:gap-4 md:p-6">
         {/* Desktop: blue hero band. Mobile uses the app bar above. */}
         <DailyTestBand title={pageTitle} subtitle={t("list.bandSubtitle")} />
 
         {/* Exam-identity header card: logo + title + free-tests meter + Upgrade. */}
-        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="18px" borderRadius={20} className="!h-auto md:!rounded-2xl md:!p-5">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-5">
-            <div className="flex min-w-0 flex-1 items-center gap-4">
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={16} className="!h-auto md:!rounded-2xl md:!p-5">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-5">
+            <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
               {history?.exam.logo_url ? (
-                <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full md:h-16 md:w-16">
+                <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full md:h-16 md:w-16">
                   <Image src={history.exam.logo_url} alt={history.exam.short_name} fill className="object-contain" unoptimized />
                 </div>
               ) : (
-                <div className="h-[72px] w-[72px] shrink-0 rounded-full bg-gray-100 md:h-16 md:w-16" />
+                <div className="h-11 w-11 shrink-0 rounded-full bg-gray-100 md:h-16 md:w-16" />
               )}
               <span className="hidden h-12 w-px shrink-0 bg-surface-gray-muted/20 md:block" aria-hidden="true" />
               <div className="min-w-0">
                 {/* h2: the single h1 is the mobile app bar / desktop band title. */}
                 <h2 className="heading-xlarge !font-bold leading-tight text-surface-gray-normal">
-                  <span className="md:hidden">{examTitle}</span>
+                  <span className="heading-small block md:hidden">{examTitle}</span>
                   <span className="heading-large hidden md:inline">{examTitle}</span>
                 </h2>
                 <p className="body-large mt-0.5 text-surface-gray-muted">
-                  <span className="md:hidden">{history?.exam.name ?? ""}</span>
+                  <span className="body-medium block md:hidden">{history?.exam.name ?? ""}</span>
                   <span className="body-medium hidden md:inline">{history?.exam.name ?? ""}</span>
                 </p>
               </div>
@@ -143,10 +143,10 @@ export default function DailyTestHistoryPage() {
                 <button
                   type="button"
                   onClick={goToUpgrade}
-                  className="flex shrink-0 items-center gap-2 heading-small !font-bold text-brand underline underline-offset-4 cursor-pointer md:gap-1.5"
+                  className="flex shrink-0 items-center gap-1.5 heading-small !font-bold text-brand underline underline-offset-4 cursor-pointer"
                 >
-                  <Crown className="h-[18px] w-[18px]" />
-                  <span className="md:hidden">{t("list.upgrade")}</span>
+                  <Crown className="h-4 w-4 md:h-[18px] md:w-[18px]" />
+                  <span className="body-medium !font-bold md:hidden">{t("list.upgrade")}</span>
                   <span className="body-medium hidden !font-bold md:inline">{t("list.upgrade")}</span>
                 </button>
               )}
@@ -165,7 +165,7 @@ export default function DailyTestHistoryPage() {
 
         {/* Loading skeletons */}
         {!history ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3 md:gap-4">
             <Skeleton className="h-40 w-full rounded-2xl" />
             <Skeleton className="h-14 w-full rounded-xl" />
             <Skeleton className="h-20 w-full rounded-2xl" />
@@ -189,7 +189,7 @@ export default function DailyTestHistoryPage() {
               <button
                 type="button"
                 onClick={goToUpgrade}
-                className="flex w-full items-center gap-3 rounded-[20px] border px-4 py-3.5 text-left cursor-pointer md:min-h-[56px] md:gap-3 md:rounded-2xl md:px-5 md:py-2.5"
+                className="flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl border px-3 py-2 text-left cursor-pointer md:min-h-[56px] md:gap-3 md:px-5 md:py-2.5"
                 style={{
                   backgroundImage:
                     "linear-gradient(90deg, color-mix(in srgb, var(--color-gold) 14%, white), color-mix(in srgb, var(--color-gold) 10%, white))",
@@ -197,16 +197,16 @@ export default function DailyTestHistoryPage() {
                 }}
               >
                 <span
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl md:h-9 md:w-9 md:rounded-lg"
+                  className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg md:h-9 md:w-9"
                   style={{ backgroundColor: "color-mix(in srgb, var(--color-gold) 24%, white)" }}
                 >
-                  <Crown className="h-6 w-6 text-[var(--color-gold)] md:h-[18px] md:w-[18px]" />
+                  <Crown className="h-4 w-4 text-[var(--color-gold)] md:h-[18px] md:w-[18px]" />
                 </span>
                 <span className="heading-large flex-1 !font-bold text-[var(--color-highlight-yellow-text)]">
-                  <span className="md:hidden">{t("list.unlockBanner")}</span>
+                  <span className="body-medium block !font-bold md:hidden">{t("list.unlockBanner")}</span>
                   <span className="body-large hidden !font-bold md:inline">{t("list.unlockBanner")}</span>
                 </span>
-                <ChevronRight className="h-6 w-6 shrink-0 text-[var(--color-highlight-yellow-text)] md:h-5 md:w-5" />
+                <ChevronRight className="h-5 w-5 shrink-0 text-[var(--color-highlight-yellow-text)]" />
               </button>
             )}
 
@@ -215,7 +215,7 @@ export default function DailyTestHistoryPage() {
               !todayTest && <p className="body-medium text-surface-gray-muted">{t("list.noTests")}</p>
             ) : (
               <>
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-2.5 md:gap-3">
                   {pageTests.map((test) => (
                     <DailyTestHistoryRow
                       key={test.test_id}

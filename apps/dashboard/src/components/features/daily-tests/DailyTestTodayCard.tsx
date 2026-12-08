@@ -22,9 +22,11 @@ export interface DailyTestTodayCardProps {
   onAttemptAgain: () => void;
 }
 
-// Button sizing shared by the card's CTAs: two equal columns on phones, fixed
-// ~180px x 44px pills inline on the right from md.
-const CTA = "min-h-[48px] px-3 text-sm leading-[1.5] md:min-h-[44px] md:w-[180px] md:px-4";
+// Button sizing shared by the card's CTAs: two equal ~38px columns on phones,
+// fixed ~180px x 44px pills inline on the right from md.
+const CTA = "min-h-[38px] px-3 py-1 text-sm leading-[1.5] md:min-h-[44px] md:w-[180px] md:px-4 md:py-2";
+// Button icons: 16px on phones, 18px from md.
+const CTA_ICON = "h-4 w-4 md:h-[18px] md:w-[18px]";
 
 /**
  * The rich "Today's Test" card on the Daily Tests list (approved design): a
@@ -51,11 +53,8 @@ export default function DailyTestTodayCard({
   const surface = tierSurface(attempted ? tier.key : null);
   const accent = attempted ? tier.color : "var(--color-brand)";
 
+  // Small chip at every width (calm beside the title).
   const doneChip = (
-    <StatusChip label={t("row.done")} variant="soft" tone="success" size="md" iconLeft={<CheckCircle2 size={15} />} />
-  );
-  // Desktop: a small chip, calmer beside the title.
-  const doneChipDesktop = (
     <StatusChip label={t("row.done")} variant="soft" tone="success" size="sm" iconLeft={<CheckCircle2 size={12} />} />
   );
   const scoredText = attempted
@@ -73,15 +72,15 @@ export default function DailyTestTodayCard({
 
   const actions = attempted ? (
     <>
-      <Button variant="outlined" color="primary" size="lg" rounded="50px" leftIcon={<Eye size={18} />} onClick={onViewResult} className={`${CTA} !bg-white`}>
+      <Button variant="outlined" color="primary" size="lg" rounded="50px" leftIcon={<Eye size={18} className={CTA_ICON} />} onClick={onViewResult} className={`${CTA} !bg-white`}>
         {t("row.viewResult")}
       </Button>
-      <Button variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<RefreshCw size={18} />} onClick={onAttemptAgain} className={CTA}>
+      <Button variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<RefreshCw size={18} className={CTA_ICON} />} onClick={onAttemptAgain} className={CTA}>
         {t("row.attemptAgain")}
       </Button>
     </>
   ) : (
-    <Button variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<Play size={18} />} onClick={onStart} className={`${CTA} col-span-2`}>
+    <Button variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<Play size={18} className={CTA_ICON} />} onClick={onStart} className={`${CTA} col-span-2`}>
       {test.in_progress ? t("row.resume") : t("row.start")}
     </Button>
   );
@@ -90,8 +89,8 @@ export default function DailyTestTodayCard({
     <Card
       bgcolor="white"
       bordercolor={surface.borderColor}
-      padding="18px"
-      borderRadius={20}
+      padding="12px"
+      borderRadius={16}
       className="!h-auto md:!rounded-2xl md:!p-5"
       style={{ backgroundImage: surface.backgroundImage }}
     >
@@ -109,7 +108,7 @@ export default function DailyTestTodayCard({
             aria-hidden="true"
             priority
             unoptimized
-            className="pointer-events-none absolute right-0 top-7 h-14 w-14 object-contain md:hidden"
+            className="pointer-events-none absolute right-0 top-6 h-10 w-10 object-contain md:hidden"
           />
 
           <div className="flex items-center justify-between gap-2">
@@ -120,25 +119,25 @@ export default function DailyTestTodayCard({
             {attempted && <span className="md:hidden">{doneChip}</span>}
           </div>
 
-          <div className="mt-1 flex flex-wrap items-center gap-3 pr-14 md:mt-0.5 md:gap-2 md:pr-0">
+          <div className="mt-0.5 flex flex-wrap items-center gap-3 pr-11 md:gap-2 md:pr-0">
             <h3 className="!font-bold text-surface-gray-normal">
-              <span className="heading-large md:hidden">{title}</span>
+              <span className="heading-small block md:hidden">{title}</span>
               <span className="heading-medium hidden md:inline">{title}</span>
             </h3>
-            {attempted && <span className="hidden md:inline-flex">{doneChipDesktop}</span>}
+            {attempted && <span className="hidden md:inline-flex">{doneChip}</span>}
           </div>
 
           {attempted ? (
             <>
-              {/* Phone (approved mobile size) */}
-              <p className="mt-1.5 inline-flex rounded-lg bg-white/60 px-2.5 py-1 pr-3 body-large !font-medium text-surface-gray-normal md:hidden">
+              {/* Phone (compact) */}
+              <p className="mt-1 inline-flex rounded-lg bg-white/60 px-2 py-0.5 pr-2.5 body-medium !font-medium text-surface-gray-normal md:hidden">
                 <span>{scoredText}</span>
               </p>
               {/* Desktop (calmer) */}
               <p className="mt-1 hidden rounded-lg bg-white/60 px-2 py-0.5 body-medium !font-medium text-surface-gray-normal md:inline-flex">
                 <span>{scoredText}</span>
               </p>
-              <div className="relative mt-2.5 h-2.5 w-full overflow-hidden rounded-full md:mt-2 md:h-2 md:max-w-[320px]">
+              <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full md:max-w-[320px]">
                 <span className="absolute inset-0 rounded-full bg-surface-gray-muted/15" aria-hidden="true" />
                 <span
                   className="absolute inset-y-0 left-0 rounded-full"
@@ -148,7 +147,7 @@ export default function DailyTestTodayCard({
               </div>
             </>
           ) : (
-            <p className="body-medium mt-1 pr-14 text-surface-gray-muted md:pr-0">{t("widget.subtitle")}</p>
+            <p className="body-medium mt-0.5 pr-11 text-surface-gray-muted md:mt-1 md:pr-0">{t("widget.subtitle")}</p>
           )}
         </div>
 
@@ -170,7 +169,7 @@ export default function DailyTestTodayCard({
       </div>
 
       {/* Phone: actions as two equal columns under the content. */}
-      <div className="mt-4 grid grid-cols-2 gap-3 md:hidden">{actions}</div>
+      <div className="mt-3 grid grid-cols-2 gap-2.5 md:hidden">{actions}</div>
     </Card>
   );
 }

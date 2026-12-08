@@ -175,7 +175,14 @@
     "reviewDesc": "अपने उत्तरों की समीक्षा करें और गलतियों से सीखें।",
     "backToDailyTests": "डेली टेस्ट पर वापस जाएं",
     "attemptNumber": "प्रयास {number}",
-    "backToHistory": "अटेम्प्ट हिस्ट्री पर वापस जाएं"
+    "backToHistory": "अटेम्प्ट हिस्ट्री पर वापस जाएं",
+    "pageTitle": "आपका रिज़ल्ट",
+    "bandSubtitle": "आज के डेली टेस्ट में आपका स्कोर यह रहा",
+    "bandSubtitlePast": "इस डेली टेस्ट में आपका स्कोर यह रहा",
+    "cutoff": "कटऑफ {n}",
+    "cutoffCleared": "कटऑफ पार",
+    "wrong": "गलत",
+    "accuracy": "सटीकता"
   },
   "history": {
     "back": "डेली टेस्ट पर वापस जाएं",

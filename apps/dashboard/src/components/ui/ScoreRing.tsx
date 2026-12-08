@@ -164,8 +164,8 @@ export default function ScoreRing({
       </svg>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center px-2 leading-none">
-        {/* Phone sizes are the approved mobile design; from md the centre is calmer. */}
-        <span className="heading-large !font-extrabold leading-none md:hidden" style={{ color: tier.color }}>
+        {/* Phone: compact centre (18px percent, 12px score) for the ~88px ring; from md the desktop size. */}
+        <span className="heading-medium !font-extrabold leading-none md:hidden" style={{ color: tier.color }}>
           {pct}%
         </span>
         <span className="heading-large hidden !font-extrabold leading-none md:block" style={{ color: tier.color }}>
@@ -173,8 +173,8 @@ export default function ScoreRing({
         </span>
         {showScore && (
           <>
-            <span className="my-1.5 h-px w-3/5 md:my-2" style={{ backgroundColor: "var(--color-border-gray-subtle)" }} aria-hidden="true" />
-            <span className="heading-small !font-bold leading-none text-surface-gray-normal md:hidden">
+            <span className="my-1 h-px w-3/5 md:my-2" style={{ backgroundColor: "var(--color-border-gray-subtle)" }} aria-hidden="true" />
+            <span className="body-small !font-bold leading-none text-surface-gray-normal md:hidden">
               {score} / {total}
             </span>
             <span className="heading-small hidden !font-bold leading-none text-surface-gray-normal md:block">

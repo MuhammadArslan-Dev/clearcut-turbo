@@ -175,7 +175,14 @@
     "reviewDesc": "तुमच्या उत्तरांचा आढावा घ्या आणि चुकांमधून शिका.",
     "backToDailyTests": "डेली टेस्टकडे परत जा",
     "attemptNumber": "प्रयत्न {number}",
-    "backToHistory": "प्रयत्नांच्या इतिहासाकडे परत जा"
+    "backToHistory": "प्रयत्नांच्या इतिहासाकडे परत जा",
+    "pageTitle": "तुमचा निकाल",
+    "bandSubtitle": "आजच्या डेली टेस्टमधील तुमचा स्कोअर हा आहे",
+    "bandSubtitlePast": "या डेली टेस्टमधील तुमचा स्कोअर हा आहे",
+    "cutoff": "कटऑफ {n}",
+    "cutoffCleared": "कटऑफ पार",
+    "wrong": "चुकीचे",
+    "accuracy": "अचूकता"
   },
   "history": {
     "back": "डेली टेस्टकडे परत जा",
