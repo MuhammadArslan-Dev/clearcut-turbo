@@ -5,14 +5,14 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import { ChevronRight, Info } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Card } from "@clearcut/ui/card";
+import { Button } from "@clearcut/ui/button";
+import { LockIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import MobilePageHeader from "@/components/layout/MobilePageHeader";
 import DailyTestHistoryRow from "@/components/features/daily-tests/DailyTestHistoryRow";
-import PremiumUpsell from "@/components/features/daily-tests/PremiumUpsell";
-import InfoStrip from "@/components/features/attempt-ui/InfoStrip";
 import Pagination from "@/components/ui/widgets/pagination/Pagination";
 import { useDailyTestFlowNavigation } from "@/components/features/daily-tests/hooks/useDailyTestFlowNavigation";
 import { useEnrollmentForCourse } from "@/components/features/daily-tests/hooks/useEnrollmentForCourse";
@@ -122,58 +122,75 @@ export default function DailyTestHistoryPage() {
       <div className="mx-auto flex max-w-[1200px] flex-col gap-4 p-4 md:p-6">
         {desktopHeader}
 
-        {/* Header: exam, title, upgrade card, tabs, info strip */}
+        {/* Calm header: exam identity + free-tests-left + a quiet upgrade link.
+            The dense premium card / info strip were removed for a simpler read. */}
         <Card bgcolor="white" padding="20px" borderRadius={16} className="!h-auto">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="flex items-center gap-4">
-            {history?.exam.logo_url ? (
-              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-gray-100">
-                <Image src={history.exam.logo_url} alt={history.exam.short_name} fill className="object-cover" unoptimized />
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-4">
+              {history?.exam.logo_url ? (
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-gray-100">
+                  <Image src={history.exam.logo_url} alt={history.exam.short_name} fill className="object-cover" unoptimized />
+                </div>
+              ) : (
+                <div className="h-16 w-16 shrink-0 rounded-full bg-gray-100" />
+              )}
+              <div className="min-w-0">
+                {/* h2: the page's single h1 is the mobile app bar / desktop page title above. */}
+                <h2 className="heading-xlarge !font-bold">
+                  {t("list.title", { exam: history?.exam.short_name ?? t("list.defaultExam") })}
+                </h2>
+                <p className="body-medium text-surface-gray-muted">{history?.exam.name ?? ""}</p>
               </div>
-            ) : (
-              <div className="h-16 w-16 shrink-0 rounded-full bg-gray-100" />
-            )}
-            <div>
-              {/* h2: the page's single h1 is the mobile app bar / desktop page title above. */}
-              <h2 className="heading-xlarge !font-bold">
-                {t("list.title", { exam: history?.exam.short_name ?? t("list.defaultExam") })}
-              </h2>
-              <p className="body-medium text-surface-gray-muted">{history?.exam.name ?? ""}</p>
+            </div>
+
+            <div className="flex items-center gap-3 md:flex-col md:items-end md:gap-2">
+              {/* CC-196: free-credits counter; renders nothing outside the treatment. */}
+              <FreeCreditChip exam={history?.exam.short_name} paid={history?.is_paid} />
+              {history && !history.is_paid && (
+                <button
+                  type="button"
+                  onClick={goToUpgrade}
+                  className="body-medium !font-semibold text-brand underline underline-offset-2 cursor-pointer"
+                >
+                  {t("list.upgrade")}
+                </button>
+              )}
+              {history?.is_paid && (
+                <button
+                  type="button"
+                  onClick={goToProfile}
+                  className="body-small !font-semibold text-[var(--color-success-strong)] cursor-pointer"
+                >
+                  {t("upsell.premiumActive")}
+                </button>
+              )}
             </div>
           </div>
-
-          {history && (
-            <PremiumUpsell
-              variant="compact"
-              active={history.is_paid}
-              onAction={history.is_paid ? goToProfile : goToUpgrade}
-            />
-          )}
-        </div>
-
-        <p className="body-medium mt-3 text-surface-gray-muted">{t("list.headerDesc")}</p>
-
-        {/* CC-196: free-credits counter (a retake costs a credit); nothing for users outside the treatment. */}
-        <FreeCreditChip exam={history?.exam.short_name} paid={history?.is_paid} className="mt-3" />
-
-        <div className="mt-4">
-          <InfoStrip>{t("list.infoStrip")}</InfoStrip>
-        </div>
-      </Card>
+        </Card>
 
       <div className="flex flex-col gap-4">
         {/* Main card */}
         <Card bgcolor="white" padding="20px" borderRadius={16} className="!h-auto min-w-0">
           <>
+              {/* Calm "unlock previous tests" banner above the rows, for free users. */}
               {history && !history.is_paid && (
-                <div className="body-small mb-4 flex items-center gap-1.5 text-surface-gray-muted">
-                  <Info size={16} />
-                  <span>
-                    {t("list.freePlan")}{" "}
-                    <button type="button" onClick={goToUpgrade} className="!font-semibold text-brand underline cursor-pointer">
-                      {t("list.upgradeToUnlock")}
-                    </button>
-                  </span>
+                <div className="mb-5 flex flex-col gap-3 rounded-xl bg-[var(--color-primary-soft)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white">
+                      <LockIcon size={15} color="var(--color-brand)" />
+                    </div>
+                    <p className="body-medium !font-medium text-surface-gray-normal">{t("list.unlockBanner")}</p>
+                  </div>
+                  <Button
+                    variant="soft"
+                    color="primary"
+                    size="sm"
+                    rounded="50px"
+                    onClick={goToUpgrade}
+                    className="shrink-0"
+                  >
+                    {t("list.upgrade")}
+                  </Button>
                 </div>
               )}
 

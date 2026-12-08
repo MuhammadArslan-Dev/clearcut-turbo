@@ -23,7 +23,9 @@
     "sectionSubtitle": "आजची टेस्ट द्या आणि तुमची तयारी योग्य मार्गावर ठेवा.",
     "pageTitle": "डेली टेस्ट",
     "breadcrumbLearn": "शिका",
-    "backAria": "मागे जा"
+    "backAria": "मागे जा",
+    "upgrade": "अपग्रेड करा",
+    "unlockBanner": "सर्व मागील टेस्ट प्रीमियमसह अनलॉक करा"
   },
   "row": {
     "locked": "लॉक",
@@ -43,7 +45,9 @@
     "bestScore": "सर्वोत्तम स्कोअर",
     "lastAttempt": "शेवटचा प्रयत्न",
     "notAttempted": "दिलेली नाही",
-    "inProgress": "सुरू आहे"
+    "inProgress": "सुरू आहे",
+    "unlock": "अनलॉक करा",
+    "bestInline": "सर्वोत्तम {score}/{total}"
   },
   "upsell": {
     "premiumActive": "प्रीमियम प्लॅन सक्रिय आहे",

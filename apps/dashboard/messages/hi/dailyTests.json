@@ -23,7 +23,9 @@
     "sectionSubtitle": "आज का टेस्ट दें और अपनी तैयारी सही रास्ते पर रखें।",
     "pageTitle": "डेली टेस्ट",
     "breadcrumbLearn": "लर्न",
-    "backAria": "वापस जाएँ"
+    "backAria": "वापस जाएँ",
+    "upgrade": "अपग्रेड करें",
+    "unlockBanner": "सभी पिछले टेस्ट प्रीमियम के साथ अनलॉक करें"
   },
   "row": {
     "locked": "लॉक्ड",
@@ -43,7 +45,9 @@
     "bestScore": "सर्वश्रेष्ठ स्कोर",
     "lastAttempt": "आखिरी प्रयास",
     "notAttempted": "नहीं दिया गया",
-    "inProgress": "जारी है"
+    "inProgress": "जारी है",
+    "unlock": "अनलॉक करें",
+    "bestInline": "सर्वश्रेष्ठ {score}/{total}"
   },
   "upsell": {
     "premiumActive": "प्रीमियम प्लान चालू है",

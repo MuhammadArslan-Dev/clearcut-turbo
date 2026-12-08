@@ -23,7 +23,9 @@
     "sectionSubtitle": "Attempt today's test and keep your preparation on track.",
     "pageTitle": "Daily Tests",
     "breadcrumbLearn": "Learn",
-    "backAria": "Go back"
+    "backAria": "Go back",
+    "upgrade": "Upgrade",
+    "unlockBanner": "Unlock all previous tests with Premium"
   },
   "row": {
     "locked": "Locked",
@@ -43,7 +45,9 @@
     "bestScore": "Best Score",
     "lastAttempt": "Last Attempt",
     "notAttempted": "Not Attempted",
-    "inProgress": "In Progress"
+    "inProgress": "In Progress",
+    "unlock": "Unlock",
+    "bestInline": "Best {score}/{total}"
   },
   "upsell": {
     "premiumActive": "Premium Plan Active",
