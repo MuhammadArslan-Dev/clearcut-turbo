@@ -10,22 +10,20 @@ export interface DailyTestBandProps {
 }
 
 /**
- * Desktop-only rounded blue hero band (approved Daily Tests design): brand blue
- * fading to a lighter brand on the right with a soft highlight, a white title +
- * subtitle, and the clipboard illustration on the right edge. Hidden on phones —
- * those use the shared `MobilePageHeader` app bar. Token-only colours.
+ * Desktop-only blue hero band for the Daily Tests pages. Same background as the
+ * Referral page's top banner (`referral/ReferralHome.tsx`): a deep
+ * `--color-brand-dark` base with a brighter `--color-brand` glow at 80% / 30%.
+ * White title + subtitle on the left, the clipboard illustration on the glow
+ * side. Hidden on phones — those use the shared `MobilePageHeader` app bar.
  */
 export default function DailyTestBand({ title, subtitle }: DailyTestBandProps) {
   return (
-    <div
-      className="relative hidden min-h-[150px] overflow-hidden rounded-2xl md:flex md:items-center"
-      style={{
-        backgroundImage: [
-          "radial-gradient(120% 140% at 88% 120%, color-mix(in srgb, white 28%, transparent) 0%, transparent 55%)",
-          "linear-gradient(100deg, var(--color-brand) 0%, var(--color-brand) 45%, color-mix(in srgb, var(--color-brand) 72%, white) 100%)",
-        ].join(", "),
-      }}
-    >
+    <section className="relative hidden min-h-[150px] overflow-hidden bg-[var(--color-brand-dark)] text-white md:flex md:items-center md:rounded-2xl">
+      {/* Decorative glow — same layer as the referral banner. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70"
+      />
       <div className="relative z-10 min-w-0 py-7 pl-9 pr-[220px]">
         {/* Desktop page h1 (the phone app bar carries the h1 on mobile). */}
         <h1 className="heading-2xxlarge !font-bold leading-tight text-white">{title}</h1>
@@ -39,8 +37,8 @@ export default function DailyTestBand({ title, subtitle }: DailyTestBandProps) {
         aria-hidden="true"
         priority
         unoptimized
-        className="pointer-events-none absolute -bottom-3 right-8 h-[168px] w-[168px] object-contain drop-shadow-md"
+        className="pointer-events-none absolute -bottom-3 right-8 z-10 h-[168px] w-[168px] object-contain drop-shadow-md"
       />
-    </div>
+    </section>
   );
 }

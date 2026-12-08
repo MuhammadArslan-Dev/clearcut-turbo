@@ -185,18 +185,19 @@ export default function DailyTestHistoryPage() {
                 onClick={goToUpgrade}
                 className="flex w-full items-center gap-3 rounded-[20px] border px-4 py-3.5 text-left cursor-pointer md:gap-5 md:px-7 md:py-4"
                 style={{
-                  backgroundColor: "color-mix(in srgb, var(--color-warning-strong) 9%, white)",
-                  borderColor: "color-mix(in srgb, var(--color-warning-strong) 22%, white)",
+                  backgroundImage:
+                    "linear-gradient(90deg, color-mix(in srgb, var(--color-gold) 14%, white), color-mix(in srgb, var(--color-gold) 10%, white))",
+                  borderColor: "color-mix(in srgb, var(--color-gold) 38%, white)",
                 }}
               >
                 <span
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl md:h-12 md:w-12"
-                  style={{ backgroundColor: "color-mix(in srgb, var(--color-warning-strong) 16%, white)" }}
+                  style={{ backgroundColor: "color-mix(in srgb, var(--color-gold) 24%, white)" }}
                 >
-                  <Crown size={24} className="text-[var(--color-warning-strong)]" />
+                  <Crown size={24} className="text-[var(--color-gold)]" />
                 </span>
-                <span className="heading-large flex-1 !font-bold text-[var(--color-warning-strong)]">{t("list.unlockBanner")}</span>
-                <ChevronRight size={24} className="shrink-0 text-[var(--color-warning-strong)]" />
+                <span className="heading-large flex-1 !font-bold text-[var(--color-highlight-yellow-text)]">{t("list.unlockBanner")}</span>
+                <ChevronRight size={24} className="shrink-0 text-[var(--color-highlight-yellow-text)]" />
               </button>
             )}
 

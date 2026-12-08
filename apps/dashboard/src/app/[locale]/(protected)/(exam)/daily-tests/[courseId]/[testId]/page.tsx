@@ -212,7 +212,7 @@ export default function DailyTestAttemptHistoryPage() {
                 <span className="hidden h-14 w-px shrink-0 bg-surface-gray-muted/20 md:block" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-x-4 md:flex-wrap md:gap-y-1">
-                    <h2 className="min-w-0 truncate whitespace-nowrap !font-bold leading-tight text-surface-gray-normal">
+                    <h2 className="min-w-0 !font-bold leading-tight text-surface-gray-normal md:truncate md:whitespace-nowrap">
                       <span className="body-large !font-bold md:hidden">{title}</span>
                       <span className="heading-xlarge hidden md:inline">{title}</span>
                     </h2>
