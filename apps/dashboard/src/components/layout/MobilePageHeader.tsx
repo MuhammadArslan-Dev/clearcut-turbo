@@ -15,7 +15,8 @@ export interface MobilePageHeaderProps {
 }
 
 /**
- * Reusable mobile top app-bar: a solid brand-blue bar spanning the full width,
+ * Reusable mobile top app-bar: a solid deep-blue (`--color-brand-dark`, same as the
+ * Referral phone app bar) bar spanning the full width,
  * with a white back arrow and a bold white page title. Phones only
  * (`md:hidden`) — on desktop each page renders inside the dashboard shell and
  * uses its own in-content header (breadcrumb + title) instead.
@@ -35,7 +36,7 @@ export default function MobilePageHeader({ title, onBack, backHref, backLabel }:
   };
 
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-1 bg-brand px-2 py-3 text-white md:hidden">
+    <header className="sticky top-0 z-10 flex items-center gap-1 bg-[var(--color-brand-dark)] px-2 py-3 text-white shadow-[0_1px_0_var(--color-brand-dark)] md:hidden">
       <button
         type="button"
         onClick={handleBack}
