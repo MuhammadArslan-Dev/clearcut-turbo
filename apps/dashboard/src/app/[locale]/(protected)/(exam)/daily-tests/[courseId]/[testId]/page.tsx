@@ -64,11 +64,11 @@ function IconBadge({
 // White stat pill inside the result hero ("Time taken / 32 sec").
 function StatPill({ icon, iconColor, label, value }: { icon: React.ReactNode; iconColor: string; label: string; value: string }) {
   return (
-    <div className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-xl bg-white/80 px-2.5 py-1.5 shadow-sm md:min-h-[52px] md:gap-2.5 md:rounded-2xl md:px-3 md:py-2">
+    <div className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-white/80 px-2.5 py-1.5 shadow-sm md:min-h-[52px] md:justify-start md:gap-2.5 md:rounded-2xl md:px-3 md:py-2">
       <IconBadge color={iconColor} sizeClass="h-7 w-7 md:h-9 md:w-9">
         {icon}
       </IconBadge>
-      <div className="min-w-0">
+      <div className="min-w-0 text-center md:text-left">
         <p className="body-small whitespace-nowrap leading-tight text-surface-gray-muted">{label}</p>
         <p className="heading-small whitespace-nowrap !font-bold leading-tight text-surface-gray-normal">
           <span className="body-medium block !font-bold md:hidden">{value}</span>
