@@ -121,7 +121,12 @@ const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M} .'’\-]*$/u;
 const LETTER_RE = /\p{L}/gu;
 /** URLs pass NAME_RE (letters + dots), so reject a "www." or a common-TLD ending explicitly. */
 const NAME_URL_RE = /(^|[\s.])www\.|\.(com|in|net|org|co|io|info|xyz|me|app|site)(?=$|[\s.])/iu;
-/** local@domain.tld: no spaces, one @, dotted domain labels, alphabetic TLD of 2+. */
+/**
+ * local@domain.tld, at least as strict as the server (`email:rfc,filter`):
+ * local part = RFC atext in dot-separated runs (no leading / trailing / double
+ * dot, no spaces); domain = labels of a-z 0-9 '-' not starting or ending with
+ * '-', then a letters-only TLD of 2+. Tested on the lower-cased value.
+ */
 const EMAIL_RE =
   /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
@@ -168,10 +173,13 @@ function nameError(raw: string): ProfileErrorCode | undefined {
   return undefined;
 }
 
+/** The server's own domain rule, verbatim (backend profile validation, 2026-12-08). */
+const SERVER_EMAIL_RE = /^[^\s@]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
+
 function emailError(raw: string): ProfileErrorCode | undefined {
   const v = normaliseField("email", raw);
   if (!v) return "emailRequired";
-  if (v.length > EMAIL_MAX || !EMAIL_RE.test(v)) return "emailInvalid";
+  if (v.length > EMAIL_MAX || !EMAIL_RE.test(v) || !SERVER_EMAIL_RE.test(v)) return "emailInvalid";
   return undefined;
 }
 
