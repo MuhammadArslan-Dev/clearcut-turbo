@@ -55,7 +55,6 @@ import QuestionsDock from "@/components/features/attempt-ui/QuestionsDock";
 import FullscreenButton from "@/components/features/attempt-ui/FullscreenButton";
 import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
 import ModalHeader from "@/components/features/test-series/components/ModalHeader";
-import BottomNavWrap from "@/components/features/navigation/bottom-bar/dashboard-bar/BottomNavWrap";
 import DashboardShell from "@/components/layout/dasbboard/DashboardShell";
 import MobilePageHeader from "@/components/layout/MobilePageHeader";
 import DailyTestBand from "@/components/features/daily-tests/DailyTestBand";
@@ -1215,7 +1214,7 @@ function ResultPageSkeleton() {
   const t = useTranslations("DailyTests");
   return (
     <DashboardShell>
-      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)] pb-20 md:pb-0">
+      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)]">
         <MobilePageHeader title={t("result.pageTitle")} backLabel={t("result.backToHistory")} />
         <div className="mx-auto flex max-w-[1100px] flex-col gap-3 p-3 md:gap-4 md:p-6">
           <Skeleton className="hidden h-5 w-48 md:block" />
@@ -1431,7 +1430,7 @@ function DailyTestResultView({
 
   return (
     <DashboardShell>
-      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)] pb-20 md:pb-0">
+      <main className="flex-1 overflow-y-auto bg-[var(--background-gray-subtle)]">
         <MobilePageHeader title={pageTitle} onBack={backToHistory} backLabel={t("result.backToHistory")} />
         <div className="mx-auto flex max-w-[1100px] flex-col gap-3 p-3 md:gap-4 md:p-6">
           {/* Desktop: back link above the blue band (phones use the app bar above). */}
@@ -1685,7 +1684,6 @@ function DailyTestResultView({
             </div>
           </Button>
         </div>
-        <BottomNavWrap />
       </main>
       <LockedContentModal />
     </DashboardShell>
