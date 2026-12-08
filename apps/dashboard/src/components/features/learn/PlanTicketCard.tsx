@@ -17,6 +17,7 @@ import {
   type LearnPlanVariant,
 } from "@/lib/dashboard/learnPriority";
 import TicketTear, { TicketStubLines } from "@/components/ui/ticket/TicketTear";
+import type { ExamEnrollmentWithExam } from "@/lib/dashboard/learning";
 import { useLearnCourse } from "./useLearnCourse";
 
 // Read the saved plan before the browser paints (no flash of the default plan); plain useEffect on the server.
@@ -41,12 +42,23 @@ const PLANS: { variant: LearnPlanVariant; label: "o12PlanMonthly" | "o12PlanMont
  * Phase 155b: the picked plan is remembered per course on this device (localStorage, optional), so coming back from
  * the payment page shows the same plan; an unknown saved value falls back to the Recommended ₹99 autopay.
  */
-export default function PlanTicketCard({ className }: { className?: string }) {
+export default function PlanTicketCard({
+  className,
+  course: courseProp,
+}: {
+  className?: string;
+  /**
+   * The course this ticket sells. Omitted = the Learn course (`useLearnCourse`, as before). Passed by the phone
+   * carousel so each course slide carries its OWN ticket and both swipe together (client 2026-12-08).
+   */
+  course?: ExamEnrollmentWithExam | null;
+}) {
   const t = useTranslations("DashboardHome");
   // The payment page's own "Recommended" plan badge wording (payment.design.recommended), reused.
   const tp = useTranslations("payment.design");
   const router = useRouter();
-  const { course } = useLearnCourse();
+  const learn = useLearnCourse();
+  const course = courseProp !== undefined ? courseProp : learn.course;
   const courseKey = course?.group_code ? String(course.group_code) : "";
   // One choice per course (swiping to another course shows that course's own choice).
   const [chosen, setChosen] = useState<Record<string, LearnPlanVariant>>({});

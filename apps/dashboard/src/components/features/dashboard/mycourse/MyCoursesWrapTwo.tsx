@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useCourseHome } from "@/hooks/course/useCourseHome";
 import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
@@ -159,8 +159,14 @@ export default function MyCoursesWrapTwo({
   /**
    * Phase 155 (Learn "Option 12" + payment "Option 7"): content shown INSIDE the blue block, under the course card
    * (the Learn page's plan ticket). Default none = unchanged.
+   * A function is rendered per place (client 2026-12-08, "dono move karein, dots dono cards ke neeche"):
+   * on phones INSIDE each course slide, `(course, "slide")`, so the card and its widget swipe as one unit and the
+   * dots sit under both; from md up once under the card, `(undefined, "desktop")` (undefined = the widget's own
+   * course). A plain node keeps the old behaviour (once, under the carousel).
    */
-  belowCard?: React.ReactNode;
+  belowCard?:
+    | React.ReactNode
+    | ((course: ExamEnrollmentWithExam | undefined, place: "slide" | "desktop") => React.ReactNode);
 }) {
   const open = useCourseStore((s) => s.open);
   const queryClient = useQueryClient();
@@ -170,6 +176,11 @@ export default function MyCoursesWrapTwo({
 
   // Always reset when the component unmounts (user leaves dashboard).
   useEffect(() => () => resetFocusedCourse(), []);
+
+  const slideFooter = typeof belowCard === "function" ? belowCard : undefined;
+  // Mobile Swiper instance: with a per-slide footer the track takes the ACTIVE slide's height (autoHeight), so a
+  // short slide (paid course, no plan ticket) leaves no gap above the dots.
+  const swiperRef = useRef<SwiperClass | null>(null);
   const t = useTranslations();
   const { isOpen, mode, open: openPaywall } = usePaywallsStore();
 
@@ -311,6 +322,21 @@ export default function MyCoursesWrapTwo({
   const meterFor = (groupCode?: string | number | null) =>
     meterOn && groupCode ? meterByCourse?.[String(groupCode)] : undefined;
 
+  // autoHeight only re-measures on slide change / resize / DOM mutation. A slide can also change height on its own
+  // (meter data landing, the plan ticket appearing, fonts, Hindi/Marathi wrapping): re-measure the active slide then,
+  // so the dots and the content below never sit on top of, or far below, the visible cards.
+  const slideCount = orderedCourses.length + (showSlideSkeleton ? 1 : 0);
+  const hasSlideFooter = !!slideFooter;
+  useEffect(() => {
+    const swiper = swiperRef.current;
+    if (!hasSlideFooter || !swiper || swiper.destroyed || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (!swiper.destroyed) swiper.updateAutoHeight();
+    });
+    Array.from(swiper.wrapperEl?.children ?? []).forEach((slide) => ro.observe(slide));
+    return () => ro.disconnect();
+  }, [hasSlideFooter, slideCount]);
+
   // ✅ Shared card props (no duplication)
   const cardProps = {
     bgColor: "bg-[#0053A2] !important",
@@ -393,6 +419,12 @@ export default function MyCoursesWrapTwo({
             pagination={{ clickable: true }}
             spaceBetween={20}
             slidesPerView={1}
+            // Per-slide footer: the track is as tall as the slide on screen (animated with the swipe), so the dots stay
+            // directly under the plan ticket, or under the card on a slide that has none. Without one: unchanged.
+            autoHeight={!!slideFooter}
+            onSwiper={(swiper: SwiperClass) => {
+              swiperRef.current = swiper;
+            }}
             className="!pt-4 !pb-7 !-mx-5 !px-5 !h-full"
             onSlideChange={(swiper: SwiperClass) => {
               // The trailing "Add Exam" slide sits after every course slide.
@@ -410,7 +442,7 @@ export default function MyCoursesWrapTwo({
             }}
           >
             {showSlideSkeleton && (
-              <SwiperSlide className="!h-full">
+              <SwiperSlide className={slideFooter ? "!h-auto" : "!h-full"}>
                 <MyCourseCardSkeleton />
               </SwiperSlide>
             )}
@@ -450,10 +482,13 @@ export default function MyCoursesWrapTwo({
                     setup={setupFor(exam)}
                   />
                 )}
+                {/* The card's own payment widget, in the same slide so both swipe together (renders nothing when the
+                    course has none: paid / no level / setup). `empty:hidden` = no gap when it is empty. */}
+                {exam && slideFooter && <div className="mt-4 empty:hidden">{slideFooter(exam, "slide")}</div>}
               </SwiperSlide>
             ))}
 
-            <SwiperSlide className="!h-full">
+            <SwiperSlide className={slideFooter ? "!h-auto" : "!h-full"}>
               <div>
                 <div className="border flex flex-col items-center justify-between border-white rounded-2xl md:rounded-xl pt-6 pb-2 h-[256px]  text-center">
                   <h3 className="text-white heading-xlarge font-semibold">
@@ -499,7 +534,7 @@ export default function MyCoursesWrapTwo({
         </div>
 
         {coursesSlow && <SlowLoadNotice className="mt-3" onRetry={retryCourses} />}
-        {belowCard}
+        {typeof belowCard === "function" ? belowCard(undefined, "desktop") : belowCard}
       </div>
 
       {/* Phase 143: the Buy block now lives in the Learn page's Free vs Full card (features/learn/FreeVsFullCard). */}
