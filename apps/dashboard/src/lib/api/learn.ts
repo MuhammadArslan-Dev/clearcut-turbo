@@ -86,6 +86,8 @@ export interface TodaysPlanTask {
     due_count?: number;
     wrong_count?: number;
     chapter_id?: number;
+    /** The subject (section) the chapter sits in: the Preparation page needs it to open the exact chapter. null/absent on older cached plans. */
+    section_id?: number | null;
     name?: string;
     mastery?: number;
     label?: MasteryLabel | string;
@@ -106,6 +108,13 @@ export interface TodaysPlan {
   streak_at_risk: boolean;
   tasks: TodaysPlanTask[];
   all_done: boolean;
+  /** Live facts laid on top of the cached plan on every read (absent from an older backend). */
+  progress?: {
+    /** Minutes studied today (IST), the same number the streak uses. */
+    minutes_today: number;
+    /** Current streak in days (same rule as the home streak widget). */
+    streak_days: number;
+  };
 }
 
 export async function getTodaysPlan(course: string): Promise<TodaysPlan> {

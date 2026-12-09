@@ -23,7 +23,8 @@ import { useRouter } from "@/i18n/navigation";
 import { preparationHref, testListHref } from "@/lib/courseLinks";
 import type { TodaysPlanTask } from "@/lib/api/learn";
 import { LEARN_CARD } from "./styles";
-import { useLearnCourse } from "./useLearnCourse";
+import { meterReading } from "@/lib/dashboard/meterReading";
+import { useLearnCourse, useLearnCutoff } from "./useLearnCourse";
 import { useCompleteTodaysPlanTask, useTodaysPlan } from "./useTodaysPlan";
 
 /**
@@ -74,6 +75,10 @@ export default function AajKaPlanCard() {
   const { course } = useLearnCourse();
   const { plan, courseId } = useTodaysPlan(course);
   const { complete, failedKey } = useCompleteTodaysPlanTask(courseId);
+  // The same Cutoff Meter query "Today's goals" and the Target tab use (no extra request); nothing while the meter is
+  // off, locked (never tested) or still loading, so the cutoff chip simply isn't there then.
+  const { detail } = useLearnCutoff(course);
+  const reading = detail ? meterReading(detail) : null;
   const busy = useRef(false);
 
   // Loading, 404 (flag off / not the caller's course), error: nothing at all.
@@ -88,6 +93,25 @@ export default function AajKaPlanCard() {
   const pct = Math.round((doneCount / tasks.length) * 100);
   const days = typeof plan.days_to_exam === "number" && plan.days_to_exam >= 0 ? plan.days_to_exam : null;
 
+  // Header facts, all live from the backend (progress) or the meter: time studied today vs the daily budget, the running
+  // streak, and how far the score is from the cutoff.
+  const minutesToday = plan.progress?.minutes_today ?? null;
+  const streakDays = plan.progress?.streak_days ?? 0;
+  const cutoffChip =
+    reading && !reading.locked
+      ? reading.marksToGo > 0
+        ? t("toCutoff", { n: reading.marksToGo })
+        : reading.marksAbove > 0
+          ? t("aboveCutoff", { n: reading.marksAbove })
+          : t("atCutoff")
+      : null;
+  const subtitle =
+    minutesToday === null
+      ? t("subtitle", { n: plan.budget_minutes })
+      : minutesToday >= plan.budget_minutes
+        ? t("timeGoalReached", { done: minutesToday })
+        : t("timeToday", { done: minutesToday, goal: plan.budget_minutes });
+
   const titleOf = (task: TodaysPlanTask): string => {
     const meta = task.meta ?? {};
     switch (task.key) {
@@ -101,8 +125,13 @@ export default function AajKaPlanCard() {
         return t(`task.${task.key}`);
     }
   };
-  const reasonOf = (task: TodaysPlanTask): string | null =>
-    KNOWN_REASONS.has(task.reason_key) ? t(`reason.${task.reason_key}`) : null;
+  const reasonOf = (task: TodaysPlanTask): string | null => {
+    // A weak chapter shows its real mastery instead of the generic line.
+    if (task.key === "weak_chapter" && task.reason_key === "weak_chapter" && typeof task.meta?.mastery === "number") {
+      return t("reason.weakChapterMastery", { pct: Math.round(task.meta.mastery) });
+    }
+    return KNOWN_REASONS.has(task.reason_key) ? t(`reason.${task.reason_key}`) : null;
+  };
 
   const hrefOf = (task: TodaysPlanTask): string => {
     switch (task.key) {
@@ -110,9 +139,9 @@ export default function AajKaPlanCard() {
         // Daily tests are addressed by the enrollment uuid (DailyTestWidget); fall back to preparation without it.
         return course?.uuid ? `/daily-tests/${course.uuid}` : preparationHref(courseId);
       case "weak_chapter":
-        // meta has no section id: the Preparation page opens the chapter when it is in the section it lands on,
-        // otherwise its normal position (Sidebar.tsx deep-link rule).
-        return preparationHref(courseId, { chapter: task.meta?.chapter_id ?? null });
+        // The exact chapter: the Preparation page needs the subject (section) too, else it opens the first subject and
+        // swaps the chapter for one of that subject. A plan cached before section_id existed has none: chapter only.
+        return preparationHref(courseId, { section: task.meta?.section_id ?? null, chapter: task.meta?.chapter_id ?? null });
       case "mock":
         return testListHref(courseId, { testType: "full-length-papers" });
       case "pick_next_exam":
@@ -134,7 +163,7 @@ export default function AajKaPlanCard() {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="heading-medium !font-bold text-surface-gray-normal">{t("title")}</h2>
-          <p className="body-small !font-medium text-surface-gray-muted">{t("subtitle", { n: plan.budget_minutes })}</p>
+          <p className="body-small !font-medium text-surface-gray-muted tabular-nums" data-testid="aaj-ka-plan-time">{subtitle}</p>
         </div>
         <span
           className={clsx(
@@ -149,7 +178,7 @@ export default function AajKaPlanCard() {
         </span>
       </div>
 
-      {(days !== null || plan.streak_at_risk) && (
+      {(days !== null || plan.streak_at_risk || streakDays > 0 || cutoffChip) && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {days !== null && (
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-background-gray-subtle)] px-2 py-0.5 body-xsmall !font-semibold text-surface-gray-muted">
@@ -157,11 +186,30 @@ export default function AajKaPlanCard() {
               {days === 0 ? t("examToday") : t("daysToExam", { n: days })}
             </span>
           )}
-          {plan.streak_at_risk && !allDone && (
+          {cutoffChip && (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary-bg-soft)] px-2 py-0.5 body-xsmall !font-semibold text-[var(--color-brand-dark)]"
+              data-testid="aaj-ka-plan-cutoff"
+            >
+              <Target size={12} aria-hidden={true} />
+              {cutoffChip}
+            </span>
+          )}
+          {plan.streak_at_risk && !allDone ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 body-xsmall !font-bold text-amber-600">
               <Flame size={12} aria-hidden={true} />
               {t("streakAtRisk")}
             </span>
+          ) : (
+            streakDays > 0 && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 body-xsmall !font-semibold text-amber-600"
+                data-testid="aaj-ka-plan-streak"
+              >
+                <Flame size={12} aria-hidden={true} />
+                {t("streakDays", { n: streakDays })}
+              </span>
+            )
           )}
         </div>
       )}
@@ -215,7 +263,7 @@ export default function AajKaPlanCard() {
                 <button
                   type="button"
                   onClick={() => go(task)}
-                  aria-label={reason ? `${title}: ${reason}` : title}
+                  aria-label={[title, reason, task.done ? t("done") : null].filter(Boolean).join(": ")}
                   className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
                 >
                   <span
@@ -272,6 +320,9 @@ export default function AajKaPlanCard() {
                   <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-[var(--color-success-bg-soft)] px-2 body-xsmall !font-bold text-[var(--color-success-strong)]">
                     {t("done")}
                   </span>
+                ) : task.key === "daily_test" ? (
+                  // Done by really finishing the test (the backend reads it live): no hand tick, so it can't be faked.
+                  <span aria-hidden="true" className="size-11 shrink-0" />
                 ) : (
                   <button
                     type="button"

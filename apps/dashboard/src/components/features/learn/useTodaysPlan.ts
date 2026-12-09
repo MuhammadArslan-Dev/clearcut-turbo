@@ -19,7 +19,9 @@ export function useTodaysPlan(course: { group_code?: string | null } | null | un
     queryKey: TODAYS_PLAN_KEY(courseId),
     queryFn: () => getTodaysPlan(courseId),
     enabled: !!courseId,
-    staleTime: 5 * 60 * 1000,
+    // Short: coming back from the daily test / a chapter must show it done (the backend reads it live) and the
+    // plan is one cached lookup there. Refetches on mount only (not on focus), so it never polls.
+    staleTime: 30 * 1000,
     gcTime: 30 * 60 * 1000,
     retry: (count, err) => count < 1 && !(isApiError(err) && err.status >= 400 && err.status < 500),
     refetchOnWindowFocus: false,
