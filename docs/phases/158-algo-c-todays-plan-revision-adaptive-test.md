@@ -2,9 +2,9 @@
 
 **Tickets:** (new, from user + client 2026-12-04: "Today's plan ko recommend karna")
 **Repos:** BE (DecisionService, revision, daily test selection) · CM (Learn page card) · RN (same WebView) · n8n (evening reminder)
-**Branch:** not created
+**Branch:** BE `phase-158-todays-plan-backend` (Part 1 + Part 2 backend, unpushed) · CM `phase-158-part2-plan-card` (unpushed)
 **Created / start date:** 2026-12-04
-**Status:** Not Started — waits for 157 (mastery + ratings).
+**Status:** In Review (Parts 1 and 2 built, tested locally, NOT merged / pushed / deployed; backend flag `TODAYS_PLAN_ENABLED` is off in production, so learners see nothing). Part 3 (adaptive daily test), the n8n reminder and the revision / mistakes screens are not started.
 
 > Smart Learning plan sections 5, 6 and 8 (Today's plan, the client's addition).
 
@@ -30,12 +30,20 @@ A student opens the app and has to decide what to do. Goal: every morning each u
 
 ## 4. Progress / completed changes
 - 2026-12-04: plan written; draft of Today's plan approved by the user (in the HTML plan, section 8).
+- Part 1 (BE): `user_question_reviews` + Leitner (`ReviewService`), `plan_cursors`, `DecisionService` (`todaysPlan`, `completeTask`), `GET /v2/learn/todays-plan`, `POST /v2/learn/todays-plan/complete`, nightly `plan:build`, flag `TODAYS_PLAN_ENABLED` (default false, 404 when off), config `config/plan.php`.
+- Part 2 (CM): NEW card "Today's plan" (`AajKaPlanCard`, `useTodaysPlan`) directly after "Today's goals", which is unchanged. Renders nothing on loading / 404 / error / empty plan.
+- 2026-12-09 local QA (real browser, real backend, fixture user) found and fixed: (1) two weak-chapter rows shared one tick, duplicate React key → tasks now carry a unique `id` (`weak_chapter:<chapter_id>`); (2) titles cut → 2-line wrap; (3) both weak-chapter rows opened the same wrong chapter → backend sends `meta.section_id`, link is `?section=S&chapter=C`; (4) header said 45 min but tasks summed to 52 → `minutes_used` is recomputed from the visible tasks; (5) POST `/complete` with a non-string `task` returned 500 → 400; (6) the Free Test never turned done from real activity → `present()` reads `daily_test_attempts` live and the hand tick is gone for that row.
+- 2026-12-09 additions (user approved): API `progress {minutes_today, streak_days}` (same rule as the home streak widget, `StreakService`), header shows time today vs the daily budget, streak chip, and a cutoff-gap chip (same Cutoff Meter data as "Today's goals", no extra request); weak-chapter rows show real mastery; plan query `staleTime` 30 s so a returning learner sees the test done.
+- 2026-12-09: rows with no real destination are switched off by config `plan.disabled_tasks` (default `revision,review_mistakes,bonus`, env `TODAYS_PLAN_DISABLED_TASKS`; also dropped from an already-cached plan). Turn them back on when their screens exist (Part 3).
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
 |---|---|---|
 | 2026-12-04 | Add "Today's plan" to the algorithm plan | Yes (client) |
-| | 🛑 D1 "Aaj ka plan" card replaces Today's goals or sits beside it? | |
+| 2026-12-09 | D1 "Aaj ka plan" card replaces Today's goals or sits beside it? | **Beside it, as a NEW card; Today's goals untouched** (user). Decide later whether to merge them |
+| 2026-12-09 | Rows without a real screen (revision, review_mistakes, bonus) | Switched off until the screens exist (me, user approved the direction); config `plan.disabled_tasks` |
+| 2026-12-09 | Free Test row: hand tick or live? | Live from `daily_test_attempts`, no hand tick (me, user approved) |
+| 2026-12-09 | Extra info on the card | Time today vs budget, streak, cutoff gap, weak-chapter mastery (user: "theek hai, banao"); revision due count / yesterday compare / "+marks earned" / tomorrow preview left for later |
 | | 🛑 D2 Daily test: same test for everyone (leaderboard) + an extra adaptive set, or fully personal? | |
 | | 🛑 D3 Evening reminder channel (push only / WhatsApp too) and quiet hours | |
 
@@ -55,4 +63,7 @@ None. One table (`user_question_reviews`), one plan table or cache, GrowthBook f
 - [ ] **Not verified:** RN app, real notification delivery.
 
 ## 9. Next steps
-After 157: user answers D1-D3; build revision + plan API first, card second, adaptive test last (A/B).
+1. User checks the card locally and approves (nothing is merged or pushed before that).
+2. Then: merge CM, push BE, and before the BE push confirm the production prerequisites (migrations for `user_question_reviews` / `plan_cursors`, `plan:build` in the Coolify scheduler, flag stays OFF until the user says go). Pushing main auto-deploys.
+3. Part 3: revision and "yesterday's mistakes" screens (then re-enable those rows), adaptive daily test (A/B), n8n evening reminder (D2, D3 still open).
+4. Open items: weak-chapter practice is not tracked, so those rows are still hand-ticked; no analytics event for plan taps yet (reuse `Content Started` with `source: todays_plan_card` + `task_key`, per the reuse-existing-events rule); real-device / RN WebView check.
