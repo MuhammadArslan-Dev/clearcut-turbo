@@ -108,6 +108,7 @@ export default function Sidebar() {
     setChapters,
     setChapter,
     setTopic,
+    selectArea,
     selectedTopic,
     selectedPaperId,
     progressByTopicId,
@@ -152,6 +153,10 @@ export default function Sidebar() {
   useEffect(() => {
     if (!syllabus?.chapters?.length) return;
     let state = syllabus.state;
+    // A linked chapter that sits under ANOTHER area tab than the one showing (CTET Social Science: Geography /
+    // Civics / History / Economics): the tab must move to it, or the "first chapter of the filtered list" rule
+    // below swaps the linked chapter for the first one of the visible tab.
+    let linkedAreaMove: { area: NonNullable<typeof selectedArea>; chapter: Chapter; topicId?: number } | null = null;
     const openedWith = openedRef.current;
     if (!urlParamsApplied.current && openedWith && (openedWith.chapter || openedWith.topic)) {
       // Apply only to the section the link points at. The first syllabus to arrive can be the resume
@@ -174,9 +179,24 @@ export default function Sidebar() {
           ...(openedWith.topic && { topic_id: Number(openedWith.topic) }),
         };
         urlParamsApplied.current = true;
+        const sectionAreas = selectedSection?.areas?.areas ?? [];
+        const linkedArea = chapterOf.area ? sectionAreas.find((a) => a.name === chapterOf.area) : undefined;
+        const shownAreaId = selectedArea?.id ?? sectionAreas[0]?.id;
+        if (linkedArea && linkedArea.id !== shownAreaId) {
+          linkedAreaMove = { area: linkedArea, chapter: chapterOf, topicId: openedWith.topic ? Number(openedWith.topic) : undefined };
+        }
       }
     }
     setChapters(syllabus.chapters, state);
+    if (linkedAreaMove) {
+      // selectArea clears the chapter/topic, so pick the linked ones again right after it.
+      selectArea(linkedAreaMove.area);
+      setChapter(linkedAreaMove.chapter);
+      const linkedTopic = linkedAreaMove.topicId
+        ? flattenTopics(linkedAreaMove.chapter.topics).find((tp) => tp.id === linkedAreaMove!.topicId)
+        : undefined;
+      if (linkedTopic) setTopic(linkedTopic);
+    }
   }, [syllabus]);
 
   // Reset scroll on section change
