@@ -45,7 +45,7 @@ export function useCompleteTodaysPlanTask(courseId: string) {
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<TodaysPlan>(key);
       if (prev) {
-        const tasks = prev.tasks.map((t) => (t.key === task ? { ...t, done: true } : t));
+        const tasks = prev.tasks.map((t) => ((t.id ?? t.key) === task ? { ...t, done: true } : t));
         qc.setQueryData<TodaysPlan>(key, { ...prev, tasks, all_done: tasks.every((t) => t.done) });
       }
       return { prev };

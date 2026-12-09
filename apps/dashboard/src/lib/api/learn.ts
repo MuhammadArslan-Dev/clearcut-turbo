@@ -74,7 +74,9 @@ export type TodaysPlanReasonKey =
   | "bonus";
 
 export interface TodaysPlanTask {
-  /** Task type; also the id sent to the complete endpoint (one task per key per day). */
+  /** Unique id within the plan (e.g. `weak_chapter:36`); sent to the complete endpoint. Older cached plans lack it: fall back to `key`. */
+  id?: string;
+  /** Task type (several rows can share one, e.g. two weak chapters). */
   key: TodaysPlanTaskKey | string;
   minutes: number;
   reason_key: TodaysPlanReasonKey | string;

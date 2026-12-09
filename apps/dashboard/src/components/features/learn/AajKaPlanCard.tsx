@@ -201,7 +201,7 @@ export default function AajKaPlanCard() {
           const reason = reasonOf(task);
           return (
             <li
-              key={task.key}
+              key={task.id ?? task.key}
               data-task={task.key}
               data-done={task.done ? "true" : "false"}
               className={clsx(
@@ -238,16 +238,16 @@ export default function AajKaPlanCard() {
                     <TaskIcon size={18} strokeWidth={2.2} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-start gap-2">
                       <span
                         className={clsx(
-                          "min-w-0 truncate heading-small !font-bold leading-6",
+                          "min-w-0 flex-1 line-clamp-2 break-words heading-small !font-bold leading-6",
                           task.done ? "text-surface-gray-muted" : "text-surface-gray-normal",
                         )}
                       >
                         {title}
                       </span>
-                      <span className="inline-flex shrink-0 items-center gap-0.5 body-xsmall !font-semibold tabular-nums text-surface-gray-muted">
+                      <span className="mt-1 inline-flex shrink-0 items-center gap-0.5 body-xsmall !font-semibold tabular-nums text-surface-gray-muted">
                         <Clock size={11} aria-hidden={true} />
                         {t("minutes", { n: task.minutes })}
                       </span>
@@ -275,7 +275,7 @@ export default function AajKaPlanCard() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => complete(task.key)}
+                    onClick={() => complete(task.id ?? task.key)}
                     aria-label={t("markDone", { title })}
                     title={t("markDoneShort")}
                     data-testid="aaj-ka-plan-tick"
@@ -301,7 +301,7 @@ export default function AajKaPlanCard() {
                 </div>
               )}
 
-              {failedKey === task.key && !task.done && (
+              {failedKey === (task.id ?? task.key) && !task.done && (
                 <p role="alert" className="mt-1 px-1 body-xsmall !font-semibold text-[var(--color-danger)]">
                   {t("saveFailed")}
                 </p>
