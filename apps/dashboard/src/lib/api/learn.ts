@@ -46,3 +46,78 @@ export async function getLearnMastery(course: string): Promise<LearnMasteryData>
   );
   return res.data;
 }
+
+/**
+ * Phase 158: "Today's plan" (`GET /v2/learn/todays-plan?course=CODE`, own data only). 3-5 tasks in priority order,
+ * built once a day (IST) by the backend DecisionService and cached there. 404 while TODAYS_PLAN_ENABLED is off or
+ * the course is not the caller's, so the hook has no data and the Learn card renders nothing (see useTodaysPlan).
+ */
+export type TodaysPlanTaskKey =
+  | "daily_test"
+  | "revision"
+  | "weak_chapter"
+  | "new_chapter"
+  | "mock"
+  | "review_mistakes"
+  | "pick_next_exam"
+  | "bonus";
+
+export type TodaysPlanReasonKey =
+  | "streak_at_risk"
+  | "daily_test_pending"
+  | "revision_due"
+  | "weak_chapter"
+  | "new_chapter"
+  | "review_mistakes"
+  | "mock"
+  | "pick_next_exam"
+  | "bonus";
+
+export interface TodaysPlanTask {
+  /** Task type; also the id sent to the complete endpoint (one task per key per day). */
+  key: TodaysPlanTaskKey | string;
+  minutes: number;
+  reason_key: TodaysPlanReasonKey | string;
+  done: boolean;
+  /** revision {due_count}, weak_chapter {chapter_id,name,mastery,label}, review_mistakes {wrong_count}; others may vary. */
+  meta?: {
+    due_count?: number;
+    wrong_count?: number;
+    chapter_id?: number;
+    name?: string;
+    mastery?: number;
+    label?: MasteryLabel | string;
+    [k: string]: unknown;
+  };
+}
+
+export interface TodaysPlan {
+  course: string;
+  exam_id: number;
+  version: string;
+  /** YYYY-MM-DD in IST. */
+  date: string;
+  days_to_exam: number | null;
+  stage: string;
+  budget_minutes: number;
+  minutes_used: number;
+  streak_at_risk: boolean;
+  tasks: TodaysPlanTask[];
+  all_done: boolean;
+}
+
+export async function getTodaysPlan(course: string): Promise<TodaysPlan> {
+  const res = await apiFetch<{ data: TodaysPlan }>(`/v2/learn/todays-plan?course=${encodeURIComponent(course)}`);
+  return res.data;
+}
+
+/** Tick one task (idempotent on the backend) and get the refreshed plan. No network-level retry: one request per tap. */
+export async function completeTodaysPlanTask(course: string, task: string): Promise<TodaysPlan> {
+  const res = await apiFetch<{ data: TodaysPlan }>(
+    "/v2/learn/todays-plan/complete",
+    { method: "POST", body: JSON.stringify({ course, task }) },
+    undefined,
+    { retries: 0 },
+  );
+  return res.data;
+}
