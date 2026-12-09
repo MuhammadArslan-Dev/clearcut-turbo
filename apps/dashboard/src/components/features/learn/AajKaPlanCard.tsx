@@ -126,6 +126,8 @@ export default function AajKaPlanCard() {
     }
   };
   const reasonOf = (task: TodaysPlanTask): string | null => {
+    // A finished row no longer says why it was suggested (it read "test is still waiting" after the test was done).
+    if (task.done) return null;
     // A weak chapter shows its real mastery instead of the generic line.
     if (task.key === "weak_chapter" && task.reason_key === "weak_chapter" && typeof task.meta?.mastery === "number") {
       return t("reason.weakChapterMastery", { pct: Math.round(task.meta.mastery) });
@@ -286,30 +288,29 @@ export default function AajKaPlanCard() {
                     <TaskIcon size={18} strokeWidth={2.2} />
                   </span>
                   <span className="min-w-0 flex-1">
+                    {/* The title gets the whole width (a chapter name is the point of the row); minutes sit beside the why-line. */}
+                    <span
+                      className={clsx(
+                        "line-clamp-3 break-words heading-small !font-bold leading-6",
+                        task.done ? "text-surface-gray-muted" : "text-surface-gray-normal",
+                      )}
+                    >
+                      {title}
+                    </span>
                     <span className="flex items-start gap-2">
+                      {reason && (
+                        <span className="min-w-0 flex-1 line-clamp-2 body-small !font-medium text-brand">{reason}</span>
+                      )}
                       <span
                         className={clsx(
-                          "min-w-0 flex-1 line-clamp-2 break-words heading-small !font-bold leading-6",
-                          task.done ? "text-surface-gray-muted" : "text-surface-gray-normal",
+                          "inline-flex shrink-0 items-center gap-0.5 body-xsmall !font-semibold tabular-nums text-surface-gray-muted",
+                          reason ? "mt-0.5" : "",
                         )}
                       >
-                        {title}
-                      </span>
-                      <span className="mt-1 inline-flex shrink-0 items-center gap-0.5 body-xsmall !font-semibold tabular-nums text-surface-gray-muted">
                         <Clock size={11} aria-hidden={true} />
                         {t("minutes", { n: task.minutes })}
                       </span>
                     </span>
-                    {reason && (
-                      <span
-                        className={clsx(
-                          "line-clamp-2 body-small !font-medium",
-                          task.done ? "text-surface-gray-muted" : "text-brand",
-                        )}
-                      >
-                        {reason}
-                      </span>
-                    )}
                   </span>
                   {!isNext && !task.done && (
                     <ChevronRightIcon width={16} strokeWidth={2.5} className="shrink-0 text-surface-gray-muted" aria-hidden="true" />
