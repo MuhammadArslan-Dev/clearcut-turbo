@@ -204,25 +204,22 @@ function FieldError({ id, message }: { id: string; message: string }) {
 }
 
 /**
- * Footer: one full-width Save using the app's own MainButton (no Cancel button; the sheet's X closes it). Save is
- * drawn in MainButton's grey `notReady` state until there is a valid change, but stays tappable so the tap shows why
- * (DEVELOPMENT_RULES 3.1: no dead submit taps); `loading` shows its spinner while saving.
+ * Footer: one full-width Save using the app's own MainButton (no Cancel button; the sheet's X closes it). Nothing
+ * changed yet: MainButton's own light-blue `disabled` state. Changed (even if invalid) it is the normal blue button, so
+ * a tap on an invalid value still shows why (DEVELOPMENT_RULES 3.1: no dead submit taps); `loading` = spinner.
  */
 function SheetFooter({
   changed,
-  valid,
   isSaving,
   onSave,
   className = "",
 }: {
   changed: boolean;
-  valid: boolean;
   isSaving: boolean;
   onSave: () => void;
   className?: string;
 }) {
   const profileT = useTranslations("profile");
-  const looksEnabled = changed && valid && !isSaving;
   return (
     <div
       className={`flex shrink-0 flex-col gap-2 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-5 ${className}`}
@@ -234,8 +231,7 @@ function SheetFooter({
         fullWidth
         showIcon={false}
         rounded="50px"
-        notReady={!looksEnabled}
-        onNotReadyTap={onSave}
+        disabled={!changed}
         loading={isSaving}
         onClick={onSave}
       />
@@ -382,7 +378,7 @@ function FieldSheetBody({
         )}
       </div>
 
-      <SheetFooter changed={changed} valid={valid} isSaving={isSaving} onSave={() => void handleSave()} className="pt-5" />
+      <SheetFooter changed={changed} isSaving={isSaving} onSave={() => void handleSave()} className="pt-5" />
     </form>
   );
 }
@@ -589,7 +585,6 @@ function AllFieldsSheetBody({
 
       <SheetFooter
         changed={changed}
-        valid={valid}
         isSaving={isSaving}
         onSave={() => void handleSave()}
         className="border-t border-[var(--border-gray-subtle)] bg-white"
