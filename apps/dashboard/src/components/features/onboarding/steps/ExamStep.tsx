@@ -254,7 +254,7 @@ export default function ExamStep({
 
   return (
     <MainContainer maxWidth={"max-w-[850px]"} padding="md:py-6" className="md:flex md:min-h-dvh md:flex-col md:justify-center">
-      <div className="flex flex-col gap-2 pb-[60px] md:pb-0">
+      <div className="flex flex-col gap-2 pb-[84px]">
         <StepIndicatorCard
           data={steps}
           currentStep={currentStep}
@@ -266,7 +266,7 @@ export default function ExamStep({
 
         {/* 🔹 Filters */}
         {/* Phone: the state filters stay pinned to the top while the exam list scrolls under them. */}
-        <div className="sticky top-0 z-10 bg-white p-3 flex flex-col gap-2 shadow-[0_1px_0_var(--color-border-gray-subtle)] md:static md:shadow-none">
+        <div className="sticky top-0 z-10 bg-white p-3 flex flex-col gap-2 shadow-[0_1px_0_var(--color-border-gray-subtle)]">
           <div className="flex gap-2 overflow-x-auto pb-2 -mx-3 px-4">
             {isLoading ? (
               // Varied widths (not one repeated size) so the placeholder row
@@ -342,8 +342,8 @@ export default function ExamStep({
         </div>
 
         {/* 🔹 Bottom Button */}
-        <div className="py-2 px-4 bg-white fixed bottom-0 left-0 right-0 md:static">
-          <div className="flex flex-col gap-2 items-center">
+        <div className="py-2 px-4 bg-white fixed bottom-0 left-0 right-0 z-10 shadow-[0_-1px_0_var(--color-border-gray-subtle)]">
+          <div className="mx-auto flex max-w-[850px] flex-col items-center gap-2">
             {enrollError && (
               <p role="alert" className="body-small text-center text-red-500 w-full max-w-[400px]">
                 {errorT(enrollError)}
