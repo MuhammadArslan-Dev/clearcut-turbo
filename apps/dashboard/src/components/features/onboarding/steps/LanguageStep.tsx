@@ -1,6 +1,7 @@
 // app/onboarding/steps/LanguageStep.tsx
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
+import { preconnect } from "react-dom";
 import { highlightTextUtil } from "@/utils/text/highlightTextUtil";
 import MainContainer from "@/components/ui/main-container";
 import OnboardingBackdrop from "../OnboardingBackdrop";
@@ -16,6 +17,9 @@ import MainButton from "@/components/ui/button/main-button";
 
 const LANGUAGES = LANGUAGE_OPTIONS;
 
+/** The exam logos of the next step live on this S3 host: open the connection now (while the learner picks a language). */
+const EXAM_LOGO_ORIGIN = "https://cc-teaching-content-ind.s3.dualstack.ap-south-1.amazonaws.com";
+
 export default function LanguageStep({
   data,
   steps,
@@ -25,6 +29,7 @@ export default function LanguageStep({
   goBack,
   isFirst,
 }: StepProps) {
+  preconnect(EXAM_LOGO_ORIGIN);
   const { switchLanguage } = useLanguageSwitch();
   const searchParams = useSearchParams();
 
@@ -83,7 +88,7 @@ export default function LanguageStep({
                 unoptimized
               />
               <div className="heading-xlarge !font-bold text-surface-gray-normal text-center">
-                {t("Onboarding.language.welcome_to")} <span className="text-brand">Clear Cutoff</span>
+                {t("Onboarding.language.welcome_to")} <span className="text-brand" translate="no">Clear&nbsp;Cutoff</span>
               </div>
             </div>
             <div className="px-4 py-3">

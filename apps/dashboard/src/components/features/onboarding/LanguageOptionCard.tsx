@@ -37,7 +37,7 @@ export default function LanguageOptionCard({
       role="radio"
       aria-checked={selected}
       onClick={onSelect}
-      className={`relative flex cursor-pointer items-center gap-3 rounded-[8px] border px-4 text-left transition ${
+      className={`relative flex cursor-pointer items-center gap-3 rounded-[8px] border px-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand)] ${
         responsive ? "py-3 md:flex-col md:gap-3 md:px-4 md:py-5 md:text-center" : "py-2"
       } ${
         selected
