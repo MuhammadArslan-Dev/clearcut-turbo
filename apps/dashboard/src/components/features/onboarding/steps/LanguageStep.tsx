@@ -80,6 +80,9 @@ export default function LanguageStep({
         <div className="px-3 py-4 space-y-3">
           <div className="flex flex-col gap-8 items-center">
             <div className="px-4 pt-4 flex flex-col items-center gap-4">
+              <div className="heading-xlarge !font-bold text-surface-gray-normal text-center">
+                {t("Onboarding.language.welcome_to")} <span className="text-brand">Clear Cutoff</span>
+              </div>
               <Image
                 src={"/logos/clear_cutoff_logo.png"}
                 width={239}
@@ -89,9 +92,6 @@ export default function LanguageStep({
                 priority
                 unoptimized
               />
-              <div className="heading-xlarge !font-bold text-surface-gray-normal text-center">
-                {t("Onboarding.language.welcome_to")} <span className="text-brand">Clear Cutoff</span>
-              </div>
             </div>
             <div className="px-4 py-3">
               <div className="heading-large !font-bold text-surface-gray-normal text-center">
