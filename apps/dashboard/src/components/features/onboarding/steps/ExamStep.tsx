@@ -28,6 +28,7 @@ import { needsLevelChoice } from "@/lib/onboarding/levelChoice";
 import { groupExams, type DatedExam } from "@/lib/dashboard/examsCalendar";
 import { dateFormatter, type TicketKind } from "@/components/features/exams-tab/ExamTicket";
 import ExamPickCard from "../ExamPickCard";
+import SectionBand from "@/components/features/exams-tab/SectionBand";
 
 // Completion animation after enrolling (phase 84). Set NEXT_PUBLIC_LEGACY_ONBOARDING=true (and rebuild) to go back to the
 // plain redirect; nothing else needs to change.
@@ -298,11 +299,11 @@ export default function ExamStep({
         </div>
 
         {/* 🔹 Exam Cards */}
-        <div role="radiogroup" aria-label={t("Onboarding.exam.select_exam")} className="bg-white px-3 py-4 mb-3.5 md:mb-0">
+        <div role="radiogroup" aria-label={t("Onboarding.exam.select_exam")} className="bg-white pb-1 mb-3.5 md:mb-0">
           {isLoading ? (
             // Mirrors the real card 1:1 (same padding/radius/border, logo + two lines + radio) so nothing shifts
             // height when the real data swaps in, and enough of them (6) to fill a 2-row grid on desktop.
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 px-3 pb-3 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <Card key={i} padding={"10px 12px"} borderRadius={8} bgcolor="white" bordercolor="#eee">
                   <div className="flex items-center gap-3">
@@ -318,30 +319,23 @@ export default function ExamStep({
               ))}
             </div>
           ) : error ? (
-            <p className="text-sm text-red-500">Failed to load exams.</p>
+            <p className="px-3 text-sm text-red-500">Failed to load exams.</p>
           ) : (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col">
               {pinned && (
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 px-3 pb-1 pt-3 md:grid-cols-2 lg:grid-cols-3">
                   <ExamPickCard item={pinned.item} kind={pinned.kind} selected={data?.exam?.exam_id === pinned.item.exam.exam_id} onSelect={selectExam} />
                 </div>
               )}
+              {/* The Exams tab's coloured sections (red = this month, blue = later months, grey = TBA, held). */}
               {sections.map((sec) => (
-                <section key={sec.key} aria-label={sec.title}>
-                  <h3 className="mb-2 flex items-center gap-2 body-small !font-bold uppercase tracking-wide text-surface-gray-muted">
-                    <span
-                      aria-hidden="true"
-                      className={`size-2 rounded-full ${sec.kind === "soon" ? "bg-[var(--color-danger)]" : sec.kind === "later" ? "bg-brand" : "bg-surface-gray-muted"}`}
-                    />
-                    {sec.title}
-                    <span className="font-normal normal-case tracking-normal">({sec.items.length})</span>
-                  </h3>
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                <SectionBand key={sec.key} band={sec.kind} label={`${sec.title} (${sec.items.length})`}>
+                  <div className="mt-2.5 grid grid-cols-1 gap-3 px-3 md:grid-cols-2 md:px-4 lg:grid-cols-3">
                     {sec.items.map((it) => (
                       <ExamPickCard key={it.exam.exam_id ?? it.exam.id} item={it} kind={sec.kind} selected={data?.exam?.exam_id === it.exam.exam_id} onSelect={selectExam} />
                     ))}
                   </div>
-                </section>
+                </SectionBand>
               ))}
             </div>
           )}
