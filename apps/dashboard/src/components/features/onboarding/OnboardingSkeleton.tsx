@@ -17,7 +17,7 @@ export default function OnboardingSkeleton() {
           <div className="flex flex-col gap-8 items-center">
             {/* Logo + "Welcome to Clear Cutoff" — same wrapper as LanguageStep */}
             <div className="px-4 pt-4 flex flex-col items-center gap-4">
-              <Skeleton variant="rectangular" width={300} height={34} borderRadius={4} />
+              <Skeleton variant="rectangular" width={150} height={34} borderRadius={4} />
               <Image
                 src={"/logos/clear_cutoff_logo.png"}
                 width={239}

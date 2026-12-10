@@ -81,7 +81,7 @@ export default function LanguageStep({
           <div className="flex flex-col gap-8 items-center">
             <div className="px-4 pt-4 flex flex-col items-center gap-4">
               <div className="heading-xlarge !font-bold text-surface-gray-normal text-center">
-                {t("Onboarding.language.welcome_to")} <span className="text-brand">Clear Cutoff</span>
+                {t("Onboarding.language.welcome_to")}
               </div>
               <Image
                 src={"/logos/clear_cutoff_logo.png"}
