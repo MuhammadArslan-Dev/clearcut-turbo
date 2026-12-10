@@ -10,6 +10,7 @@ import { Check } from "lucide-react";
  * 16px brand tick badge with a 2px white border at the bottom-right corner (-2px). The disc shows the exam's REAL
  * `logo_url` (contain, on white); initials on the brand colour only when there is no logo or it fails to load.
  * `size` = phone size, `mdSize` = desktop size (My exams card 44 / 50). `bordered` = the story circles' 2px white border.
+ * `badge={false}` drops the tick badge (the onboarding exam list, where a tick means "selected").
  */
 export default function ExamLogo({
   src,
@@ -17,12 +18,14 @@ export default function ExamLogo({
   size = 48,
   mdSize,
   bordered = false,
+  badge = true,
 }: {
   src?: string | null;
   name?: string | null;
   size?: number;
   mdSize?: number;
   bordered?: boolean;
+  badge?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const initials = (name ?? "").replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase() || "?";
@@ -55,9 +58,11 @@ export default function ExamLogo({
         )}
         <span className="pointer-events-none absolute inset-0 rounded-full ring-[3px] ring-inset ring-white/35" />
       </span>
-      <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-brand text-white">
-        <Check size={8} strokeWidth={4} aria-hidden="true" />
-      </span>
+      {badge && (
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-brand text-white">
+          <Check size={8} strokeWidth={4} aria-hidden="true" />
+        </span>
+      )}
     </span>
   );
 }
