@@ -3,12 +3,22 @@
 import React, { memo, useMemo } from "react";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
+import Image from "next/image";
 import { Check, Flame, Star, X } from "lucide-react";
 import { useLearningStreak } from "@/hooks/course/useLearningStreak";
 import { LEARN_CARD, LEARN_SOFT } from "@/components/features/learn/styles";
 import { calendarWeek } from "./weekOf";
 
 export { STREAK_QUERY_KEY } from "@/hooks/course/useLearningStreak";
+
+/**
+ * The flame mascot's mood (ChatGPT "Variation B – Friendly & Motivating", 2026-12-10), one small transparent webp each:
+ * no streak yet = sleepy, a streak that ended (best > 0, current 0) = broken, then hopeful (1-2), happy (3-6),
+ * excited (7-29) and champion with a crown (30+).
+ */
+type FlameMood = "sleepy" | "broken" | "hopeful" | "happy" | "excited" | "champion";
+const flameMood = (current: number, best: number): FlameMood =>
+  current <= 0 ? (best > 0 ? "broken" : "sleepy") : current <= 2 ? "hopeful" : current <= 6 ? "happy" : current <= 29 ? "excited" : "champion";
 
 /**
  * Learn page streak + daily goal (Design #11, "Streak + daily goal"), all from `GET /v2/streak`:
@@ -38,17 +48,23 @@ const LearningStreak: React.FC<{
   const todayIdx = week ? week.findIndex((d) => d.day.toLowerCase() === "today") : -1;
   const doneDays = week?.filter((d) => d.completed).length ?? 0;
 
+  const mood = flameMood(current, best);
   const subtitle = best > 0 ? t(current > 0 ? "sgBestActive" : "sgBestZero", { best }) : t("sgStartNow");
 
   return (
-    <section className={LEARN_CARD} data-testid="streak-goal-card" aria-label={tl("title")}>
-      <div className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-[14px] bg-amber-100 text-amber-600">
-          <Flame size={20} aria-hidden="true" />
-          <span className="body-xsmall !font-bold leading-none tabular-nums">{current}</span>
-        </span>
+    <section className={LEARN_CARD} data-testid="streak-goal-card" data-mood={mood} aria-label={tl("title")}>
+      <div className="flex items-center gap-4">
+        <Image
+          src={`/images/streak/flame-${mood}.webp`}
+          alt=""
+          width={96}
+          height={96}
+          unoptimized
+          priority
+          className="h-[72px] w-[72px] shrink-0 object-contain"
+        />
         <div className="min-w-0 flex-1">
-          <p className="heading-medium !font-bold text-surface-gray-normal">{tl("day", { streak: current })}</p>
+          <p className="heading-large !font-bold text-surface-gray-normal">{tl("day", { streak: current })}</p>
           <p className="body-small !font-normal text-surface-gray-subtle">{subtitle}</p>
         </div>
       </div>
@@ -82,37 +98,39 @@ const LearningStreak: React.FC<{
             <p className="body-medium flex-1 !font-bold text-surface-gray-normal">{t("sgWeek")}</p>
             <span className="body-xsmall text-surface-gray-subtle">{t("sgWeekCount", { done: doneDays, total: 7 })}</span>
           </div>
-          <div className="grid grid-cols-7 gap-1.5">
+          {/* Round day markers under their weekday letter: done = light green with a green tick, today = blue ring (flame, or the tick
+              once done), missed = light red with a red x, still to come = dashed outline. */}
+          <div className="grid grid-cols-7 gap-1">
             {week.map((d, i) => {
               const isToday = d.day.toLowerCase() === "today";
               const [y, m, dd] = d.date.split("-").map(Number);
               const label = t("weekdayShort", { d: String(new Date(Date.UTC(y, m - 1, dd)).getUTCDay()) });
               const future = i > todayIdx;
               return (
-                <div
-                  key={d.date}
-                  className={clsx(
-                    "flex h-[46px] flex-col items-center justify-center gap-px rounded-[9px] border-[1.5px] body-xsmall !font-bold",
-                    d.completed
-                      ? "border-[var(--color-success)] bg-[var(--color-success)] text-white"
-                      : isToday
-                        ? "border-brand bg-[var(--color-primary-bg-soft)] text-brand"
-                        : future
-                          ? "border-gray-200 bg-white text-surface-gray-muted"
-                          : "border-gray-200 bg-white text-surface-gray-subtle",
-                  )}
-                  aria-label={`${label}${d.completed ? " ✓" : ""}`}
-                >
-                  <span>{label}</span>
-                  {d.completed ? (
-                    <Check size={12} strokeWidth={3} aria-hidden="true" />
-                  ) : isToday ? (
-                    <Flame size={12} aria-hidden="true" />
-                  ) : future ? (
-                    <i className="block h-2.5" />
-                  ) : (
-                    <X size={10} strokeWidth={3} className="text-gray-300" aria-hidden="true" />
-                  )}
+                <div key={d.date} className="flex flex-col items-center gap-1.5" aria-label={`${label}${d.completed ? " ✓" : ""}`}>
+                  <span className={clsx("body-xsmall !font-bold", isToday ? "text-brand" : "text-surface-gray-muted")}>{label}</span>
+                  <span
+                    className={clsx(
+                      "grid size-9 place-items-center rounded-full border-2",
+                      d.completed
+                        ? "border-[var(--color-success)] bg-[var(--color-success-bg-soft)] text-[var(--color-success-strong)]"
+                        : isToday
+                          ? "border-brand bg-[var(--color-primary-bg-soft)] text-brand"
+                          : future
+                            ? "border-dashed border-gray-200 bg-white"
+                                            : "border-transparent bg-[var(--color-danger-bg-soft)] text-[var(--color-danger)]",
+                      isToday && "ring-2 ring-brand/30 ring-offset-2",
+                    )}
+                    aria-hidden="true"
+                  >
+                    {d.completed ? (
+                      <Check size={16} strokeWidth={3.5} />
+                    ) : isToday ? (
+                      <Flame size={16} />
+                    ) : future ? null : (
+                      <X size={12} strokeWidth={3} />
+                    )}
+                  </span>
                 </div>
               );
             })}
@@ -121,7 +139,7 @@ const LearningStreak: React.FC<{
       )}
 
       {!goalDone && (
-        <p className="body-small mt-2.5 text-center !font-semibold text-amber-600">
+        <p className="body-small mt-3 rounded-lg bg-[var(--color-primary-bg-soft)] px-3 py-2.5 text-center !font-semibold text-brand">
           {t("sgNudge")} <span aria-hidden="true">🔥</span>
         </p>
       )}
