@@ -1,17 +1,15 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
-import Image from "next/image";
 import StepIndicatorCard from "../indicator/StepIndicatorCard";
 import Skeleton from "@clearcut/ui/skeleton";
 import { Card } from "@clearcut/ui/card";
-import CheckIcon from "@/components/ui/icons/check-icon";
 import { useExams } from "@/hooks/onboarding/useExams";
 import { Exam } from "@/types/Exam";
 import { StepProps } from "@/types/onboarding/onboarding";
 import MainContainer from "@/components/ui/main-container";
 import { useRouter } from "@/i18n/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics/browser";
 import useButtonArrowAnimation from "@/hooks/useButtonArrowAnimation";
 import { RotatingBadge } from "@/components/ui/animation/RotatingBadge";
@@ -27,30 +25,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LEVELS_QUERY_KEY, prefetchLevels } from "@/hooks/onboarding/useLevels";
 import type { Level } from "@/lib/api/onboarding";
 import { needsLevelChoice } from "@/lib/onboarding/levelChoice";
+import { groupExams, type DatedExam } from "@/lib/dashboard/examsCalendar";
+import { dateFormatter, type TicketKind } from "@/components/features/exams-tab/ExamTicket";
+import ExamPickCard from "../ExamPickCard";
+import SectionBand from "@/components/features/exams-tab/SectionBand";
 
 // Completion animation after enrolling (phase 84). Set NEXT_PUBLIC_LEGACY_ONBOARDING=true (and rebuild) to go back to the
 // plain redirect; nothing else needs to change.
 const USE_COMPLETION_MOTION = process.env.NEXT_PUBLIC_LEGACY_ONBOARDING !== "true";
 const ENROLL_TIMEOUT_MS = 40_000;
-
-/**
- * The exam's logo from the backend (`logo_url`, a small webp on S3) in a fixed 40px tile, so the card never changes
- * height whether the logo is there, still loading or missing. Exams without a logo (or whose image fails to load) show
- * their first letters on a soft brand tile instead.
- */
-function ExamLogo({ exam }: { exam: Exam }) {
-  const [failed, setFailed] = useState(false);
-  const initials = (exam.short_name ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
-  return (
-    <span className="relative -ml-2 grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg" aria-hidden="true">
-      {exam.logo_url && !failed ? (
-        <Image src={exam.logo_url} alt="" width={40} height={40} unoptimized className="size-full object-contain p-0.5" onError={() => setFailed(true)} />
-      ) : (
-        <span className="grid size-full place-items-center bg-[var(--color-primary-bg-soft)] body-small !font-bold text-[var(--color-brand-dark)]">{initials}</span>
-      )}
-    </span>
-  );
-}
 
 export default function ExamStep({
   data,
@@ -61,6 +44,7 @@ export default function ExamStep({
   goBack,
 }: StepProps) {
   const t = useTranslations("");
+  const locale = useLocale();
   const queryClient = useQueryClient();
   // The wizard adds a "level" step when flag `onboarding_level_step` is on (CC-81). Without it: enrol here, as before.
   const levelStepOn = steps.some((s) => s.id === "level");
@@ -144,23 +128,34 @@ export default function ExamStep({
     }
   }, [exams, selectExam]);
 
-  // 🔹 Pin the parameter-selected exam to the top of the list, once, on
-  // initial load only. This is keyed off `initialPinnedCode` (set once above)
-  // rather than `data.exam` — the previous version re-pinned on every
-  // selection, so manually picking a different exam afterwards reshuffled
-  // the whole list. Selecting a different exam still updates `data.exam`
-  // (for the checkmark/highlight below) but no longer changes the order.
-  const orderedExams = useMemo(() => {
-    if (!initialPinnedCode) return filteredExams2;
-    const pinnedIndex = filteredExams2.findIndex(
-      (exam) => exam.short_name?.toLowerCase() === initialPinnedCode,
-    );
-    if (pinnedIndex <= 0) return filteredExams2;
-    const reordered = filteredExams2.slice();
-    const [pinned] = reordered.splice(pinnedIndex, 1);
-    reordered.unshift(pinned);
-    return reordered;
-  }, [filteredExams2, initialPinnedCode]);
+  // 🔹 The Exams tab's calendar grouping (This month -> later months -> Date to be announced -> Held), so each card
+  // can say how many days are left. The exam that arrived via `?course=` (initialPinnedCode, set once above) is
+  // lifted out of its group and shown first, selected, exactly as before; picking another exam never reshuffles.
+  const { pinned, sections } = useMemo(() => {
+    const g = groupExams(filteredExams2);
+    const holder: { pinned: { item: DatedExam<Exam>; kind: TicketKind } | null } = { pinned: null };
+    const take = (items: DatedExam<Exam>[], kind: TicketKind) =>
+      items.filter((it) => {
+        if (initialPinnedCode && !holder.pinned && it.exam.short_name?.toLowerCase() === initialPinnedCode) {
+          holder.pinned = { item: it, kind };
+          return false;
+        }
+        return true;
+      });
+    const list: { key: string; kind: TicketKind; title: string; items: DatedExam<Exam>[] }[] = [
+      { key: "soon", kind: "soon", title: t("examType.thisMonth"), items: take(g.thisMonth, "soon") },
+      ...g.later.map((m) => ({
+        key: m.key,
+        kind: "later" as const,
+        title: dateFormatter(locale, { month: "long", year: "numeric" }).format(new Date(Date.UTC(m.year, m.month, 1))),
+        items: take(m.items, "later"),
+      })),
+      { key: "tba", kind: "tba", title: t("examType.dateTba"), items: take(g.tba, "tba") },
+      { key: "held", kind: "held", title: t("examType.held"), items: take(g.held, "held") },
+    ];
+    return { pinned: holder.pinned, sections: list.filter((x) => x.items.length > 0) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredExams2, initialPinnedCode, locale]);
 
   const isLoading = loading && !error;
 
@@ -259,7 +254,7 @@ export default function ExamStep({
 
   return (
     <MainContainer maxWidth={"max-w-[850px]"} padding="md:py-6" className="md:flex md:min-h-dvh md:flex-col md:justify-center">
-      <div className="flex flex-col gap-2 pb-[60px] md:pb-0">
+      <div className="flex flex-col gap-2 pb-[84px]">
         <StepIndicatorCard
           data={steps}
           currentStep={currentStep}
@@ -271,7 +266,7 @@ export default function ExamStep({
 
         {/* 🔹 Filters */}
         {/* Phone: the state filters stay pinned to the top while the exam list scrolls under them. */}
-        <div className="sticky top-0 z-10 bg-white p-3 flex flex-col gap-2 shadow-[0_1px_0_var(--color-border-gray-subtle)] md:static md:shadow-none">
+        <div className="sticky top-0 z-10 bg-white p-3 flex flex-col gap-2 shadow-[0_1px_0_var(--color-border-gray-subtle)]">
           <div className="flex gap-2 overflow-x-auto pb-2 -mx-3 px-4">
             {isLoading ? (
               // Varied widths (not one repeated size) so the placeholder row
@@ -304,82 +299,51 @@ export default function ExamStep({
         </div>
 
         {/* 🔹 Exam Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 px-3 py-4 bg-white mb-3.5 md:mb-0">
+        <div role="radiogroup" aria-label={t("Onboarding.exam.select_exam")} className="bg-white pb-1 mb-3.5 md:mb-0">
           {isLoading ? (
-            // Mirrors the real card 1:1 — same padding/radius/border and the
-            // same two-line-plus-indicator shape — so nothing shifts height
-            // when the real data swaps in, and enough of them (6, a full
-            // 2-row grid on desktop) to fill the space real results would.
-            Array.from({ length: 6 }).map((_, i) => (
-              <Card
-                key={i}
-                padding={"8px 20px"}
-                borderRadius={8}
-                bgcolor="white"
-                bordercolor="#eee"
-              >
-                <div className="flex justify-between items-center w-full">
+            // Mirrors the real card 1:1 (same padding/radius/border, logo + two lines + radio) so nothing shifts
+            // height when the real data swaps in, and enough of them (6) to fill a 2-row grid on desktop.
+            <div className="grid grid-cols-1 gap-3 px-3 pb-3 md:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Card key={i} padding={"10px 12px"} borderRadius={8} bgcolor="white" bordercolor="#eee">
                   <div className="flex items-center gap-3">
-                    <Skeleton variant="rectangular" width={40} height={40} borderRadius={8} />
-                    <div className="flex flex-col gap-1.5 py-1">
-                      <Skeleton variant="rectangular" width={110} height={20} borderRadius={4} />
-                      <Skeleton variant="rectangular" width={80} height={14} borderRadius={4} />
+                    <Skeleton variant="circular" width={40} height={40} />
+                    <div className="flex flex-1 flex-col gap-1.5 py-0.5">
+                      <Skeleton variant="rectangular" width={90} height={18} borderRadius={4} />
+                      <Skeleton variant="rectangular" width={120} height={14} borderRadius={4} />
+                      <Skeleton variant="rectangular" width={70} height={18} borderRadius={999} />
                     </div>
-                  </div>
-                  <Skeleton variant="circular" width={16} height={16} />
-                </div>
-              </Card>
-            ))
-          ) : error ? (
-            <p className="text-sm text-red-500">Failed to load exams.</p>
-          ) : (
-            orderedExams.map((exam, index) => {
-              const selected = data?.exam?.exam_id === exam.exam_id;
-
-              return (
-                <Card
-                  key={exam.exam_id}
-                  padding={"8px 20px"}
-                  borderRadius={8}
-                  cursor="pointer"
-                  bgcolor={selected ? "var(--color-primary-subtle)" : "white"}
-                  bordercolor={selected ? "var(--color-brand)" : "#ccc"}
-                  className={`exam-card transition-all duration-200 ease-out ${
-                    selected
-                      ? "scale-[1.005]"
-                      : "hover:-translate-y-0.5 hover:shadow-sm"
-                  }`}
-                  style={{ animationDelay: `${index * 70}ms` }}
-                  onClick={() => selectExam(exam)}
-                >
-                  <div className="flex justify-between items-center w-full">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ExamLogo exam={exam} />
-                      <div className="min-w-0">
-                        <p className="heading-medium !font-semibold text-surface-gray-normal">
-                          {exam.short_name} Exam
-                        </p>
-                        <p className="body-small text-surface-gray-muted">
-                          {exam.state} ({exam.exam_type})
-                        </p>
-                      </div>
-                    </div>
-
-                    {selected ? (
-                      <CheckIcon size={16} />
-                    ) : (
-                      <div className="border border-gray-400 w-4 h-4 rounded-full" />
-                    )}
+                    <Skeleton variant="circular" width={20} height={20} />
                   </div>
                 </Card>
-              );
-            })
+              ))}
+            </div>
+          ) : error ? (
+            <p className="px-3 text-sm text-red-500">Failed to load exams.</p>
+          ) : (
+            <div className="flex flex-col">
+              {pinned && (
+                <div className="grid grid-cols-1 gap-3 px-3 pb-1 pt-3 md:grid-cols-2 lg:grid-cols-3">
+                  <ExamPickCard item={pinned.item} kind={pinned.kind} selected={data?.exam?.exam_id === pinned.item.exam.exam_id} onSelect={selectExam} />
+                </div>
+              )}
+              {/* The Exams tab's coloured sections (red = this month, blue = later months, grey = TBA, held). */}
+              {sections.map((sec) => (
+                <SectionBand key={sec.key} band={sec.kind} label={`${sec.title} (${sec.items.length})`}>
+                  <div className="mt-2.5 grid grid-cols-1 gap-3 px-3 md:grid-cols-2 md:px-4 lg:grid-cols-3">
+                    {sec.items.map((it) => (
+                      <ExamPickCard key={it.exam.exam_id ?? it.exam.id} item={it} kind={sec.kind} selected={data?.exam?.exam_id === it.exam.exam_id} onSelect={selectExam} />
+                    ))}
+                  </div>
+                </SectionBand>
+              ))}
+            </div>
           )}
         </div>
 
         {/* 🔹 Bottom Button */}
-        <div className="py-2 px-4 bg-white fixed bottom-0 left-0 right-0 md:static">
-          <div className="flex flex-col gap-2 items-center">
+        <div className="py-2 px-4 bg-white fixed bottom-0 left-0 right-0 z-10 shadow-[0_-1px_0_var(--color-border-gray-subtle)] md:left-1/2 md:right-auto md:w-full md:max-w-[850px] md:-translate-x-1/2">
+          <div className="mx-auto flex max-w-[850px] flex-col items-center gap-2">
             {enrollError && (
               <p role="alert" className="body-small text-center text-red-500 w-full max-w-[400px]">
                 {errorT(enrollError)}

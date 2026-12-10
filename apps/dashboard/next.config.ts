@@ -17,6 +17,8 @@ const withNextIntl = createNextIntlPlugin({
 });
 
 const config: NextConfig = {
+  // geoip-lite (onboarding language order by state) reads its data files from its own folder: keep it out of the bundle.
+  serverExternalPackages: ["geoip-lite"],
   // A Facebook post/ad links to the misspelled /onboading (CLEARCUTOFF-NEXTJS-APP-AQ).
   // The query string (incl. ?token=) is kept.
   async redirects() {
