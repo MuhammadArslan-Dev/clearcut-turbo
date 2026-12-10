@@ -43,19 +43,19 @@ export default function DailyTestHistoryRow({
   const hasBest = !!best && best.total_questions > 0;
 
   return (
-    <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="8px 12px" borderRadius={8} className="!h-auto md:!rounded-lg md:!px-5 md:!py-2.5">
-      <div className="flex flex-row items-center gap-3 md:gap-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
+    <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="8px 12px" borderRadius={8} className="!h-auto md:!rounded-lg md:!p-4">
+      <div className="flex flex-row items-center gap-3 md:h-full md:flex-col md:items-stretch md:gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-none md:gap-4">
           <DateBadge date={test.test_date} size="md" />
           {/* Thin divider, as in the design. */}
           <span className="h-10 w-px shrink-0 bg-surface-gray-muted/20" aria-hidden="true" />
 
-          <div className="min-w-0 flex-1 md:flex md:items-center md:gap-4">
+          <div className="min-w-0 flex-1 md:block">
             <p className="heading-medium !font-bold truncate text-surface-gray-normal">
               <span className="body-medium block truncate !font-bold md:hidden">{title}</span>
               <span className="body-large hidden !font-semibold md:inline">{title}</span>
             </p>
-            <div className="mt-1 flex flex-wrap items-center gap-2 md:mt-0">
+            <div className="mt-1 flex flex-wrap items-center gap-2 md:mt-1.5">
               {status === "locked" && (
                 <StatusChip label={t("row.locked")} variant="soft" tone="neutral" size="sm" iconLeft={<LockIcon size={14} />} />
               )}
@@ -82,13 +82,14 @@ export default function DailyTestHistoryRow({
         </div>
 
         {/* One clear action per state */}
-        <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-5">
+        <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-5 md:mt-auto md:w-full md:justify-between md:border-t md:border-[var(--color-border-gray-subtle)] md:pt-3">
           {status === "available" && (
             <Button
               variant="solid"
               color="primary"
               size="md"
               rounded="10px"
+              className="md:!w-full"
               leftIcon={<Play size={16} />}
               onClick={onAttempt}
             >

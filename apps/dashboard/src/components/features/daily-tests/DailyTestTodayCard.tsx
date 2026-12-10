@@ -22,9 +22,9 @@ export interface DailyTestTodayCardProps {
   onAttemptAgain: () => void;
 }
 
-// Button sizing shared by the card's CTAs: two equal ~38px columns on phones,
-// fixed ~180px x 44px pills inline on the right from md.
-const CTA = "min-h-[38px] px-3 py-1 text-sm leading-[1.5] md:min-h-[44px] md:w-[180px] md:px-4 md:py-2";
+// Button sizing shared by the card's CTAs: two equal columns under the content
+// (38px tall on phones, 44px from md, where the card sits beside the course card).
+const CTA = "min-h-[38px] px-3 py-1 text-sm leading-[1.5] md:min-h-[44px] md:px-4 md:py-2";
 // Button icons: 16px on phones, 18px from md.
 const CTA_ICON = "h-4 w-4 md:h-[18px] md:w-[18px]";
 
@@ -108,7 +108,7 @@ export default function DailyTestTodayCard({
             aria-hidden="true"
             priority
             unoptimized
-            className="pointer-events-none absolute right-0 top-6 h-10 w-10 object-contain md:hidden"
+            className="pointer-events-none absolute right-0 top-6 h-10 w-10 object-contain md:h-14 md:w-14"
           />
 
           <div className="flex items-center justify-between gap-2">
@@ -119,7 +119,7 @@ export default function DailyTestTodayCard({
             {attempted && <span className="md:hidden">{doneChip}</span>}
           </div>
 
-          <div className="mt-0.5 flex flex-wrap items-center gap-3 pr-11 md:gap-2 md:pr-0">
+          <div className="mt-0.5 flex flex-wrap items-center gap-3 pr-11 md:gap-2 md:pr-16">
             <h3 className="!font-bold text-surface-gray-normal">
               <span className="heading-small block md:hidden">{title}</span>
               <span className="heading-medium hidden md:inline">{title}</span>
@@ -147,29 +147,13 @@ export default function DailyTestTodayCard({
               </div>
             </>
           ) : (
-            <p className="body-medium mt-0.5 pr-11 text-surface-gray-muted md:mt-1 md:pr-0">{t("widget.subtitle")}</p>
+            <p className="body-medium mt-0.5 pr-11 text-surface-gray-muted md:mt-1 md:pr-16">{t("widget.subtitle")}</p>
           )}
-        </div>
-
-        {/* Desktop: clipboard over the inline actions, on the right. */}
-        <span className="hidden w-px shrink-0 self-stretch bg-surface-gray-muted/20 md:block" aria-hidden="true" />
-        <div className="hidden shrink-0 flex-col items-end gap-2 md:flex">
-          <Image
-            src="/images/daily-test/clipboard-192.webp"
-            alt=""
-            width={72}
-            height={72}
-            aria-hidden="true"
-            priority
-            unoptimized
-            className="pointer-events-none -mt-1 h-[72px] w-[72px] object-contain"
-          />
-          <div className="flex gap-3">{actions}</div>
         </div>
       </div>
 
-      {/* Phone: actions as two equal columns under the content. */}
-      <div className="mt-3 grid grid-cols-2 gap-2.5 md:hidden">{actions}</div>
+      {/* Actions as two equal columns under the content (phone and desktop). */}
+      <div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-4 md:gap-3">{actions}</div>
     </Card>
   );
 }
