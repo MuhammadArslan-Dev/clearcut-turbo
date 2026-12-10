@@ -342,7 +342,7 @@ export default function ExamStep({
         </div>
 
         {/* 🔹 Bottom Button */}
-        <div className="py-2 px-4 bg-white fixed bottom-0 left-0 right-0 z-10 shadow-[0_-1px_0_var(--color-border-gray-subtle)]">
+        <div className="py-2 px-4 bg-white fixed bottom-0 left-0 right-0 z-10 shadow-[0_-1px_0_var(--color-border-gray-subtle)] md:left-1/2 md:right-auto md:w-full md:max-w-[850px] md:-translate-x-1/2">
           <div className="mx-auto flex max-w-[850px] flex-col items-center gap-2">
             {enrollError && (
               <p role="alert" className="body-small text-center text-red-500 w-full max-w-[400px]">
