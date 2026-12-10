@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import Image from "next/image";
 import StepIndicatorCard from "../indicator/StepIndicatorCard";
 import Skeleton from "@clearcut/ui/skeleton";
 import { Card } from "@clearcut/ui/card";
@@ -31,6 +32,25 @@ import { needsLevelChoice } from "@/lib/onboarding/levelChoice";
 // plain redirect; nothing else needs to change.
 const USE_COMPLETION_MOTION = process.env.NEXT_PUBLIC_LEGACY_ONBOARDING !== "true";
 const ENROLL_TIMEOUT_MS = 40_000;
+
+/**
+ * The exam's logo from the backend (`logo_url`, a small webp on S3) in a fixed 40px tile, so the card never changes
+ * height whether the logo is there, still loading or missing. Exams without a logo (or whose image fails to load) show
+ * their first letters on a soft brand tile instead.
+ */
+function ExamLogo({ exam }: { exam: Exam }) {
+  const [failed, setFailed] = useState(false);
+  const initials = (exam.short_name ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
+  return (
+    <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-[var(--color-border-gray-subtle)] bg-white" aria-hidden="true">
+      {exam.logo_url && !failed ? (
+        <Image src={exam.logo_url} alt="" width={40} height={40} unoptimized className="size-full object-contain p-0.5" onError={() => setFailed(true)} />
+      ) : (
+        <span className="grid size-full place-items-center bg-[var(--color-primary-bg-soft)] body-small !font-bold text-[var(--color-brand-dark)]">{initials}</span>
+      )}
+    </span>
+  );
+}
 
 export default function ExamStep({
   data,
@@ -298,9 +318,12 @@ export default function ExamStep({
                 bordercolor="#eee"
               >
                 <div className="flex justify-between items-center w-full">
-                  <div className="flex flex-col gap-1.5 py-1">
-                    <Skeleton variant="rectangular" width={110} height={20} borderRadius={4} />
-                    <Skeleton variant="rectangular" width={80} height={14} borderRadius={4} />
+                  <div className="flex items-center gap-3">
+                    <Skeleton variant="rectangular" width={40} height={40} borderRadius={8} />
+                    <div className="flex flex-col gap-1.5 py-1">
+                      <Skeleton variant="rectangular" width={110} height={20} borderRadius={4} />
+                      <Skeleton variant="rectangular" width={80} height={14} borderRadius={4} />
+                    </div>
                   </div>
                   <Skeleton variant="circular" width={16} height={16} />
                 </div>
@@ -329,13 +352,16 @@ export default function ExamStep({
                   onClick={() => selectExam(exam)}
                 >
                   <div className="flex justify-between items-center w-full">
-                    <div>
-                      <p className="heading-medium !font-semibold text-surface-gray-normal">
-                        {exam.short_name} Exam
-                      </p>
-                      <p className="body-small text-surface-gray-muted">
-                        {exam.state} ({exam.exam_type})
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <ExamLogo exam={exam} />
+                      <div className="min-w-0">
+                        <p className="heading-medium !font-semibold text-surface-gray-normal">
+                          {exam.short_name} Exam
+                        </p>
+                        <p className="body-small text-surface-gray-muted">
+                          {exam.state} ({exam.exam_type})
+                        </p>
+                      </div>
                     </div>
 
                     {selected ? (
