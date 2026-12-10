@@ -42,5 +42,19 @@
     "mock": "Exam is close — practise the full paper",
     "pick_next_exam": "Your exam is over — choose what's next",
     "bonus": "You still have time today — keep going"
+  },
+  "topics": {
+    "title": "Weak and new topics",
+    "progress": "{done} of {total} done today",
+    "doneBefore": "{n} more done earlier today",
+    "weak": "Weak",
+    "new": "New",
+    "locked": "Locked",
+    "done": "Done",
+    "open": "Open {name}",
+    "show": "Show topics",
+    "hide": "Hide topics",
+    "getMore": "Get more goals",
+    "moreFailed": "Couldn't load more. Please try again."
   }
 }

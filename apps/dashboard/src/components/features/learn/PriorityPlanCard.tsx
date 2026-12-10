@@ -8,6 +8,7 @@ import { goalTexts } from "@/components/features/target/TodayGoalsCard";
 import { levelName, paperName } from "@/lib/dashboard/courseCardMeta";
 import { GOAL_ORDER, nextGoalIndex } from "@/lib/dashboard/learnPriority";
 import { LEARN_CARD } from "./styles";
+import TopicGoalsRow from "./TopicGoalsRow";
 import { useLearnCourse, useLearnCutoff, useTodaysDailyTest } from "./useLearnCourse";
 import { useOpenGoal, type Goal } from "./useOpenGoal";
 
@@ -149,6 +150,8 @@ export default function PriorityPlanCard() {
             </li>
           );
         })}
+        {/* Phase 158 Part 2b: weak + not-tried topics as one more row (client: improve this card, no new widget). */}
+        <TopicGoalsRow courseId={courseId} />
       </ul>
 
       {(!testDone || doneToday === list.length) && (

@@ -84,11 +84,11 @@ const USE_LEARN_OPTION12 = true;
 const SHOW_STRENGTHS_CARD = false;
 
 /**
- * Phase 158 Part 2: the NEW "Today's plan" card (AajKaPlanCard, 3-5 tasks from the backend DecisionService), directly
- * after "Today's goals". Safe to ship ON: it renders nothing (no skeleton, no gap) until the backend flag
- * TODAYS_PLAN_ENABLED is on, because GET /v2/learn/todays-plan answers 404 until then. Set to false to hide it.
+ * Phase 158 Part 2: the separate "Today's plan" card (AajKaPlanCard, 3-5 tasks from the backend DecisionService).
+ * HIDDEN since the client's feedback (2026-12-10): no new widgets, "Today's goals" itself gets a "Weak and new topics"
+ * row (Part 2b, TopicGoalsRow). The card, its hooks and the plan API stay for Part 3 (revision / mistakes screens).
  */
-const SHOW_AAJ_KA_PLAN = true;
+const SHOW_AAJ_KA_PLAN = false;
 
 export default function LearnPage() {
   const {

@@ -132,3 +132,48 @@ export async function completeTodaysPlanTask(course: string, task: string): Prom
   );
   return res.data;
 }
+
+/**
+ * Phase 158 Part 2b: the "Weak and new topics" row of Today's goals (`GET /v2/learn/topic-goals?course=CODE`).
+ * Up to 10 chapters (weak first, then not tried yet); `done` = the learner answered enough of that chapter today;
+ * `locked` = a free learner's locked chapter (its page shows the Unlock sheet). 404 while ratings are off or the
+ * course is not the caller's, so the row renders nothing.
+ */
+export interface TopicGoalItem {
+  chapter_id: number;
+  name: string;
+  section_id: number;
+  section_name: string;
+  kind: "weak" | "new";
+  mastery: number | null;
+  answers_today: number;
+  done: boolean;
+  locked: boolean;
+}
+
+export interface TopicGoals {
+  course: string;
+  round: number;
+  items: TopicGoalItem[];
+  done: number;
+  total: number;
+  done_before: number;
+  min_answers: number;
+  can_get_more: boolean;
+}
+
+export async function getTopicGoals(course: string): Promise<TopicGoals> {
+  const res = await apiFetch<{ data: TopicGoals }>(`/v2/learn/topic-goals?course=${encodeURIComponent(course)}`);
+  return res.data;
+}
+
+/** The next batch (only once every row of the current one is done). One request per tap: no network-level retry. */
+export async function getMoreTopicGoals(course: string): Promise<TopicGoals> {
+  const res = await apiFetch<{ data: TopicGoals }>(
+    "/v2/learn/topic-goals/more",
+    { method: "POST", body: JSON.stringify({ course }) },
+    undefined,
+    { retries: 0 },
+  );
+  return res.data;
+}
