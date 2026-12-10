@@ -207,20 +207,23 @@ export default function DailyTestAttemptHistoryPage() {
           <ArrowLeft size={16} />
           {t("history.back")}
         </button>
-        <DailyTestBand title={pageTitle} subtitle={t("history.bandSubtitle")} />
+        <div className="md:hidden">
+          <DailyTestBand title={pageTitle} subtitle={t("history.bandSubtitle")} />
+        </div>
 
         {/* Header card: calendar + test name + "Attempted N times" + Attempt again. */}
-        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!rounded-lg md:!p-5">
+        <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!border-0 md:!bg-transparent md:!p-0 md:!shadow-none">
           {isLoading || !data ? (
             <Skeleton className="h-14 w-full" />
           ) : (
             <>
               {/* Icon tile + title/date on the left, Attempt again inline on the right (all widths). */}
               <div className="flex items-center gap-2 md:gap-4">
-                <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-9 w-9 md:h-12 md:w-12">
-                  <CalendarDays className="h-[18px] w-[18px] md:h-6 md:w-6" />
-                </IconBadge>
-                <span className="hidden h-10 w-px shrink-0 bg-surface-gray-muted/20 md:block" aria-hidden="true" />
+                <span className="md:hidden">
+                  <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-9 w-9">
+                    <CalendarDays className="h-[18px] w-[18px]" />
+                  </IconBadge>
+                </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-x-4 md:flex-wrap md:gap-x-3 md:gap-y-1">
                     <h2 className="min-w-0 !font-bold leading-tight text-surface-gray-normal md:truncate md:whitespace-nowrap">
@@ -231,7 +234,7 @@ export default function DailyTestAttemptHistoryPage() {
                   </div>
                   <p className="mt-0.5 truncate whitespace-nowrap text-surface-gray-muted">
                     <span className="body-small md:hidden">{[testDate, examName].filter(Boolean).join(" - ")}</span>
-                    <span className="body-medium hidden md:inline">{[testDate, examName].filter(Boolean).join(" - ")}</span>
+                    <span className="body-medium hidden md:inline">{examName}</span>
                   </p>
                 </div>
 
@@ -253,15 +256,16 @@ export default function DailyTestAttemptHistoryPage() {
           )}
         </Card>
 
-        <div className="flex flex-col gap-3 md:gap-4 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 flex-1 flex-col gap-3 md:gap-4">
+        {/* Desktop (design variation A): result hero + info/tip column on top, "Your attempts" full width below.
+            Phone/tablet order is unchanged: hero, attempts, info + tip. */}
+        <div className="flex flex-col gap-3 md:gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-stretch">
             {/* RESULT HERO */}
             <Card
               bgcolor="white"
               bordercolor={heroSurface.borderColor}
               padding="12px"
               borderRadius={8}
-              className="!h-auto md:!rounded-lg md:!p-5"
+              className="order-1 !h-auto md:!rounded-lg md:!p-5 lg:!flex lg:flex-col lg:justify-center"
               style={{ backgroundImage: heroSurface.backgroundImage }}
             >
               {isLoading || !data ? (
@@ -270,7 +274,7 @@ export default function DailyTestAttemptHistoryPage() {
                 <>
                   <div className="flex items-center gap-3 md:gap-5">
                     {/* ~88px ring on phones, ~156px from md. */}
-                    <div className="h-[88px] w-[88px] shrink-0 md:h-[156px] md:w-[156px]">
+                    <div className="h-[88px] w-[88px] shrink-0 md:h-[124px] md:w-[124px]">
                       <ScoreRing score={best.score} total={best.total_questions} fill />
                     </div>
                     <span className="w-px shrink-0 self-stretch bg-surface-gray-muted/20" aria-hidden="true" />
@@ -293,14 +297,12 @@ export default function DailyTestAttemptHistoryPage() {
                       </div>
                       <h3 className="mt-1 !font-bold leading-tight text-surface-gray-normal">
                         <span className="body-medium block !font-bold md:hidden">{t(`history.${bestTier.message}`)}</span>
-                        <span className="heading-large hidden md:inline">{t(`history.${bestTier.message}`)}</span>
+                        <span className="heading-large hidden max-w-[320px] md:block">{t(`history.${bestTier.message}`)}</span>
                       </h3>
-                      {/* Desktop: pills under the message, beside the ring. */}
-                      <div className="mt-3 hidden clear-both grid-cols-2 gap-3 md:grid">{statPills}</div>
                     </div>
                   </div>
                   {/* Phone: pills as one full-width row under ring + message. */}
-                  <div className="mt-2.5 grid grid-cols-2 gap-2 md:hidden">{statPills}</div>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2 md:mt-4 md:gap-3">{statPills}</div>
                 </>
               ) : (
                 <p className="body-medium text-surface-gray-muted">{t("history.noAttempts")}</p>
@@ -309,40 +311,42 @@ export default function DailyTestAttemptHistoryPage() {
 
             {/* Your attempts — friendly list */}
             {data && attempts.length > 0 && (
-              <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!p-5">
+              <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="order-2 !h-auto md:!p-5 lg:order-3 lg:col-span-2">
                 <div className="mb-3 flex items-center gap-2.5 md:mb-4">
-                  <IconBadge color="var(--color-brand)" sizeClass="h-8 w-8 md:h-10 md:w-10">
-                    <Layers size={18} />
-                  </IconBadge>
+                  <span className="md:hidden">
+                    <IconBadge color="var(--color-brand)" sizeClass="h-8 w-8">
+                      <Layers size={18} />
+                    </IconBadge>
+                  </span>
                   <div>
                     <h2 className="heading-small !font-bold text-surface-gray-normal">{t("history.yourAttempts")}</h2>
-                    <p className="body-small text-surface-gray-muted">{t("history.subtitle")}</p>
+                    <p className="body-small text-surface-gray-muted md:hidden">{t("history.subtitle")}</p>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2 md:gap-3">
+                <div className="flex flex-col gap-2 md:gap-3 ">
                   {attempts.map((a) => {
                     const pct = percentOf(a);
                     const tier = scoreTier(pct);
                     return (
-                      <div key={a.attempt_id} className="flex items-start gap-2.5 rounded-md bg-[var(--background-gray-subtle)] p-2.5 sm:items-center sm:gap-3 sm:p-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white body-large !font-bold text-surface-gray-normal sm:h-10 sm:w-10">
+                      <div key={a.attempt_id} className="flex items-start gap-2.5 rounded-md bg-[var(--background-gray-subtle)] p-2.5 sm:items-center sm:gap-3 sm:p-3 md:border md:border-[var(--color-border-gray-subtle)] md:bg-white md:px-4 md:py-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white body-large !font-bold text-surface-gray-normal sm:h-10 sm:w-10 md:bg-[var(--background-gray-subtle)]">
                           {a.attempt_number}
                         </span>
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 md:grid md:grid-cols-[150px_minmax(0,1fr)_auto] md:items-center md:gap-8">
                           <p className="body-medium !font-bold text-surface-gray-normal">
                             {t("result.attemptNumber", { number: a.attempt_number })}
-                            {" - "}
-                            <span style={{ color: tier.color }}>
+                            <span className="md:hidden">{" - "}</span>
+                            <span className="md:block" style={{ color: tier.color }}>
                               {a.score}/{a.total_questions} ({pct}%)
                             </span>
                           </p>
-                          <p className="body-small mb-2 flex items-center gap-1.5 text-surface-gray-muted">
+                          <p className="body-small mb-2 flex items-center gap-1.5 text-surface-gray-muted md:hidden">
                             <CalendarDays size={13} />
                             {a.completed_at ? dateTimeFmt.format(new Date(a.completed_at)) : "-"}
                           </p>
                           <div className="flex items-center gap-2">
-                            <div className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full sm:max-w-[220px]">
+                            <div className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full sm:max-w-[220px] md:max-w-none">
                               <span className="absolute inset-0 rounded-full" style={{ backgroundColor: tier.color, opacity: 0.18 }} aria-hidden="true" />
                               <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, backgroundColor: tier.color }} aria-hidden="true" />
                             </div>
@@ -359,6 +363,10 @@ export default function DailyTestAttemptHistoryPage() {
                               {t("history.viewResult")}
                             </Button>
                           </div>
+                          <p className="body-small hidden items-center gap-1.5 whitespace-nowrap text-surface-gray-muted md:flex">
+                            <CalendarDays size={13} />
+                            {a.completed_at ? dateTimeFmt.format(new Date(a.completed_at)) : "-"}
+                          </p>
                         </div>
                         <Button
                           variant="outlined"
@@ -377,11 +385,10 @@ export default function DailyTestAttemptHistoryPage() {
                 </div>
               </Card>
             )}
-          </div>
 
-          {/* Test info + Tip (right column on desktop, stacked on mobile). */}
-          <aside className="flex w-full shrink-0 flex-col gap-3 md:gap-4 lg:w-[320px]">
-            <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!p-[18px]">
+          {/* Test info + Tip (right column beside the hero on desktop, stacked on mobile). */}
+          <aside className="order-3 flex w-full shrink-0 flex-col gap-3 md:gap-4 lg:order-2">
+            <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!p-[18px] lg:hidden">
               <div className="mb-3 flex items-center gap-2 md:mb-4">
                 <IconBadge color="var(--color-brand)" sizeClass="h-8 w-8">
                   <InfoGlyph />
@@ -391,7 +398,7 @@ export default function DailyTestAttemptHistoryPage() {
                   <span className="body-large hidden !font-bold md:inline">{t("history.testInformation")}</span>
                 </p>
               </div>
-              <div className="flex items-stretch justify-between gap-2 lg:flex-col lg:gap-4">
+              <div className="flex items-stretch justify-between gap-2 lg:flex-col lg:gap-3">
                 <InfoStat icon={<Layers size={22} className={INFO_ICON} />} iconColor="var(--color-brand)" label={t("history.infoQuestions")} value={String(totalQuestions)} />
                 <span className="w-px self-stretch bg-surface-gray-muted/20 lg:h-px lg:w-full lg:self-auto" aria-hidden="true" />
                 <InfoStat icon={<Clock size={22} className={INFO_ICON} />} iconColor="var(--color-success)" label={t("history.infoTime")} value={t("attempt.minutesValue", { count: durationMinutes })} />
@@ -400,12 +407,28 @@ export default function DailyTestAttemptHistoryPage() {
               </div>
             </Card>
 
-            <div className="flex items-center gap-3 rounded-lg bg-[var(--color-primary-bg-soft)] p-3 md:p-4 lg:flex-col lg:items-start lg:gap-2">
+            {/* Desktop (design A): three plain chips, no "Test Information" title. */}
+            <div className="hidden flex-col gap-3 lg:flex">
+              {[
+                { icon: <Layers size={18} />, color: "var(--color-brand)", text: `${totalQuestions} ${t("history.infoQuestions")}` },
+                { icon: <Clock size={18} />, color: "var(--color-success)", text: t("attempt.minutesValue", { count: durationMinutes }) },
+                { icon: <BookOpen size={18} />, color: "var(--color-info)", text: subject },
+              ].map((c) => (
+                <div key={c.text} className="flex items-center gap-3 rounded-lg border border-[var(--color-border-gray-subtle)] bg-white px-4 py-3">
+                  <IconBadge color={c.color} shape="square" sizeClass="h-8 w-8">
+                    {c.icon}
+                  </IconBadge>
+                  <span className="body-medium min-w-0 truncate !font-bold text-surface-gray-normal">{c.text}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-3 rounded-lg bg-[var(--color-primary-bg-soft)] p-3 md:p-4 lg:items-start">
               <div className="flex items-center gap-2">
                 <IconBadge color="var(--color-brand)" shape="square" sizeClass="h-8 w-8 md:h-9 md:w-9">
                   <Lightbulb size={18} />
                 </IconBadge>
-                <p className="heading-large !font-bold text-brand">
+                <p className="heading-large !font-bold text-brand lg:hidden">
                   <span className="heading-small block md:hidden">{t("history.tip")}</span>
                   <span className="body-large hidden !font-bold md:inline">{t("history.tip")}</span>
                 </p>
