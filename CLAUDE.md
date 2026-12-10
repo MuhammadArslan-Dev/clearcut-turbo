@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Read `docs/DEVELOPMENT_RULES.md` first, before starting any task**, and follow it (reuse existing components/tokens, no new colours/patterns, i18n in en/hi/mr, verification workflow). Update it when you discover a new reusable pattern or convention. **Before reporting any change as done, run the break-it pass in `docs/DEVELOPMENT_RULES.md` §8.1.**
 
+## Brand name (permanent, every repo and every piece of copy)
+
+Write the brand as **"Clear Cutoff"** (two words, capital C and capital C) in anything a person reads: UI copy, translations (en/hi/mr), page titles, meta text, emails, notifications, docs, mock-ups, commit/PR text, replies. **Never "ClearCutoff", "Clearcutoff" or "clearcutoff"** as the visible name. This does not apply to things that are not prose and must stay as they are: domains and URLs (`clearcutoff.in`), repo/package/folder names, identifiers, env vars, file names, handles and emails. When you touch a string that has the one-word spelling, fix it in the same change.
+
 ## Git Workflow (permanent, all repos — frontend, backend, tools-backend, CMS, RN app, Astro)
 
 - **One canonical repository per project. Never create extra copies** — no second clone, no `git worktree`, no backup/duplicate folder, no "-exp"/"-p75"-style workspace — as a shortcut. If one seems necessary, **ask the user first**.
