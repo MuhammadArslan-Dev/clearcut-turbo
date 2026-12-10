@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import Image from "next/image";
 import StepIndicatorCard from "../indicator/StepIndicatorCard";
 import Skeleton from "@clearcut/ui/skeleton";
 import { Card } from "@clearcut/ui/card";
@@ -31,6 +32,25 @@ import { needsLevelChoice } from "@/lib/onboarding/levelChoice";
 // plain redirect; nothing else needs to change.
 const USE_COMPLETION_MOTION = process.env.NEXT_PUBLIC_LEGACY_ONBOARDING !== "true";
 const ENROLL_TIMEOUT_MS = 40_000;
+
+/**
+ * The exam's logo from the backend (`logo_url`, a small webp on S3) in a fixed 40px tile, so the card never changes
+ * height whether the logo is there, still loading or missing. Exams without a logo (or whose image fails to load) show
+ * their first letters on a soft brand tile instead.
+ */
+function ExamLogo({ exam }: { exam: Exam }) {
+  const [failed, setFailed] = useState(false);
+  const initials = (exam.short_name ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
+  return (
+    <span className="relative -ml-2 grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg" aria-hidden="true">
+      {exam.logo_url && !failed ? (
+        <Image src={exam.logo_url} alt="" width={40} height={40} unoptimized className="size-full object-contain p-0.5" onError={() => setFailed(true)} />
+      ) : (
+        <span className="grid size-full place-items-center bg-[var(--color-primary-bg-soft)] body-small !font-bold text-[var(--color-brand-dark)]">{initials}</span>
+      )}
+    </span>
+  );
+}
 
 export default function ExamStep({
   data,
@@ -238,7 +258,7 @@ export default function ExamStep({
   }, [data, isSubmitting, router, levelStepOn, queryClient, goNext]);
 
   return (
-    <MainContainer maxWidth={"max-w-[850px]"} padding="md:pt-20">
+    <MainContainer maxWidth={"max-w-[850px]"} padding="md:py-6" className="md:flex md:min-h-dvh md:flex-col md:justify-center">
       <div className="flex flex-col gap-2 pb-[60px] md:pb-0">
         <StepIndicatorCard
           data={steps}
@@ -250,7 +270,8 @@ export default function ExamStep({
         />
 
         {/* 🔹 Filters */}
-        <div className="bg-white p-3 flex flex-col gap-2">
+        {/* Phone: the state filters stay pinned to the top while the exam list scrolls under them. */}
+        <div className="sticky top-0 z-10 bg-white p-3 flex flex-col gap-2 shadow-[0_1px_0_var(--color-border-gray-subtle)] md:static md:shadow-none">
           <div className="flex gap-2 overflow-x-auto pb-2 -mx-3 px-4">
             {isLoading ? (
               // Varied widths (not one repeated size) so the placeholder row
@@ -298,9 +319,12 @@ export default function ExamStep({
                 bordercolor="#eee"
               >
                 <div className="flex justify-between items-center w-full">
-                  <div className="flex flex-col gap-1.5 py-1">
-                    <Skeleton variant="rectangular" width={110} height={20} borderRadius={4} />
-                    <Skeleton variant="rectangular" width={80} height={14} borderRadius={4} />
+                  <div className="flex items-center gap-3">
+                    <Skeleton variant="rectangular" width={40} height={40} borderRadius={8} />
+                    <div className="flex flex-col gap-1.5 py-1">
+                      <Skeleton variant="rectangular" width={110} height={20} borderRadius={4} />
+                      <Skeleton variant="rectangular" width={80} height={14} borderRadius={4} />
+                    </div>
                   </div>
                   <Skeleton variant="circular" width={16} height={16} />
                 </div>
@@ -329,13 +353,16 @@ export default function ExamStep({
                   onClick={() => selectExam(exam)}
                 >
                   <div className="flex justify-between items-center w-full">
-                    <div>
-                      <p className="heading-medium !font-semibold text-surface-gray-normal">
-                        {exam.short_name} Exam
-                      </p>
-                      <p className="body-small text-surface-gray-muted">
-                        {exam.state} ({exam.exam_type})
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <ExamLogo exam={exam} />
+                      <div className="min-w-0">
+                        <p className="heading-medium !font-semibold text-surface-gray-normal">
+                          {exam.short_name} Exam
+                        </p>
+                        <p className="body-small text-surface-gray-muted">
+                          {exam.state} ({exam.exam_type})
+                        </p>
+                      </div>
                     </div>
 
                     {selected ? (

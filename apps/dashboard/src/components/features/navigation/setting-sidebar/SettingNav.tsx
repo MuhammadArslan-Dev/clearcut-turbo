@@ -3,6 +3,7 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Check, LogOut } from "lucide-react";
+import { Button } from "@clearcut/ui/button";
 import SettingsSidebarNav, { ProfileQuickTiles, useMenuAction, type MenuTab } from "./SettingsSidebarNav";
 import GovtDisclaimerCard from "@/components/features/profile/GovtDisclaimerCard";
 import { formatPhone, initialsOf } from "@/components/features/profile/identity";
@@ -112,14 +113,18 @@ function MenuFooter() {
     <div className="space-y-3 pt-1">
       {/* Phase 151: "not a government app" disclaimer, kept right under the menu so it is seen without scrolling. */}
       <GovtDisclaimerCard />
-      <button
-        type="button"
+      <Button
+        variant="outlined"
+        color="danger"
+        size="md"
+        rounded="50px"
+        fullWidth
+        leftIcon={<LogOut size={18} aria-hidden="true" />}
         onClick={() => logout()}
-        className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] border-[var(--color-danger)] bg-white body-large !font-bold text-[var(--color-danger)] active:bg-[var(--background-gray-subtle)]"
+        className="!bg-white"
       >
-        <LogOut size={20} aria-hidden="true" />
         {profileMenu("logout")}
-      </button>
+      </Button>
       <p className="text-center body-xsmall text-surface-gray-muted">
         {profileMenu("version", { version: APP_VERSION })}
       </p>

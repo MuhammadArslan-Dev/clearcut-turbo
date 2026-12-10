@@ -1,14 +1,14 @@
 "use client";
 
+import MainButton from "@/components/ui/button/main-button";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertCircle, Check, ChevronDown, Circle, CircleCheck, Loader2, UserRound, UsersRound } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, UserRound, UsersRound } from "lucide-react";
 import { Input } from "@clearcut/ui/input";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useModalStore } from "@/store/modal/useModalStore";
 import { CalendarIcon, CrossIcon, LockIcon } from "@/components/ui/icons";
-import { cta } from "@/components/features/referral/cta";
 import { BottomSheet } from "../Sheets/BottomSheet";
 import { Modal } from "../Sheets/Modal";
 import { formatPhone } from "./identity";
@@ -204,46 +204,37 @@ function FieldError({ id, message }: { id: string; message: string }) {
 }
 
 /**
- * Footer: full-width blue Save (+ outlined Cancel on desktop). Save looks
- * disabled until there is a valid change, but stays tappable when changed and
- * invalid so the tap shows why (DEVELOPMENT_RULES 3.1: no dead submit taps).
+ * Footer: one full-width Save using the app's own MainButton (no Cancel button; the sheet's X closes it). Nothing
+ * changed yet: MainButton's own light-blue `disabled` state. Changed (even if invalid) it is the normal blue button, so
+ * a tap on an invalid value still shows why (DEVELOPMENT_RULES 3.1: no dead submit taps); `loading` = spinner.
  */
 function SheetFooter({
   changed,
-  valid,
   isSaving,
-  onClose,
-  isMobile,
+  onSave,
   className = "",
 }: {
   changed: boolean;
-  valid: boolean;
   isSaving: boolean;
-  onClose: () => void;
-  isMobile: boolean;
+  onSave: () => void;
   className?: string;
 }) {
   const profileT = useTranslations("profile");
-  const t = useTranslations();
-  const looksEnabled = changed && valid && !isSaving;
   return (
     <div
-      className={`flex shrink-0 flex-col gap-2 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:flex-row md:pb-5 ${className}`}
+      className={`flex shrink-0 flex-col gap-2 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-5 ${className}`}
     >
-      <button
-        type="submit"
-        disabled={!changed || isSaving}
-        aria-disabled={!looksEnabled || undefined}
-        className={`${cta(looksEnabled ? "brand" : "disabled")} disabled:!opacity-100 md:flex-1`}
-      >
-        {isSaving && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
-        {profileT("personalDetails.saveChanges")}
-      </button>
-      {!isMobile && (
-        <button type="button" onClick={onClose} disabled={isSaving} className={`${cta("outline")} md:flex-1`}>
-          {t("actions.cancel")}
-        </button>
-      )}
+      {/* Keeps Enter-to-save working in the text fields (MainButton itself is not a submit button). */}
+      <button type="submit" tabIndex={-1} aria-hidden="true" className="sr-only" />
+      <MainButton
+        text={profileT("personalDetails.saveChanges")}
+        fullWidth
+        showIcon={false}
+        rounded="50px"
+        disabled={!changed}
+        loading={isSaving}
+        onClick={onSave}
+      />
     </div>
   );
 }
@@ -387,7 +378,7 @@ function FieldSheetBody({
         )}
       </div>
 
-      <SheetFooter changed={changed} valid={valid} isSaving={isSaving} onClose={onClose} isMobile={isMobile} className="pt-5" />
+      <SheetFooter changed={changed} isSaving={isSaving} onSave={() => void handleSave()} className="pt-5" />
     </form>
   );
 }
@@ -594,10 +585,8 @@ function AllFieldsSheetBody({
 
       <SheetFooter
         changed={changed}
-        valid={valid}
         isSaving={isSaving}
-        onClose={onClose}
-        isMobile={isMobile}
+        onSave={() => void handleSave()}
         className="border-t border-[var(--border-gray-subtle)] bg-white"
       />
     </form>
@@ -824,11 +813,13 @@ function GenderOptions({
       {GENDER_OPTIONS.map((opt) => {
         const on = value.toLowerCase() === opt;
         const Icon = opt === "other" ? UsersRound : UserRound;
+        // Same selection card as the onboarding language step (white card, soft-blue fill + 2px brand border when
+        // selected, round radio with a check) so every "pick one" looks the same across the app.
         const tone = on
-          ? "border-brand bg-brand text-white"
+          ? "border-2 border-[var(--color-brand)] bg-[var(--color-primary-bg-soft)] text-surface-gray-normal shadow-md"
           : hasError
-            ? "border-[var(--color-danger)] bg-white text-surface-gray-normal"
-            : "border-[var(--border-gray-subtle)] bg-white text-surface-gray-normal hover:border-brand";
+            ? "border border-[var(--color-danger)] bg-white text-surface-gray-normal"
+            : "border border-[var(--surface-border-gray-subtle)] bg-white text-surface-gray-normal hover:border-[var(--color-primary-subtle)]";
         return (
           <button
             key={opt}
@@ -838,14 +829,14 @@ function GenderOptions({
             onClick={() => onSelect(opt)}
             className={
               row
-                ? `inline-flex min-h-12 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-[1.5px] px-2 body-medium !font-bold transition-colors ${tone}`
-                : `flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-4 body-large !font-bold transition-colors ${tone}`
+                ? `inline-flex min-h-12 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 body-medium !font-bold transition ${tone}`
+                : `flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-[8px] px-4 py-3 text-left heading-small !font-bold transition ${tone}`
             }
           >
             {row ? (
               <>
                 {on ? (
-                  <Check size={16} strokeWidth={3} aria-hidden="true" className="shrink-0" />
+                  <Check size={16} strokeWidth={3} aria-hidden="true" className="shrink-0 text-brand" />
                 ) : (
                   <Icon size={16} aria-hidden="true" className="shrink-0 text-surface-gray-muted" />
                 )}
@@ -853,13 +844,16 @@ function GenderOptions({
               </>
             ) : (
               <>
-                <Icon size={20} aria-hidden="true" className={on ? "text-white" : "text-surface-gray-muted"} />
-                <span className="flex-1 text-left">{label(opt)}</span>
-                {on ? (
-                  <CircleCheck size={22} aria-hidden="true" className="text-white" />
-                ) : (
-                  <Circle size={22} aria-hidden="true" className="text-[var(--border-gray-subtle)]" />
-                )}
+                <Icon size={22} aria-hidden="true" className={on ? "text-brand" : "text-surface-gray-muted"} />
+                <span className="min-w-0 flex-1">{label(opt)}</span>
+                <span
+                  aria-hidden="true"
+                  className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${
+                    on ? "border-[var(--color-brand)] bg-[var(--color-brand)] text-white" : "border-[var(--surface-border-gray-subtle)]"
+                  }`}
+                >
+                  {on && <Check size={13} strokeWidth={3.5} />}
+                </span>
               </>
             )}
           </button>
