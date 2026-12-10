@@ -151,7 +151,7 @@ export default function SettingsSidebarNav({ activeTab, onTabChange }: Props) {
   return (
     <nav
       data-nav-no-indicator
-      className="overflow-hidden rounded-lg border border-[var(--border-gray-subtle)] bg-white"
+      className="overflow-hidden rounded-lg border border-[var(--border-gray-subtle)] bg-white md:rounded-none md:border-0"
     >
       {LIST.map((item, i) => {
         const isActive = activeTab === item.tab;
