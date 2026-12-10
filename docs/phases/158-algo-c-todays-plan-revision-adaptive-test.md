@@ -89,3 +89,10 @@ None. One table (`user_question_reviews`), one plan table or cache, GrowthBook f
 - **Tests:** backend feature tests (order, cap 10, done from answers, locked for free vs paid, more-goals round, second user's token, invalid course); Playwright en at 390px (accordion, tap lands on the chapter, Get more goals).
 
 **Not changing:** the 3 existing goals (Next topic, Sectional test, Full length test), Cutoff Meter, the Free Test card.
+
+### 10.1 Part 2b progress (2026-12-10)
+- [x] Backend `TopicGoalsService` + `GET /v2/learn/topic-goals`, `POST .../more` (BE commit `8d94cf3`, 8 tests; Plan + Ratings suites 51 pass).
+- [x] Frontend row, first as an accordion (commit `8b10549`), verified in Playwright: 10 chapters (weak first), tap lands on the exact chapter, a locked one shows the Unlock sheet, 5 answers on a chapter turn it done (1 of 10).
+- [x] Client: "too much content, must be clean". Designed with ChatGPT (3 rounds); chosen = variation A "thin dividers": a separate "Weak topics" section under the goals, chip "done/total", rows = name + ONE value (red mastery % pill / grey "New" / green check / lock), 5 rows + "See all N", "All done" + "Get more goals". Accordion, tags, chevrons, subject lines, counters removed.
+- Known: a locked Civics chapter (114) opens the Unlock sheet, then the tab behind it switches to Geography ch. 103 (not seen by the learner). Not verified: "Get more goals" with real data, a paid learner, hi/mr UI, real mouse taps, analytics (no event on a row tap yet).
+- Branches (nothing merged to main, per the user): BE `phase-158-todays-plan-backend`, FE `phase-158-part2-plan-card`.

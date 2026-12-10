@@ -44,16 +44,14 @@
     "bonus": "You still have time today — keep going"
   },
   "topics": {
-    "title": "Weak and new topics",
-    "progress": "{done} of {total} done today",
-    "doneBefore": "{n} more done earlier today",
-    "weak": "Weak",
+    "title": "Weak topics",
     "new": "New",
     "locked": "Locked",
     "done": "Done",
     "open": "Open {name}",
-    "show": "Show topics",
-    "hide": "Hide topics",
+    "seeAll": "See all {n}",
+    "seeLess": "Show less",
+    "allDone": "All done",
     "getMore": "Get more goals",
     "moreFailed": "Couldn't load more. Please try again."
   }

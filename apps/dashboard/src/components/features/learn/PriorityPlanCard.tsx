@@ -150,9 +150,10 @@ export default function PriorityPlanCard() {
             </li>
           );
         })}
-        {/* Phase 158 Part 2b: weak + not-tried topics as one more row (client: improve this card, no new widget). */}
-        <TopicGoalsRow courseId={courseId} />
       </ul>
+
+      {/* Phase 158 Part 2b: the "Weak topics" section (client: improve this card, no new widget, keep it clean). */}
+      <TopicGoalsRow courseId={courseId} />
 
       {(!testDone || doneToday === list.length) && (
         <p className="mt-1 flex items-center gap-2 border-t border-[var(--color-border-gray-subtle)] pt-2.5 body-small !font-semibold text-amber-600">
