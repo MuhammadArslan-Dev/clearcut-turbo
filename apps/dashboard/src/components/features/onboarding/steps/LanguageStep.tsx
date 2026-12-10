@@ -120,7 +120,7 @@ export default function LanguageStep({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => selectLanguage(lang)}
-                  className={`relative flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left transition md:flex-col md:gap-3 md:px-4 md:py-5 md:text-center ${
+                  className={`relative flex cursor-pointer items-center gap-3 rounded-[8px] border px-4 py-3 text-left transition md:flex-col md:gap-3 md:px-4 md:py-5 md:text-center ${
                     selected
                       ? "border-2 border-[var(--color-brand)] bg-[var(--color-primary-bg-soft)] shadow-md"
                       : "border-[var(--surface-border-gray-subtle)] bg-white md:hover:shadow-sm"
