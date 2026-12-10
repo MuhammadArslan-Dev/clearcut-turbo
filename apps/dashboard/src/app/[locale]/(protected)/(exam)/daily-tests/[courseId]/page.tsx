@@ -112,9 +112,11 @@ export default function DailyTestHistoryPage() {
         {/* Desktop: blue hero band. Mobile uses the app bar above. */}
         <DailyTestBand title={pageTitle} subtitle={t("list.bandSubtitle")} />
 
+        {/* Desktop: course card + Today's Test side by side, equal height. Phone: the same plain single-column stack as before. */}
+        <div className={`flex flex-col gap-3 md:grid md:gap-4 ${history && !todayTest ? "md:grid-cols-1" : "md:grid-cols-2"}`}>
         {/* Exam-identity header card: logo + title + free-tests meter + Upgrade. */}
         <Card bgcolor="white" bordercolor="var(--color-border-gray-subtle)" padding="12px" borderRadius={8} className="!h-auto md:!rounded-lg md:!p-5">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-5">
+          <div className="flex flex-col gap-3 md:h-full md:justify-between md:gap-4">
             <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
               {history?.exam.logo_url ? (
                 <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full md:h-16 md:w-16">
@@ -163,33 +165,40 @@ export default function DailyTestHistoryPage() {
           </div>
         </Card>
 
+        {/* Today's Test (rich, tier-tinted card) or its skeleton, in the row with the course card. */}
+        {!history ? (
+          <Skeleton className="h-40 w-full rounded-lg md:h-full md:min-h-40" />
+        ) : (
+          todayTest && (
+            <DailyTestTodayCard
+              test={todayTest}
+              title={t("list.today")}
+              onStart={() => startTest(todayTest)}
+              onViewResult={() => flow.push(`/daily-tests/${courseId}/${todayTest.test_id}`)}
+              onAttemptAgain={() => flow.push(`/daily-test-attempt/${courseId}/${todayTest.test_id}/new`)}
+            />
+          )
+        )}
+        </div>
+
         {/* Loading skeletons */}
         {!history ? (
           <div className="flex flex-col gap-3 md:gap-4">
-            <Skeleton className="h-40 w-full rounded-lg" />
             <Skeleton className="h-14 w-full rounded-md" />
-            <Skeleton className="h-20 w-full rounded-lg" />
-            <Skeleton className="h-20 w-full rounded-lg" />
+            <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 lg:grid-cols-3">
+              <Skeleton className="h-20 w-full rounded-lg md:h-32" />
+              <Skeleton className="h-20 w-full rounded-lg md:h-32" />
+              <Skeleton className="h-20 w-full rounded-lg md:h-32 hidden lg:block" />
+            </div>
           </div>
         ) : (
           <>
-            {/* Today's Test — rich, tier-tinted card. */}
-            {todayTest && (
-              <DailyTestTodayCard
-                test={todayTest}
-                title={t("list.today")}
-                onStart={() => startTest(todayTest)}
-                onViewResult={() => flow.push(`/daily-tests/${courseId}/${todayTest.test_id}`)}
-                onAttemptAgain={() => flow.push(`/daily-test-attempt/${courseId}/${todayTest.test_id}/new`)}
-              />
-            )}
-
             {/* Calm "unlock previous tests" banner (free users). */}
             {!isPaid && (
               <button
                 type="button"
                 onClick={goToUpgrade}
-                className="flex min-h-[48px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left cursor-pointer md:min-h-[56px] md:gap-3 md:px-5 md:py-2.5"
+                className="flex min-h-[48px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left cursor-pointer md:min-h-[44px] md:gap-3 md:px-5 md:py-1.5"
                 style={{
                   backgroundImage:
                     "linear-gradient(90deg, color-mix(in srgb, var(--color-gold) 14%, white), color-mix(in srgb, var(--color-gold) 10%, white))",
@@ -197,7 +206,7 @@ export default function DailyTestHistoryPage() {
                 }}
               >
                 <span
-                  className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-md md:h-9 md:w-9"
+                  className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-md md:h-8 md:w-8"
                   style={{ backgroundColor: "color-mix(in srgb, var(--color-gold) 24%, white)" }}
                 >
                   <Crown className="h-4 w-4 text-[var(--color-gold)] md:h-[18px] md:w-[18px]" />
@@ -215,7 +224,7 @@ export default function DailyTestHistoryPage() {
               !todayTest && <p className="body-medium text-surface-gray-muted">{t("list.noTests")}</p>
             ) : (
               <>
-                <div className="flex flex-col gap-2.5 md:gap-3">
+                <div className="flex flex-col gap-2.5 md:grid md:grid-cols-2 md:items-stretch md:gap-4 lg:grid-cols-3">
                   {pageTests.map((test) => (
                     <DailyTestHistoryRow
                       key={test.test_id}
@@ -263,7 +272,7 @@ function FreeTestsMeter({ exam, paid }: { exam: string | null | undefined; paid?
   const pct = Math.round((Math.max(0, credits.remaining) / credits.limit) * 100);
   return (
     <>
-    <div className="min-w-0 flex-1 md:w-[240px] md:flex-none">
+    <div className="min-w-0 flex-1">
       <span
         className="inline-block max-w-full truncate whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs !font-bold leading-[1.6] sm:text-sm md:px-3 md:py-0.5"
         style={{ backgroundColor: "color-mix(in srgb, var(--color-success) 14%, white)", color: "var(--color-success-strong)" }}
