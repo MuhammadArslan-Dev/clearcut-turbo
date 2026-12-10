@@ -40,9 +40,9 @@ export default function OnboardingSkeleton() {
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="flex items-center gap-3 rounded-xl border border-[var(--surface-border-gray-subtle)] bg-white px-4 py-3 md:flex-col md:bg-[color-mix(in_srgb,var(--color-primary-bg-soft)_55%,white)] md:px-4 md:py-7"
+                className="flex items-center gap-3 rounded-xl border border-[var(--surface-border-gray-subtle)] bg-white px-4 py-3 md:flex-col md:px-4 md:py-5"
               >
-                <div className="h-10 w-12 shrink-0 md:h-20 md:w-24">
+                <div className="h-10 w-12 shrink-0 md:h-16 md:w-20">
                   <Skeleton variant="rectangular" width="100%" height="100%" borderRadius={8} />
                 </div>
                 <div className="flex-1 md:flex-none">

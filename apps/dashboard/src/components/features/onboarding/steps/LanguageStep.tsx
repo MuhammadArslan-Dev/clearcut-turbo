@@ -18,9 +18,9 @@ import MainButton from "@/components/ui/button/main-button";
 // Phase: onboarding language step redesign (ChatGPT "variation B", picked 2026-12-10): three tinted cards with an
 // icon each, a clear selected state, and no exam-specific marketing (the app is not only for CTET / HTET / UPTET).
 const LANGUAGES = [
-  { id: "हिंदी", title: "हिंदी", code: "hi", art: "/images/onboarding/lang-hindi.webp", tint: "var(--color-danger-bg-soft)" },
-  { id: "English", title: "English", code: "en", art: "/images/onboarding/lang-english.webp", tint: "var(--color-primary-bg-soft)" },
-  { id: "मराठी", title: "मराठी", code: "mr", art: "/images/onboarding/lang-marathi.webp", tint: "var(--color-success-bg-soft)" },
+  { id: "हिंदी", title: "हिंदी", code: "hi", art: "/images/onboarding/lang-hindi.webp" },
+  { id: "English", title: "English", code: "en", art: "/images/onboarding/lang-english.webp" },
+  { id: "मराठी", title: "मराठी", code: "mr", art: "/images/onboarding/lang-marathi.webp" },
 ];
 
 export default function LanguageStep({
@@ -120,15 +120,14 @@ export default function LanguageStep({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => selectLanguage(lang)}
-                  style={{ ["--tint" as string]: `color-mix(in srgb, ${lang.tint} 55%, white)` }}
-                  className={`relative flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left transition md:flex-col md:gap-3 md:px-4 md:py-7 md:text-center ${
+                  className={`relative flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left transition md:flex-col md:gap-3 md:px-4 md:py-5 md:text-center ${
                     selected
                       ? "border-2 border-[var(--color-brand)] bg-[var(--color-primary-bg-soft)] shadow-md"
-                      : "border-[var(--surface-border-gray-subtle)] bg-white md:bg-[var(--tint)] md:hover:shadow-sm"
+                      : "border-[var(--surface-border-gray-subtle)] bg-white md:hover:shadow-sm"
                   }`}
                 >
                   {/* Plain artwork, no tile (design B): small on the phone rows, large on the desktop cards. */}
-                  <Image src={lang.art} alt="" width={96} height={96} unoptimized priority className="h-10 w-12 shrink-0 object-contain md:h-20 md:w-24" />
+                  <Image src={lang.art} alt="" width={96} height={96} unoptimized priority className="h-10 w-12 shrink-0 object-contain md:h-16 md:w-20" />
                   <span className="min-w-0 flex-1 heading-small !font-bold text-surface-gray-normal md:flex-none md:heading-medium">
                     {lang.title}
                   </span>
