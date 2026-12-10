@@ -26,7 +26,8 @@ import { logger } from "@/lib/sentry/sentry-logger";
 // Same lazy-loaded interstitial the preparation/test-series shells mount.
 const LockedContentModal = dynamic(() => import("@/components/features/PayWalls/LockedContentModal"), { ssr: false });
 
-const PAGE_SIZE = 5;
+// 6 = two full rows of the desktop 3-column grid (lg); the phone list simply shows 6 per page too.
+const PAGE_SIZE = 6;
 
 export default function DailyTestHistoryPage() {
   const router = useRouter();
