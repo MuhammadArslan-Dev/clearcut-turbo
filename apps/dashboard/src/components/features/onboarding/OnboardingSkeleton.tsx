@@ -7,8 +7,7 @@ import OnboardingBackdrop from "./OnboardingBackdrop";
  * Shown by ProtectedPage (as its `fallback`) only on the onboarding route, for the brief window before `tokenReady`
  * flips true. It mirrors the redesigned LanguageStep (design B, 2026-12-10) so nothing jumps when the real step swaps
  * in: the same backdrop component, the same wrapper classes, the real logo, and each text line / card sized to the
- * real one (heading-xlarge ~34px line, heading-large, body-medium ~20px; desktop cards are vertical with an 80px
- * artwork, the phone rows have a 40px artwork). Keep it in step with steps/LanguageStep.tsx when that changes.
+ * real one (heading-xlarge ~34px line, heading-large, body-medium ~20px; the language list is one plain column). Keep it in step with steps/LanguageStep.tsx when that changes.
  */
 export default function OnboardingSkeleton() {
   return (
@@ -36,19 +35,11 @@ export default function OnboardingSkeleton() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 py-4 md:grid-cols-3 md:gap-4">
+          <div className="mx-auto grid max-w-[480px] grid-cols-1 gap-3 py-4">
             {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="flex items-center gap-3 rounded-[8px] border border-[var(--surface-border-gray-subtle)] bg-white px-4 py-3 md:flex-col md:px-4 md:py-5"
-              >
-                <div className="h-10 w-12 shrink-0 md:h-16 md:w-20">
-                  <Skeleton variant="rectangular" width="100%" height="100%" borderRadius={8} />
-                </div>
-                <div className="flex-1 md:flex-none">
-                  <Skeleton variant="rectangular" width={70} height={22} borderRadius={4} />
-                </div>
-                <div className="size-5 shrink-0 rounded-full border-2 border-[var(--surface-border-gray-subtle)] md:size-6" />
+              <div key={i} className="flex items-center justify-between gap-3 rounded-[8px] border border-[var(--surface-border-gray-subtle)] bg-white px-4 py-3 md:py-4">
+                <Skeleton variant="rectangular" width={90} height={22} borderRadius={4} />
+                <div className="size-5 shrink-0 rounded-full border-2 border-[var(--surface-border-gray-subtle)]" />
               </div>
             ))}
           </div>

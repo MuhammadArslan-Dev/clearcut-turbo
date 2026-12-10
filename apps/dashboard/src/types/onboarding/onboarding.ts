@@ -1,5 +1,6 @@
 import { Level } from "@/lib/api/onboarding";
 import { Exam } from "../Exam";
+import type { AppLocale } from "@/types/components/language";
 
 export type OnboardingStep = {
     id: string;
@@ -19,6 +20,8 @@ export type StepProps = {
     goBack: () => void;
     isFirst: boolean;
     isLast: boolean;
+    /** Language to show first (from the learner's state, resolved on the server). null = usual order. */
+    suggestedLanguage?: AppLocale | null;
 };
 
 export type OnboardingData = {

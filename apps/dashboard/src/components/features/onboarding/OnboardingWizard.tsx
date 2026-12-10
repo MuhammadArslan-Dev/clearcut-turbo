@@ -62,7 +62,7 @@ const LEVEL_STEP: OnboardingStep = {
     Component: LevelChoiceStep,
 };
 
-export default function OnboardingWizard() {
+export default function OnboardingWizard({ suggestedLanguage = null }: { suggestedLanguage?: AppLocale | null }) {
     const {
         stepIndex,
         data,
@@ -241,6 +241,7 @@ export default function OnboardingWizard() {
                     goBack={goBack}
                     isFirst={isFirst}
                     isLast={isLast}
+                    suggestedLanguage={suggestedLanguage}
                 />
             ) : (
                 <AnimatePresence custom={direction} mode="wait">

@@ -1,10 +1,12 @@
 // app/onboarding/steps/LanguageStep.tsx
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
+import { preconnect } from "react-dom";
 import { highlightTextUtil } from "@/utils/text/highlightTextUtil";
 import MainContainer from "@/components/ui/main-container";
 import OnboardingBackdrop from "../OnboardingBackdrop";
 import LanguageOptionCard, { LANGUAGE_OPTIONS, type LanguageOption } from "../LanguageOptionCard";
+import { orderLanguages } from "@/lib/geo/stateLanguage";
 import { StepProps } from "@/types/onboarding/onboarding";
 import { useTranslations } from "next-intl";
 import useLanguageSwitch from "@/hooks/useLanguageSwitch";
@@ -16,6 +18,9 @@ import MainButton from "@/components/ui/button/main-button";
 
 const LANGUAGES = LANGUAGE_OPTIONS;
 
+/** Step 2 shows the exam logos from this S3 host: open the connection now, while the learner picks a language. */
+const EXAM_LOGO_ORIGIN = "https://cc-teaching-content-ind.s3.dualstack.ap-south-1.amazonaws.com";
+
 export default function LanguageStep({
   data,
   steps,
@@ -24,7 +29,9 @@ export default function LanguageStep({
   goNext,
   goBack,
   isFirst,
+  suggestedLanguage = null,
 }: StepProps) {
+  preconnect(EXAM_LOGO_ORIGIN);
   const { switchLanguage } = useLanguageSwitch();
   const searchParams = useSearchParams();
 
@@ -99,21 +106,12 @@ export default function LanguageStep({
             </div>
           </div>
 
-          <div role="radiogroup" aria-label={t("Onboarding.language.choose_language")} className="grid grid-cols-1 gap-3 py-4 md:grid-cols-3 md:gap-4">
-            {LANGUAGES.map((lang) => (
+          {/* One column, so "first" is unambiguous: the learner's state language leads (resolved on the server). */}
+          <div role="radiogroup" aria-label={t("Onboarding.language.choose_language")} className="mx-auto grid max-w-[480px] grid-cols-1 gap-3 py-4">
+            {orderLanguages(LANGUAGES, suggestedLanguage).map((lang) => (
               <LanguageOptionCard key={lang.id} lang={lang} selected={data.language === lang.code} onSelect={() => selectLanguage(lang)} />
             ))}
           </div>
-          {/* Phone (design B): the same artwork centred under the rows; wide screens get the corner one below. */}
-          <Image
-            src="/images/onboarding/books-cap.webp"
-            alt=""
-            width={200}
-            height={151}
-            aria-hidden="true"
-            unoptimized
-            className="pointer-events-none mx-auto mt-4 h-auto w-36 object-contain md:hidden"
-          />
         </div>
 
         <div className="py-2 px-4 bg-white fixed bottom-0 left-0 right-0 md:bg-transparent md:static md:bottom-auto md:left-auto md:right-auto">
@@ -135,6 +133,7 @@ export default function LanguageStep({
                   step_number: 1,
                   step_name: "language_selection",
                   app_language_choice: data.language as AppLanguageCode,
+                  suggested_language: suggestedLanguage ?? undefined,
                 });
                 goNext();
               }}
@@ -143,16 +142,6 @@ export default function LanguageStep({
       
         </div>
       </MainContainer>
-      {/* Decoration only (design B): books in the bottom corner on wide screens. */}
-      <Image
-        src="/images/onboarding/books-cap.webp"
-        alt=""
-        width={200}
-        height={155}
-        aria-hidden="true"
-        unoptimized
-        className="pointer-events-none fixed bottom-8 right-10 hidden h-auto w-48 object-contain lg:block"
-      />
     </OnboardingBackdrop>
   );
 }

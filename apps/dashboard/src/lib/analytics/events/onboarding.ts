@@ -20,6 +20,8 @@ export interface OnboardingEventPayloads {
     step_number: number;
     step_name: string;
     app_language_choice?: string;
+    // language_selection step: the language shown first for the learner's state (absent = usual order).
+    suggested_language?: string;
     exam_choice?: string;
     // level_selection step (CC-81): the path the student picked, paper first.
     selected_navigation_ids?: number[];
