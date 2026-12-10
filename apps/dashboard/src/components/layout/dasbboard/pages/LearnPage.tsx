@@ -10,6 +10,7 @@ import LearnGoalsCard from "@/components/features/learn/LearnGoalsCard";
 import PlanTicketCard from "@/components/features/learn/PlanTicketCard";
 import PriorityPlanCard from "@/components/features/learn/PriorityPlanCard";
 import StrengthsCard from "@/components/features/learn/StrengthsCard";
+import AajKaPlanCard from "@/components/features/learn/AajKaPlanCard";
 import MyCoursesWrapTwo from "@/components/features/dashboard/mycourse/MyCoursesWrapTwo";
 import { useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
@@ -81,6 +82,13 @@ const USE_LEARN_OPTION12 = true;
  * GrowthBook flag) to bring it back; nothing is deleted.
  */
 const SHOW_STRENGTHS_CARD = false;
+
+/**
+ * Phase 158 Part 2: the separate "Today's plan" card (AajKaPlanCard, 3-5 tasks from the backend DecisionService).
+ * HIDDEN since the client's feedback (2026-12-10): no new widgets, "Today's goals" itself gets a "Weak and new topics"
+ * row (Part 2b, TopicGoalsRow). The card, its hooks and the plan API stay for Part 3 (revision / mistakes screens).
+ */
+const SHOW_AAJ_KA_PLAN = false;
 
 export default function LearnPage() {
   const {
@@ -208,6 +216,11 @@ export default function LearnPage() {
                       <>
                         <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <PriorityPlanCard />
+                        </div>
+                        {/* Phase 158 Part 2: "Today's plan" (new card, Today's goals above is unchanged). Renders nothing
+                            while the backend flag is off (API 404), loading or empty. */}
+                        <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          {SHOW_AAJ_KA_PLAN && <AajKaPlanCard />}
                         </div>
                         {/* Phase 157: "Your preparation" strong/weak card from the per-chapter mastery ratings. Renders
                             nothing until there is data (ratings off / no level / too few answers → hidden or empty-state). */}

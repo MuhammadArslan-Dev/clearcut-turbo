@@ -36,6 +36,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     freeCredits: await load(locale, "freeCredits"),
     Referral: await load(locale, "referral"),
     LearnMastery: await load(locale, "learnMastery"),
+    LearnPlan: await load(locale, "learnPlan"),
   };
 
   return {

@@ -8,6 +8,7 @@ import { goalTexts } from "@/components/features/target/TodayGoalsCard";
 import { levelName, paperName } from "@/lib/dashboard/courseCardMeta";
 import { GOAL_ORDER, nextGoalIndex } from "@/lib/dashboard/learnPriority";
 import { LEARN_CARD } from "./styles";
+import TopicGoalsRow from "./TopicGoalsRow";
 import { useLearnCourse, useLearnCutoff, useTodaysDailyTest } from "./useLearnCourse";
 import { useOpenGoal, type Goal } from "./useOpenGoal";
 
@@ -150,6 +151,9 @@ export default function PriorityPlanCard() {
           );
         })}
       </ul>
+
+      {/* Phase 158 Part 2b: the "Weak topics" section (client: improve this card, no new widget, keep it clean). */}
+      <TopicGoalsRow courseId={courseId} />
 
       {(!testDone || doneToday === list.length) && (
         <p className="mt-1 flex items-center gap-2 border-t border-[var(--color-border-gray-subtle)] pt-2.5 body-small !font-semibold text-amber-600">

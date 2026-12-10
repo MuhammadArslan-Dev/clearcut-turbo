@@ -2,9 +2,9 @@
 
 **Tickets:** (new, from user + client 2026-12-04: "Today's plan ko recommend karna")
 **Repos:** BE (DecisionService, revision, daily test selection) · CM (Learn page card) · RN (same WebView) · n8n (evening reminder)
-**Branch:** not created
+**Branch:** BE `phase-158-todays-plan-backend` (Part 1 + Part 2 backend, unpushed) · CM `phase-158-part2-plan-card` (unpushed)
 **Created / start date:** 2026-12-04
-**Status:** Not Started — waits for 157 (mastery + ratings).
+**Status:** In Review (Parts 1 and 2 built, tested locally, NOT merged / pushed / deployed; backend flag `TODAYS_PLAN_ENABLED` is off in production, so learners see nothing). Part 3 (adaptive daily test), the n8n reminder and the revision / mistakes screens are not started.
 
 > Smart Learning plan sections 5, 6 and 8 (Today's plan, the client's addition).
 
@@ -30,12 +30,20 @@ A student opens the app and has to decide what to do. Goal: every morning each u
 
 ## 4. Progress / completed changes
 - 2026-12-04: plan written; draft of Today's plan approved by the user (in the HTML plan, section 8).
+- Part 1 (BE): `user_question_reviews` + Leitner (`ReviewService`), `plan_cursors`, `DecisionService` (`todaysPlan`, `completeTask`), `GET /v2/learn/todays-plan`, `POST /v2/learn/todays-plan/complete`, nightly `plan:build`, flag `TODAYS_PLAN_ENABLED` (default false, 404 when off), config `config/plan.php`.
+- Part 2 (CM): NEW card "Today's plan" (`AajKaPlanCard`, `useTodaysPlan`) directly after "Today's goals", which is unchanged. Renders nothing on loading / 404 / error / empty plan.
+- 2026-12-09 local QA (real browser, real backend, fixture user) found and fixed: (1) two weak-chapter rows shared one tick, duplicate React key → tasks now carry a unique `id` (`weak_chapter:<chapter_id>`); (2) titles cut → 2-line wrap; (3) both weak-chapter rows opened the same wrong chapter → backend sends `meta.section_id`, link is `?section=S&chapter=C`; (4) header said 45 min but tasks summed to 52 → `minutes_used` is recomputed from the visible tasks; (5) POST `/complete` with a non-string `task` returned 500 → 400; (6) the Free Test never turned done from real activity → `present()` reads `daily_test_attempts` live and the hand tick is gone for that row.
+- 2026-12-09 additions (user approved): API `progress {minutes_today, streak_days}` (same rule as the home streak widget, `StreakService`), header shows time today vs the daily budget, streak chip, and a cutoff-gap chip (same Cutoff Meter data as "Today's goals", no extra request); weak-chapter rows show real mastery; plan query `staleTime` 30 s so a returning learner sees the test done.
+- 2026-12-09: rows with no real destination are switched off by config `plan.disabled_tasks` (default `revision,review_mistakes,bonus`, env `TODAYS_PLAN_DISABLED_TASKS`; also dropped from an already-cached plan). Turn them back on when their screens exist (Part 3).
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
 |---|---|---|
 | 2026-12-04 | Add "Today's plan" to the algorithm plan | Yes (client) |
-| | 🛑 D1 "Aaj ka plan" card replaces Today's goals or sits beside it? | |
+| 2026-12-09 | D1 "Aaj ka plan" card replaces Today's goals or sits beside it? | **Beside it, as a NEW card; Today's goals untouched** (user). Decide later whether to merge them |
+| 2026-12-09 | Rows without a real screen (revision, review_mistakes, bonus) | Switched off until the screens exist (me, user approved the direction); config `plan.disabled_tasks` |
+| 2026-12-09 | Free Test row: hand tick or live? | Live from `daily_test_attempts`, no hand tick (me, user approved) |
+| 2026-12-09 | Extra info on the card | Time today vs budget, streak, cutoff gap, weak-chapter mastery (user: "theek hai, banao"); revision due count / yesterday compare / "+marks earned" / tomorrow preview left for later |
 | | 🛑 D2 Daily test: same test for everyone (leaderboard) + an extra adaptive set, or fully personal? | |
 | | 🛑 D3 Evening reminder channel (push only / WhatsApp too) and quiet hours | |
 
@@ -55,4 +63,36 @@ None. One table (`user_question_reviews`), one plan table or cache, GrowthBook f
 - [ ] **Not verified:** RN app, real notification delivery.
 
 ## 9. Next steps
-After 157: user answers D1-D3; build revision + plan API first, card second, adaptive test last (A/B).
+1. User checks the card locally and approves (nothing is merged or pushed before that).
+2. Then: merge CM, push BE, and before the BE push confirm the production prerequisites (migrations for `user_question_reviews` / `plan_cursors`, `plan:build` in the Coolify scheduler, flag stays OFF until the user says go). Pushing main auto-deploys.
+3. Part 3: revision and "yesterday's mistakes" screens (then re-enable those rows), adaptive daily test (A/B), n8n evening reminder (D2, D3 still open).
+4. Open items: weak-chapter practice is not tracked, so those rows are still hand-ticked; no analytics event for plan taps yet (reuse `Content Started` with `source: todays_plan_card` + `task_key`, per the reuse-existing-events rule); real-device / RN WebView check.
+
+## 10. Part 2b — client feedback 2026-12-10 (plan, awaiting user go)
+
+**Client (Rohit) via Arslan:** no new widgets — improve the existing "Today's goals" card; keep it simple, little text; show not only weak but also never-attempted topics; max 10; when the user finishes them show a "Get more goals" button; a weak-topics row that opens like an accordion inside the card.
+
+**Decisions (user, 2026-12-10):**
+| Question | Answer |
+|---|---|
+| The new AajKaPlanCard | Hide (`SHOW_AAJ_KA_PLAN=false`), code + plan API stay for Part 3 |
+| When is a topic "done" | Automatic: the learner answered questions of that chapter today (IST), counted from the real answer log |
+| Locked chapters for free users | Shown, with a lock icon (tap = the existing Unlock sheet) |
+
+**Design (default choices, change on review):**
+- **List:** up to 10 chapters of the learner's level. Order: weak first (lowest mastery x section marks, from `user_chapter_ratings`), then never-attempted / fewer than `min_answers` answers (section marks, then chapter order). Strong chapters are not listed.
+- **Done:** at least `plan.goal_min_answers` (default 5) answers on that chapter today, via `user_question_answers.created_at` (IST day) joined to `question_new.chapter_id`. No hand tick.
+- **Get more goals:** when all shown rows are done, one button; the next call returns the next up-to-10 not shown yet today (round kept per user + course + IST day in cache, like the plan). Earlier rounds collapse into "N done today".
+- **Lock flag:** `locked = not paid && chapter != ContentAccessService::freeChapterId(section)` (the same rule the Preparation page uses).
+- **Backend:** `GET /v2/learn/topic-goals?course=` and `POST /v2/learn/topic-goals/more` (own data only, 404 while `RATINGS_ENABLED` is off). Shape per row: chapter_id, name, section_id, kind (`weak`|`new`), mastery, answers_today, done, locked.
+- **Frontend:** one new row in `PriorityPlanCard` ("Weak and new topics 3/10") that expands to the list: name + small tag (Weak / New) + check or lock; tap = `preparationHref(course, {section, chapter})` (already built). Text keys en/hi/mr. No new card.
+- **Tests:** backend feature tests (order, cap 10, done from answers, locked for free vs paid, more-goals round, second user's token, invalid course); Playwright en at 390px (accordion, tap lands on the chapter, Get more goals).
+
+**Not changing:** the 3 existing goals (Next topic, Sectional test, Full length test), Cutoff Meter, the Free Test card.
+
+### 10.1 Part 2b progress (2026-12-10)
+- [x] Backend `TopicGoalsService` + `GET /v2/learn/topic-goals`, `POST .../more` (BE commit `8d94cf3`, 8 tests; Plan + Ratings suites 51 pass).
+- [x] Frontend row, first as an accordion (commit `8b10549`), verified in Playwright: 10 chapters (weak first), tap lands on the exact chapter, a locked one shows the Unlock sheet, 5 answers on a chapter turn it done (1 of 10).
+- [x] Client: "too much content, must be clean". Designed with ChatGPT (3 rounds); chosen = variation A "thin dividers": a separate "Weak topics" section under the goals, chip "done/total", rows = name + ONE value (red mastery % pill / grey "New" / green check / lock), 5 rows + "See all N", "All done" + "Get more goals". Accordion, tags, chevrons, subject lines, counters removed.
+- Known: a locked Civics chapter (114) opens the Unlock sheet, then the tab behind it switches to Geography ch. 103 (not seen by the learner). Not verified: "Get more goals" with real data, a paid learner, hi/mr UI, real mouse taps, analytics (no event on a row tap yet).
+- Branches (nothing merged to main, per the user): BE `phase-158-todays-plan-backend`, FE `phase-158-part2-plan-card`.
