@@ -104,37 +104,39 @@ const LearningStreak: React.FC<{
             <p className="body-medium flex-1 !font-bold text-surface-gray-normal">{t("sgWeek")}</p>
             <span className="body-xsmall text-surface-gray-subtle">{t("sgWeekCount", { done: doneDays, total: 7 })}</span>
           </div>
-          <div className="grid grid-cols-7 gap-1.5">
+          {/* Round day markers under their weekday letter: done = filled green tick, today = blue ring (flame, or the tick
+              once done), missed = soft grey, still to come = dashed outline. */}
+          <div className="grid grid-cols-7 gap-1">
             {week.map((d, i) => {
               const isToday = d.day.toLowerCase() === "today";
               const [y, m, dd] = d.date.split("-").map(Number);
               const label = t("weekdayShort", { d: String(new Date(Date.UTC(y, m - 1, dd)).getUTCDay()) });
               const future = i > todayIdx;
               return (
-                <div
-                  key={d.date}
-                  className={clsx(
-                    "flex h-[46px] flex-col items-center justify-center gap-px rounded-[9px] border-[1.5px] body-xsmall !font-bold",
-                    d.completed
-                      ? "border-[var(--color-success)] bg-[var(--color-success)] text-white"
-                      : isToday
-                        ? "border-2 border-brand bg-[var(--color-primary-bg-soft)] text-brand"
-                        : future
-                          ? "border-gray-200 bg-white text-surface-gray-muted"
-                          : "border-gray-200 bg-white text-surface-gray-subtle",
-                  )}
-                  aria-label={`${label}${d.completed ? " ✓" : ""}`}
-                >
-                  <span>{label}</span>
-                  {d.completed ? (
-                    <Check size={12} strokeWidth={3} aria-hidden="true" />
-                  ) : isToday ? (
-                    <Flame size={12} aria-hidden="true" />
-                  ) : future ? (
-                    <i className="block h-2.5" />
-                  ) : (
-                    <X size={10} strokeWidth={3} className="text-gray-300" aria-hidden="true" />
-                  )}
+                <div key={d.date} className="flex flex-col items-center gap-1.5" aria-label={`${label}${d.completed ? " ✓" : ""}`}>
+                  <span className={clsx("body-xsmall !font-bold", isToday ? "text-brand" : "text-surface-gray-muted")}>{label}</span>
+                  <span
+                    className={clsx(
+                      "grid size-9 place-items-center rounded-full border-2",
+                      d.completed
+                        ? "border-[var(--color-success)] bg-[var(--color-success)] text-white"
+                        : isToday
+                          ? "border-brand bg-[var(--color-primary-bg-soft)] text-brand"
+                          : future
+                            ? "border-dashed border-gray-200 bg-white"
+                            : "border-transparent bg-[var(--color-background-gray-subtle)] text-gray-300",
+                      isToday && "ring-2 ring-brand/30 ring-offset-2",
+                    )}
+                    aria-hidden="true"
+                  >
+                    {d.completed ? (
+                      <Check size={16} strokeWidth={3.5} />
+                    ) : isToday ? (
+                      <Flame size={16} />
+                    ) : future ? null : (
+                      <X size={12} strokeWidth={3} />
+                    )}
+                  </span>
                 </div>
               );
             })}
