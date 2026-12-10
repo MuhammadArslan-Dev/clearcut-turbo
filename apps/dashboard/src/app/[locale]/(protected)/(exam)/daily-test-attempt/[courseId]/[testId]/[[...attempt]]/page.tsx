@@ -1499,7 +1499,7 @@ function DailyTestResultView({
                   aria-hidden="true"
                   priority
                   unoptimized
-                  className="pointer-events-none float-right -mr-1 -mt-1 ml-1 h-16 w-16 object-contain md:-mr-2 md:-mt-2 md:ml-3 md:h-[100px] md:w-[100px]"
+                  className="pointer-events-none float-right -mr-1 -mt-1 ml-1 h-20 w-20 object-contain md:-mr-2 md:-mt-2 md:ml-3 md:h-[100px] md:w-[100px]"
                 />
                 <div className="flex items-center gap-1.5">
                   <Target size={16} style={{ color: tier.color }} />
@@ -1611,12 +1611,12 @@ function DailyTestResultView({
               }}
             >
               <span
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg md:h-11 md:w-11 md:rounded-md"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md md:h-11 md:w-11"
                 style={{ backgroundColor: "color-mix(in srgb, var(--color-success) 14%, white)" }}
               >
-                <Trophy className="h-7 w-7 text-[var(--icon-positive-normal)] md:h-6 md:w-6" />
+                <Trophy className="h-5 w-5 text-[var(--icon-positive-normal)] md:h-6 md:w-6" />
               </span>
-              <span className="h-10 w-px shrink-0 bg-surface-gray-muted/20 md:h-8" aria-hidden="true" />
+              <span className="h-8 w-px shrink-0 bg-surface-gray-muted/20" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="!font-bold leading-tight text-[var(--color-success-strong)]">
                   <span className="body-large block !font-bold md:hidden">{bannerTitle}</span>

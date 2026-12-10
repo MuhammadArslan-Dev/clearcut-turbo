@@ -83,13 +83,13 @@ export default function PremiumUpsell({ variant, active, onAction }: PremiumUpse
         </div>
 
         <Button
-          variant={active ? "outlined" : "solid"}
+          variant="outlined"
           color="primary"
           size="md"
           rounded="50px"
-          rightIcon={<ChevronIcon size={14} variant="right" color={active ? "var(--color-brand)" : "white"} />}
+          rightIcon={<ChevronIcon size={14} variant="right" color="var(--color-brand)" />}
           onClick={onAction}
-          className="w-full md:w-auto"
+          className="w-full !bg-white md:w-auto"
         >
           {active ? t("exploreMore") : t("upgrade")}
         </Button>
