@@ -1499,7 +1499,7 @@ function DailyTestResultView({
                   aria-hidden="true"
                   priority
                   unoptimized
-                  className="pointer-events-none float-right -mr-1 -mt-1 ml-1 h-10 w-10 object-contain md:-mr-2 md:-mt-2 md:ml-3 md:h-[100px] md:w-[100px]"
+                  className="pointer-events-none float-right -mr-1 -mt-1 ml-1 h-20 w-20 object-contain md:-mr-2 md:-mt-2 md:ml-3 md:h-[100px] md:w-[100px]"
                 />
                 <div className="flex items-center gap-1.5">
                   <Target size={16} style={{ color: tier.color }} />

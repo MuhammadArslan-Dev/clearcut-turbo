@@ -85,11 +85,11 @@ export default function DailyTestHistoryRow({
         <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-5 md:mt-auto md:w-full md:justify-between md:border-t md:border-[var(--color-border-gray-subtle)] md:pt-3">
           {status === "available" && (
             <Button
-              variant="solid"
+              variant="outlined"
               color="primary"
               size="md"
               rounded="10px"
-              className="md:!w-full"
+              className="!bg-white md:!w-full"
               leftIcon={<Play size={16} />}
               onClick={onAttempt}
             >

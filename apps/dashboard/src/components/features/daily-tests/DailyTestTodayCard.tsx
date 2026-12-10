@@ -108,7 +108,7 @@ export default function DailyTestTodayCard({
             aria-hidden="true"
             priority
             unoptimized
-            className="pointer-events-none absolute right-0 top-6 h-10 w-10 object-contain md:h-14 md:w-14"
+            className="pointer-events-none absolute right-0 top-5 h-16 w-16 object-contain md:top-6 md:h-14 md:w-14"
           />
 
           <div className="flex items-center justify-between gap-2">
@@ -119,7 +119,7 @@ export default function DailyTestTodayCard({
             {attempted && <span className="md:hidden">{doneChip}</span>}
           </div>
 
-          <div className="mt-0.5 flex flex-wrap items-center gap-3 pr-11 md:gap-2 md:pr-16">
+          <div className="mt-0.5 flex flex-wrap items-center gap-3 pr-[72px] md:gap-2 md:pr-16">
             <h3 className="!font-bold text-surface-gray-normal">
               <span className="heading-small block md:hidden">{title}</span>
               <span className="heading-medium hidden md:inline">{title}</span>
@@ -147,7 +147,7 @@ export default function DailyTestTodayCard({
               </div>
             </>
           ) : (
-            <p className="body-medium mt-0.5 pr-11 text-surface-gray-muted md:mt-1 md:pr-16">{t("widget.subtitle")}</p>
+            <p className="body-medium mt-0.5 pr-[72px] text-surface-gray-muted md:mt-1 md:pr-16">{t("widget.subtitle")}</p>
           )}
         </div>
       </div>
