@@ -2,9 +2,9 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { highlightTextUtil } from "@/utils/text/highlightTextUtil";
-import { Check } from "lucide-react";
 import MainContainer from "@/components/ui/main-container";
 import OnboardingBackdrop from "../OnboardingBackdrop";
+import LanguageOptionCard, { LANGUAGE_OPTIONS, type LanguageOption } from "../LanguageOptionCard";
 import { StepProps } from "@/types/onboarding/onboarding";
 import { useTranslations } from "next-intl";
 import useLanguageSwitch from "@/hooks/useLanguageSwitch";
@@ -12,16 +12,9 @@ import { trackEvent } from "@/lib/analytics/browser";
 import { AppLanguageCode } from "@/lib/analytics/events/onboarding";
 import useButtonArrowAnimation from "@/hooks/useButtonArrowAnimation";
 import { useSearchParams } from "next/navigation";
-import OptionSelectionCard from "@/components/ui/cards/option-selection-card";
 import MainButton from "@/components/ui/button/main-button";
 
-// Phase: onboarding language step redesign (ChatGPT "variation B", picked 2026-12-10): three tinted cards with an
-// icon each, a clear selected state, and no exam-specific marketing (the app is not only for CTET / HTET / UPTET).
-const LANGUAGES = [
-  { id: "हिंदी", title: "हिंदी", code: "hi", art: "/images/onboarding/lang-hindi.webp" },
-  { id: "English", title: "English", code: "en", art: "/images/onboarding/lang-english.webp" },
-  { id: "मराठी", title: "मराठी", code: "mr", art: "/images/onboarding/lang-marathi.webp" },
-];
+const LANGUAGES = LANGUAGE_OPTIONS;
 
 export default function LanguageStep({
   data,
@@ -35,11 +28,7 @@ export default function LanguageStep({
   const { switchLanguage } = useLanguageSwitch();
   const searchParams = useSearchParams();
 
-  const selectLanguage = (lang: {
-    id: string;
-    title: string;
-    code: string;
-  }) => {
+  const selectLanguage = (lang: LanguageOption) => {
     // The switch is a full page reload, and OnboardingWizard starts every
     // mount from a clean store — so the choice is carried through the reload
     // as `?lang=` (the same param the landing pages use), which the wizard
@@ -111,37 +100,9 @@ export default function LanguageStep({
           </div>
 
           <div role="radiogroup" aria-label={t("Onboarding.language.choose_language")} className="grid grid-cols-1 gap-3 py-4 md:grid-cols-3 md:gap-4">
-            {LANGUAGES.map((lang) => {
-              const selected = data.language === lang.code;
-              return (
-                <button
-                  key={lang.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => selectLanguage(lang)}
-                  className={`relative flex cursor-pointer items-center gap-3 rounded-[8px] border px-4 py-3 text-left transition md:flex-col md:gap-3 md:px-4 md:py-5 md:text-center ${
-                    selected
-                      ? "border-2 border-[var(--color-brand)] bg-[var(--color-primary-bg-soft)] shadow-md"
-                      : "border-[var(--surface-border-gray-subtle)] bg-white md:hover:shadow-sm"
-                  }`}
-                >
-                  {/* Plain artwork, no tile (design B): small on the phone rows, large on the desktop cards. */}
-                  <Image src={lang.art} alt="" width={96} height={96} unoptimized priority className="h-10 w-12 shrink-0 object-contain md:h-16 md:w-20" />
-                  <span className="min-w-0 flex-1 heading-small !font-bold text-surface-gray-normal md:flex-none md:heading-medium">
-                    {lang.title}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={`grid size-5 shrink-0 place-items-center rounded-full border-2 md:size-6 ${
-                      selected ? "border-[var(--color-brand)] bg-[var(--color-brand)] text-white" : "border-[var(--surface-border-gray-subtle)]"
-                    }`}
-                  >
-                    {selected && <Check size={13} strokeWidth={3.5} />}
-                  </span>
-                </button>
-              );
-            })}
+            {LANGUAGES.map((lang) => (
+              <LanguageOptionCard key={lang.id} lang={lang} selected={data.language === lang.code} onSelect={() => selectLanguage(lang)} />
+            ))}
           </div>
           {/* Phone (design B): the same artwork centred under the rows; wide screens get the corner one below. */}
           <Image

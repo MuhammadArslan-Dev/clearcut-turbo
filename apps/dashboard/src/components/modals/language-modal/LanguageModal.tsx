@@ -17,35 +17,8 @@ import { trackEvent } from "@/lib/analytics/browser";
 import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
 import { Modal } from "@/components/features/Sheets/Modal";
 import ShimmerButton from "@/components/ui/button/shimmer-button";
-import OptionSelectionCard from "@/components/ui/cards/option-selection-card";
-import {
-  CrossIcon,
-  HindiLangCircleIcon,
-  MarathiLangCircleIcon,
-} from "@/components/ui/icons";
-import EnLangCirlcIcon from "@/components/ui/icons/en-lang-circle-icon";
-import type { AppLocale } from "@/types/components/language";
-
-const LANGUAGES: { id: string; title: string; code: AppLocale; icon: React.ReactNode }[] = [
-  {
-    id: "हिंदी",
-    title: "हिंदी",
-    code: "hi",
-    icon: <HindiLangCircleIcon />,
-  },
-  {
-    id: "English",
-    title: "English",
-    code: "en",
-    icon: <EnLangCirlcIcon />,
-  },
-  {
-    id: "मराठी",
-    title: "मराठी",
-    code: "mr",
-    icon: <MarathiLangCircleIcon />,
-  },
-];
+import { CrossIcon } from "@/components/ui/icons";
+import LanguageOptionCard, { LANGUAGE_OPTIONS } from "@/components/features/onboarding/LanguageOptionCard";
 
 export default function LanguageModal() {
   const isMobile = useIsMobile();
@@ -131,19 +104,14 @@ export default function LanguageModal() {
             </div>
 
             {/* Language options */}
-            <div className="grid grid-cols-1 gap-4">
-              {LANGUAGES.map((lang) => (
-                <OptionSelectionCard
+            <div role="radiogroup" aria-label={langT("title")} className="flex flex-col gap-3">
+              {LANGUAGE_OPTIONS.map((lang) => (
+                <LanguageOptionCard
                   key={lang.id}
-                  content={
-                    <span className="flex items-center gap-2">
-                      {lang.icon}
-                      <p>{lang.title}</p>
-                    </span>
-                  }
+                  lang={lang}
+                  layout="row"
                   selected={userLocale === lang.code}
-                  showIcon
-                  onClick={() => setUserLocale(lang.code)}
+                  onSelect={() => setUserLocale(lang.code)}
                 />
               ))}
             </div>
