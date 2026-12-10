@@ -258,7 +258,7 @@ export default function ExamStep({
   }, [data, isSubmitting, router, levelStepOn, queryClient, goNext]);
 
   return (
-    <MainContainer maxWidth={"max-w-[850px]"} padding="md:pt-20">
+    <MainContainer maxWidth={"max-w-[850px]"} padding="md:py-6" className="md:flex md:min-h-dvh md:flex-col md:justify-center">
       <div className="flex flex-col gap-2 pb-[60px] md:pb-0">
         <StepIndicatorCard
           data={steps}
