@@ -88,7 +88,7 @@ const { isOpen, closeModal, stack } = useModalStore();
     <AnimatePresence>
       {isOpen && active === "helpsport" && (
         <Container
-          maxWidth="md:max-w-[320px]"
+          maxWidth="md:max-w-[360px]"
           isHeader={false}
           title={support("title")}
           isOpen={isOpen}
