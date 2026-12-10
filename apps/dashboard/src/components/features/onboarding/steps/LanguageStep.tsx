@@ -4,6 +4,7 @@ import Image from "next/image";
 import { highlightTextUtil } from "@/utils/text/highlightTextUtil";
 import { Check } from "lucide-react";
 import MainContainer from "@/components/ui/main-container";
+import OnboardingBackdrop from "../OnboardingBackdrop";
 import { StepProps } from "@/types/onboarding/onboarding";
 import { useTranslations } from "next-intl";
 import useLanguageSwitch from "@/hooks/useLanguageSwitch";
@@ -78,22 +79,7 @@ export default function LanguageStep({
   });
 
   return (
-    <div
-      className="relative w-full h-dvh overflow-hidden"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse 60% 40% at 8% 18%, color-mix(in srgb, var(--color-brand) 9%, white), transparent 70%), radial-gradient(ellipse 55% 45% at 95% 95%, color-mix(in srgb, var(--color-brand) 12%, white), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--color-brand) 3%, white), color-mix(in srgb, var(--color-brand) 7%, white))",
-      }}
-    >
-      {/* Soft dot grid, top right (design B), wide screens only. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute right-24 top-16 hidden h-24 w-24 opacity-70 md:block"
-        style={{
-          backgroundImage: "radial-gradient(circle, color-mix(in srgb, var(--color-brand) 28%, white) 2px, transparent 2.5px)",
-          backgroundSize: "24px 24px",
-        }}
-      />
+    <OnboardingBackdrop>
       <MainContainer maxWidth={"max-w-[850px]"} padding="md:pt-10">
         <div className="px-3 py-4 space-y-3">
           <div className="flex flex-col gap-8 items-center">
@@ -207,6 +193,6 @@ export default function LanguageStep({
         unoptimized
         className="pointer-events-none fixed bottom-8 right-10 hidden h-auto w-48 object-contain lg:block"
       />
-    </div>
+    </OnboardingBackdrop>
   );
 }
