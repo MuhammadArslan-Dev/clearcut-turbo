@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { highlightTextUtil } from "@/utils/text/highlightTextUtil";
-import { BookOpen, Check, Landmark } from "lucide-react";
+import { Check } from "lucide-react";
 import MainContainer from "@/components/ui/main-container";
 import { StepProps } from "@/types/onboarding/onboarding";
 import { useTranslations } from "next-intl";
@@ -17,9 +17,9 @@ import MainButton from "@/components/ui/button/main-button";
 // Phase: onboarding language step redesign (ChatGPT "variation B", picked 2026-12-10): three tinted cards with an
 // icon each, a clear selected state, and no exam-specific marketing (the app is not only for CTET / HTET / UPTET).
 const LANGUAGES = [
-  { id: "हिंदी", title: "हिंदी", code: "hi", Icon: Landmark, tint: "var(--color-danger-bg-soft)", ink: "var(--color-danger)" },
-  { id: "English", title: "English", code: "en", Icon: BookOpen, tint: "var(--color-primary-bg-soft)", ink: "var(--color-brand)" },
-  { id: "मराठी", title: "मराठी", code: "mr", Icon: Landmark, tint: "var(--color-success-bg-soft)", ink: "var(--color-success-strong)" },
+  { id: "हिंदी", title: "हिंदी", code: "hi", art: "/images/onboarding/lang-hindi.webp", tint: "var(--color-danger-bg-soft)" },
+  { id: "English", title: "English", code: "en", art: "/images/onboarding/lang-english.webp", tint: "var(--color-primary-bg-soft)" },
+  { id: "मराठी", title: "मराठी", code: "mr", art: "/images/onboarding/lang-marathi.webp", tint: "var(--color-success-bg-soft)" },
 ];
 
 export default function LanguageStep({
@@ -129,10 +129,11 @@ export default function LanguageStep({
                 >
                   <span
                     className="grid size-11 shrink-0 place-items-center rounded-xl md:size-16 md:rounded-2xl"
-                    style={{ backgroundColor: lang.tint, color: lang.ink }}
+                    style={{ backgroundColor: lang.tint }}
                     aria-hidden="true"
                   >
-                    <lang.Icon className="size-6 md:size-8" />
+                    {/* Small transparent webp (design B artwork), so it renders at once. */}
+                    <Image src={lang.art} alt="" width={64} height={64} unoptimized priority className="size-7 object-contain md:size-11" />
                   </span>
                   <span className="min-w-0 flex-1 heading-small !font-bold text-surface-gray-normal md:flex-none md:heading-medium">
                     {lang.title}
@@ -180,13 +181,13 @@ export default function LanguageStep({
       </MainContainer>
       {/* Decoration only (design B): books in the bottom corner on wide screens. */}
       <Image
-        src="/images/topic-test-books.webp"
+        src="/images/onboarding/books-cap.webp"
         alt=""
-        width={140}
-        height={140}
+        width={200}
+        height={155}
         aria-hidden="true"
         unoptimized
-        className="pointer-events-none fixed bottom-8 right-10 hidden h-32 w-32 object-contain opacity-90 lg:block"
+        className="pointer-events-none fixed bottom-8 right-10 hidden h-auto w-44 object-contain lg:block"
       />
     </div>
   );
