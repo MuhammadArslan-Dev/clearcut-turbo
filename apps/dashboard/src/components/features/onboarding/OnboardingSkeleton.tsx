@@ -23,7 +23,7 @@ export default function OnboardingSkeleton() {
                 width={239}
                 height={48}
                 alt="Clear Cutoff"
-                className="h-9 w-auto md:h-10"
+                className="h-12 w-auto md:h-14"
                 priority
                 unoptimized
               />
