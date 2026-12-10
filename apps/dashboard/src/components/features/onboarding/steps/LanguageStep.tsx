@@ -2,9 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { highlightTextUtil } from "@/utils/text/highlightTextUtil";
-import EnLangCirlcIcon from "@/components/ui/icons/en-lang-circle-icon";
-import HindiLangCirclIcon from "@/components/ui/icons/hindi-lang-circle-icon";
-import MarathiLangCircleIcon from "@/components/ui/icons/marathi-lang-circle-icon";
+import { BookOpen, Check, Landmark } from "lucide-react";
 import MainContainer from "@/components/ui/main-container";
 import { StepProps } from "@/types/onboarding/onboarding";
 import { useTranslations } from "next-intl";
@@ -16,10 +14,12 @@ import { useSearchParams } from "next/navigation";
 import OptionSelectionCard from "@/components/ui/cards/option-selection-card";
 import MainButton from "@/components/ui/button/main-button";
 
+// Phase: onboarding language step redesign (ChatGPT "variation B", picked 2026-12-10): three tinted cards with an
+// icon each, a clear selected state, and no exam-specific marketing (the app is not only for CTET / HTET / UPTET).
 const LANGUAGES = [
-  { id: "हिंदी", title: "हिंदी", code: "hi", icon: <HindiLangCirclIcon /> },
-  { id: "English", title: "English", code: "en", icon: <EnLangCirlcIcon /> },
-  { id: "मराठी", title: "मराठी", code: "mr", icon: <MarathiLangCircleIcon /> },
+  { id: "हिंदी", title: "हिंदी", code: "hi", Icon: Landmark, tint: "var(--color-danger-bg-soft)", ink: "var(--color-danger)" },
+  { id: "English", title: "English", code: "en", Icon: BookOpen, tint: "var(--color-primary-bg-soft)", ink: "var(--color-brand)" },
+  { id: "मराठी", title: "मराठी", code: "mr", Icon: Landmark, tint: "var(--color-success-bg-soft)", ink: "var(--color-success-strong)" },
 ];
 
 export default function LanguageStep({
@@ -38,7 +38,6 @@ export default function LanguageStep({
     id: string;
     title: string;
     code: string;
-    icon: React.ReactNode;
   }) => {
     // The switch is a full page reload, and OnboardingWizard starts every
     // mount from a clean store — so the choice is carried through the reload
@@ -112,23 +111,43 @@ export default function LanguageStep({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 py-4">
-            {LANGUAGES.map((lang) => (
-              <OptionSelectionCard
-                key={lang.id}
-                content={
-                  <span className="flex items-center gap-2">
-                    {" "}
-                    {lang.icon}
-                    <p>{lang.title}</p>
+          <div role="radiogroup" aria-label={t("Onboarding.language.choose_language")} className="grid grid-cols-1 gap-3 py-4 md:grid-cols-3 md:gap-4">
+            {LANGUAGES.map((lang) => {
+              const selected = data.language === lang.code;
+              return (
+                <button
+                  key={lang.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => selectLanguage(lang)}
+                  className={`relative flex cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition md:flex-col md:gap-3 md:px-4 md:py-6 md:text-center ${
+                    selected
+                      ? "border-[var(--color-brand)] bg-[var(--color-primary-bg-soft)] shadow-sm"
+                      : "border-[var(--surface-border-gray-subtle)] bg-white hover:border-[var(--color-primary-subtle)]"
+                  }`}
+                >
+                  <span
+                    className="grid size-11 shrink-0 place-items-center rounded-xl md:size-16 md:rounded-2xl"
+                    style={{ backgroundColor: lang.tint, color: lang.ink }}
+                    aria-hidden="true"
+                  >
+                    <lang.Icon className="size-6 md:size-8" />
                   </span>
-                }
-                selected={data.language === lang.code}
-                showIcon={true}
-                borderRadius={8}
-                onClick={() => selectLanguage(lang)}
-              />
-            ))}
+                  <span className="min-w-0 flex-1 heading-small !font-bold text-surface-gray-normal md:flex-none md:heading-medium">
+                    {lang.title}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`grid size-5 shrink-0 place-items-center rounded-full border-2 md:size-6 ${
+                      selected ? "border-[var(--color-brand)] bg-[var(--color-brand)] text-white" : "border-[var(--surface-border-gray-subtle)]"
+                    }`}
+                  >
+                    {selected && <Check size={13} strokeWidth={3.5} />}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -159,6 +178,16 @@ export default function LanguageStep({
       
         </div>
       </MainContainer>
+      {/* Decoration only (design B): books in the bottom corner on wide screens. */}
+      <Image
+        src="/images/topic-test-books.webp"
+        alt=""
+        width={140}
+        height={140}
+        aria-hidden="true"
+        unoptimized
+        className="pointer-events-none fixed bottom-8 right-10 hidden h-32 w-32 object-contain opacity-90 lg:block"
+      />
     </div>
   );
 }
