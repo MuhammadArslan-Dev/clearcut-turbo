@@ -67,3 +67,25 @@ None. One table (`user_question_reviews`), one plan table or cache, GrowthBook f
 2. Then: merge CM, push BE, and before the BE push confirm the production prerequisites (migrations for `user_question_reviews` / `plan_cursors`, `plan:build` in the Coolify scheduler, flag stays OFF until the user says go). Pushing main auto-deploys.
 3. Part 3: revision and "yesterday's mistakes" screens (then re-enable those rows), adaptive daily test (A/B), n8n evening reminder (D2, D3 still open).
 4. Open items: weak-chapter practice is not tracked, so those rows are still hand-ticked; no analytics event for plan taps yet (reuse `Content Started` with `source: todays_plan_card` + `task_key`, per the reuse-existing-events rule); real-device / RN WebView check.
+
+## 10. Part 2b — client feedback 2026-12-10 (plan, awaiting user go)
+
+**Client (Rohit) via Arslan:** no new widgets — improve the existing "Today's goals" card; keep it simple, little text; show not only weak but also never-attempted topics; max 10; when the user finishes them show a "Get more goals" button; a weak-topics row that opens like an accordion inside the card.
+
+**Decisions (user, 2026-12-10):**
+| Question | Answer |
+|---|---|
+| The new AajKaPlanCard | Hide (`SHOW_AAJ_KA_PLAN=false`), code + plan API stay for Part 3 |
+| When is a topic "done" | Automatic: the learner answered questions of that chapter today (IST), counted from the real answer log |
+| Locked chapters for free users | Shown, with a lock icon (tap = the existing Unlock sheet) |
+
+**Design (default choices, change on review):**
+- **List:** up to 10 chapters of the learner's level. Order: weak first (lowest mastery x section marks, from `user_chapter_ratings`), then never-attempted / fewer than `min_answers` answers (section marks, then chapter order). Strong chapters are not listed.
+- **Done:** at least `plan.goal_min_answers` (default 5) answers on that chapter today, via `user_question_answers.created_at` (IST day) joined to `question_new.chapter_id`. No hand tick.
+- **Get more goals:** when all shown rows are done, one button; the next call returns the next up-to-10 not shown yet today (round kept per user + course + IST day in cache, like the plan). Earlier rounds collapse into "N done today".
+- **Lock flag:** `locked = not paid && chapter != ContentAccessService::freeChapterId(section)` (the same rule the Preparation page uses).
+- **Backend:** `GET /v2/learn/topic-goals?course=` and `POST /v2/learn/topic-goals/more` (own data only, 404 while `RATINGS_ENABLED` is off). Shape per row: chapter_id, name, section_id, kind (`weak`|`new`), mastery, answers_today, done, locked.
+- **Frontend:** one new row in `PriorityPlanCard` ("Weak and new topics 3/10") that expands to the list: name + small tag (Weak / New) + check or lock; tap = `preparationHref(course, {section, chapter})` (already built). Text keys en/hi/mr. No new card.
+- **Tests:** backend feature tests (order, cap 10, done from answers, locked for free vs paid, more-goals round, second user's token, invalid course); Playwright en at 390px (accordion, tap lands on the chapter, Get more goals).
+
+**Not changing:** the 3 existing goals (Next topic, Sectional test, Full length test), Cutoff Meter, the Free Test card.
