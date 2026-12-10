@@ -270,7 +270,8 @@ export default function ExamStep({
         />
 
         {/* 🔹 Filters */}
-        <div className="bg-white p-3 flex flex-col gap-2">
+        {/* Phone: the state filters stay pinned to the top while the exam list scrolls under them. */}
+        <div className="sticky top-0 z-10 bg-white p-3 flex flex-col gap-2 shadow-[0_1px_0_var(--color-border-gray-subtle)] md:static md:shadow-none">
           <div className="flex gap-2 overflow-x-auto pb-2 -mx-3 px-4">
             {isLoading ? (
               // Varied widths (not one repeated size) so the placeholder row
