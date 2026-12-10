@@ -52,14 +52,8 @@ const LearningStreak: React.FC<{
   const subtitle = best > 0 ? t(current > 0 ? "sgBestActive" : "sgBestZero", { best }) : t("sgStartNow");
 
   return (
-    <section className={clsx(LEARN_CARD, "relative overflow-hidden")} data-testid="streak-goal-card" data-mood={mood} aria-label={tl("title")}>
-      {/* Soft blue wash behind the flame (design B). */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-28"
-        style={{ backgroundImage: "linear-gradient(180deg, color-mix(in srgb, var(--color-brand) 8%, white), transparent)" }}
-      />
-      <div className="relative flex items-center gap-4">
+    <section className={LEARN_CARD} data-testid="streak-goal-card" data-mood={mood} aria-label={tl("title")}>
+      <div className="flex items-center gap-4">
         <Image
           src={`/images/streak/flame-${mood}.webp`}
           alt=""
@@ -67,7 +61,7 @@ const LearningStreak: React.FC<{
           height={96}
           unoptimized
           priority
-          className="h-20 w-20 shrink-0 object-contain"
+          className="h-[72px] w-[72px] shrink-0 object-contain"
         />
         <div className="min-w-0 flex-1">
           <p className="heading-large !font-bold text-surface-gray-normal">{tl("day", { streak: current })}</p>
@@ -104,8 +98,8 @@ const LearningStreak: React.FC<{
             <p className="body-medium flex-1 !font-bold text-surface-gray-normal">{t("sgWeek")}</p>
             <span className="body-xsmall text-surface-gray-subtle">{t("sgWeekCount", { done: doneDays, total: 7 })}</span>
           </div>
-          {/* Round day markers under their weekday letter: done = filled green tick, today = blue ring (flame, or the tick
-              once done), missed = soft grey, still to come = dashed outline. */}
+          {/* Round day markers under their weekday letter: done = light green with a green tick, today = blue ring (flame, or the tick
+              once done), missed = light red with a red x, still to come = dashed outline. */}
           <div className="grid grid-cols-7 gap-1">
             {week.map((d, i) => {
               const isToday = d.day.toLowerCase() === "today";
@@ -119,12 +113,12 @@ const LearningStreak: React.FC<{
                     className={clsx(
                       "grid size-9 place-items-center rounded-full border-2",
                       d.completed
-                        ? "border-[var(--color-success)] bg-[var(--color-success)] text-white"
+                        ? "border-[var(--color-success)] bg-[var(--color-success-bg-soft)] text-[var(--color-success-strong)]"
                         : isToday
                           ? "border-brand bg-[var(--color-primary-bg-soft)] text-brand"
                           : future
                             ? "border-dashed border-gray-200 bg-white"
-                            : "border-transparent bg-[var(--color-background-gray-subtle)] text-gray-300",
+                                            : "border-transparent bg-[var(--color-danger-bg-soft)] text-[var(--color-danger)]",
                       isToday && "ring-2 ring-brand/30 ring-offset-2",
                     )}
                     aria-hidden="true"
