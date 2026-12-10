@@ -1,14 +1,14 @@
 "use client";
 
+import MainButton from "@/components/ui/button/main-button";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertCircle, Check, ChevronDown, Loader2, UserRound, UsersRound } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, UserRound, UsersRound } from "lucide-react";
 import { Input } from "@clearcut/ui/input";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useModalStore } from "@/store/modal/useModalStore";
 import { CalendarIcon, CrossIcon, LockIcon } from "@/components/ui/icons";
-import { cta } from "@/components/features/referral/cta";
 import { BottomSheet } from "../Sheets/BottomSheet";
 import { Modal } from "../Sheets/Modal";
 import { formatPhone } from "./identity";
@@ -204,46 +204,41 @@ function FieldError({ id, message }: { id: string; message: string }) {
 }
 
 /**
- * Footer: full-width blue Save (+ outlined Cancel on desktop). Save looks
- * disabled until there is a valid change, but stays tappable when changed and
- * invalid so the tap shows why (DEVELOPMENT_RULES 3.1: no dead submit taps).
+ * Footer: one full-width Save using the app's own MainButton (no Cancel button; the sheet's X closes it). Save is
+ * drawn in MainButton's grey `notReady` state until there is a valid change, but stays tappable so the tap shows why
+ * (DEVELOPMENT_RULES 3.1: no dead submit taps); `loading` shows its spinner while saving.
  */
 function SheetFooter({
   changed,
   valid,
   isSaving,
-  onClose,
-  isMobile,
+  onSave,
   className = "",
 }: {
   changed: boolean;
   valid: boolean;
   isSaving: boolean;
-  onClose: () => void;
-  isMobile: boolean;
+  onSave: () => void;
   className?: string;
 }) {
   const profileT = useTranslations("profile");
-  const t = useTranslations();
   const looksEnabled = changed && valid && !isSaving;
   return (
     <div
-      className={`flex shrink-0 flex-col gap-2 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:flex-row md:pb-5 ${className}`}
+      className={`flex shrink-0 flex-col gap-2 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-5 ${className}`}
     >
-      <button
-        type="submit"
-        disabled={!changed || isSaving}
-        aria-disabled={!looksEnabled || undefined}
-        className={`${cta(looksEnabled ? "brand" : "disabled")} disabled:!opacity-100 md:flex-1`}
-      >
-        {isSaving && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
-        {profileT("personalDetails.saveChanges")}
-      </button>
-      {!isMobile && (
-        <button type="button" onClick={onClose} disabled={isSaving} className={`${cta("outline")} md:flex-1`}>
-          {t("actions.cancel")}
-        </button>
-      )}
+      {/* Keeps Enter-to-save working in the text fields (MainButton itself is not a submit button). */}
+      <button type="submit" tabIndex={-1} aria-hidden="true" className="sr-only" />
+      <MainButton
+        text={profileT("personalDetails.saveChanges")}
+        fullWidth
+        showIcon={false}
+        rounded="50px"
+        notReady={!looksEnabled}
+        onNotReadyTap={onSave}
+        loading={isSaving}
+        onClick={onSave}
+      />
     </div>
   );
 }
@@ -387,7 +382,7 @@ function FieldSheetBody({
         )}
       </div>
 
-      <SheetFooter changed={changed} valid={valid} isSaving={isSaving} onClose={onClose} isMobile={isMobile} className="pt-5" />
+      <SheetFooter changed={changed} valid={valid} isSaving={isSaving} onSave={() => void handleSave()} className="pt-5" />
     </form>
   );
 }
@@ -596,8 +591,7 @@ function AllFieldsSheetBody({
         changed={changed}
         valid={valid}
         isSaving={isSaving}
-        onClose={onClose}
-        isMobile={isMobile}
+        onSave={() => void handleSave()}
         className="border-t border-[var(--border-gray-subtle)] bg-white"
       />
     </form>
