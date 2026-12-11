@@ -5,7 +5,6 @@ import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { CheckIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import MainButton from "@/components/ui/button/main-button";
-import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics/browser";
 import { examModeState, type ExamModeStage } from "@/lib/dashboard/examMode";
 import {
@@ -47,6 +46,8 @@ export interface ExamModeCta {
   label: string;
   loading?: boolean;
   onClick: () => void;
+  /** Phase 169: where the CTA goes; makes it a real link (onClick then only runs the side effects). */
+  href?: string;
 }
 
 /** Real Cutoff Meter data only: the weekly history as a line with the "Needed" line, else the Today / Needed tiles. */
@@ -344,6 +345,7 @@ export function ExamModeSwitcherView({ days, stage, meter, cta, courseKey, now, 
               loading={cta.loading}
               rightIcon={<ChevronRightIcon width={16} strokeWidth={3} />}
               onClick={cta.onClick}
+              href={cta.href}
             />
           </div>
         )}
@@ -369,12 +371,11 @@ export function ExamModeSwitcherView({ days, stage, meter, cta, courseKey, now, 
  *    `useOpenGoal`, notes + PYQs (with "Content Started" source quick_revision) in the last stage.
  */
 export default function ExamModeSwitcherCard() {
-  const router = useRouter();
   const t = useTranslations("DashboardHome");
   const { course } = useLearnCourse();
   const { detail } = useLearnCutoff(course);
   const state = useMemo(() => examModeState(course?.exam?.metadata), [course?.exam?.metadata]);
-  const { open, going } = useOpenGoal(detail, {
+  const { hrefFor, track, going } = useOpenGoal(detail, {
     courseId: course?.group_code ? String(course.group_code) : null,
     examName: course?.exam?.short_name,
     level: levelName(course?.metadata),
@@ -390,20 +391,17 @@ export default function ExamModeSwitcherCard() {
   const canAct = stage === "revise" ? !!course.stage_id : goalOk;
   const ctaLabel = t(`advice${ADVICE[stage]}Cta`);
 
-  const act = async () => {
+  // Phase 169: the CTA is a link (MainButton href); this keeps only the synchronous side effects, run before it
+  // navigates (trackEvent is synchronous, so the old await was a no-op).
+  const href = stage === "revise" ? `/${course.group_code}/content/notes` : goal ? (hrefFor(goal) ?? undefined) : undefined;
+  const act = () => {
     if (stage === "revise") {
-      if (busy.current) return; // double tap: one event, one navigation
+      if (busy.current) return; // double tap: one event
       busy.current = true;
-      try {
-        await trackEvent("Content Started", { source: "quick_revision", exam_name: course.exam?.short_name ?? "" });
-        router.push(`/${course.group_code}/content/notes`);
-      } catch (err) {
-        busy.current = false; // let the student try again
-        throw err;
-      }
+      trackEvent("Content Started", { source: "quick_revision", exam_name: course.exam?.short_name ?? "" });
       return;
     }
-    if (goal) open(goal, stage === "build" ? 1 : 2, ctaLabel);
+    if (goal) track(goal, stage === "build" ? 1 : 2, ctaLabel);
   };
 
   const showMeter = !!detail && !detail.locked && detail.meter !== null;
@@ -421,7 +419,7 @@ export default function ExamModeSwitcherCard() {
             }
           : null
       }
-      cta={canAct ? { label: ctaLabel, loading: going === goal?.key, onClick: act } : null}
+      cta={canAct ? { label: ctaLabel, loading: going === goal?.key, onClick: act, href } : null}
     />
   );
 }

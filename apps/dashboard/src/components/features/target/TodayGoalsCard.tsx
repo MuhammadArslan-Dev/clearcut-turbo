@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
+import GoalRowShell from "@/components/features/learn/GoalRowShell";
 import { useAuth } from "@/providers/AuthProvider";
 import { trackMeterActionClicked, type MeterCtx } from "@/lib/analytics/cutoffMeter";
 import { preparationHref, testListHref } from "@/lib/courseLinks";
@@ -91,9 +91,14 @@ export default function TodayGoalsCard({
   testId?: string;
 }) {
   const t = useTranslations("target");
-  const router = useRouter();
   const { user } = useAuth() as { user?: { uuid?: string } | null };
   const [going, setGoing] = useState<string | null>(null);
+  // A new-tab click (or a navigation that never happens) must not leave the goals disabled on this page.
+  useEffect(() => {
+    if (!going) return;
+    const id = setTimeout(() => setGoing(null), 8000);
+    return () => clearTimeout(id);
+  }, [going]);
   const goals = m.goals;
 
   if (!goals) {
@@ -112,9 +117,10 @@ export default function TodayGoalsCard({
   const detail = (g: Goal): string => goalTexts(t, g).detail;
   const progress = (g: Goal): string => goalTexts(t, g).progress;
 
-  const go = (g: Goal, index: number) => {
+  // Phase 169: a goal is a real link now (GoalRowShell); this keeps only its side effects (pending state + event).
+  const go = (g: Goal, index: number, samePage = true) => {
     if (going || g.status === "none") return; // double tap / nothing to open
-    setGoing(g.key);
+    if (samePage) setGoing(g.key);
     trackMeterActionClicked(
       m,
       { surface, ...track, userId: user?.uuid ?? null },
@@ -134,7 +140,6 @@ export default function TodayGoalsCard({
       },
       index + 1,
     );
-    router.push(goalHref(g, courseId, track.examName));
   };
 
   return (
@@ -154,11 +159,11 @@ export default function TodayGoalsCard({
           const none = g.status === "none";
           return (
             <li key={g.key}>
-              <button
-                type="button"
-                onClick={() => go(g, i)}
-                disabled={!!going || none}
-                aria-label={`${title(g)}: ${detail(g)}`}
+              <GoalRowShell
+                href={none ? null : goalHref(g, courseId, track.examName)}
+                busy={!!going}
+                onOpen={(samePage) => go(g, i, samePage)}
+                label={`${title(g)}: ${detail(g)}`}
                 className={clsx(
                   "flex w-full items-center gap-3 py-3 text-left",
                   none ? "cursor-default" : "cursor-pointer disabled:cursor-default",
@@ -189,7 +194,7 @@ export default function TodayGoalsCard({
                     {t("goals.doneToday")}
                   </span>
                 ) : null}
-              </button>
+              </GoalRowShell>
             </li>
           );
         })}
