@@ -2,9 +2,9 @@
 
 **Tickets:** (new, from user 2026-12-11)
 **Repos:** BE (selection + 1 column) · CM (almost nothing; optional "made for you" label) · RN (same WebView) · GrowthBook (flag)
-**Branch:** BE `phase-167-adaptive-daily-test` (pushed, NOT merged) · CM `feat/adaptive-daily-test-analytics` (pushed, NOT merged) · this doc `docs/phase-167-adaptive-daily-test`
+**Branch:** merged to `main` in BE (`2ccf69a`, `d621ce5`) and CM (`34749d7`); this doc on `docs/phase-167-adaptive-daily-test`
 **Created / start date:** 2026-12-11
-**Status:** In Review — plan approved 2026-12-11 (all recommended options); backend + analytics built and tested locally; nothing merged, nothing deployed; flag `ADAPTIVE_DAILY_TEST_ENABLED` is off by default
+**Status:** LIVE for every learner since 2026-12-11 (backend deploy of `d621ce5`). Production migration run the same day. No A/B split (user decision). Open: read the first real attempts, review rows for the revision seats, optional "made for you" label.
 
 > Continues phase 158 Part 3. Builds on 156 (question difficulty, live), 157 (per-chapter Elo + mastery, live) and the 158 Leitner revision boxes (merged, see section 6 prerequisite).
 > The user's rules for this work: **the system stays fast · no new backend tables · the user always sees correct data · think like a professional about caching: few caches, distinct keys, nothing that can go stale.**
@@ -60,7 +60,7 @@ Rule of thumb recorded for later phases: persist the result where it is created;
 
 **4.6 Data freshness the learner will see.** Ratings and review boxes are refreshed nightly (04:00 IST region), so "weak chapter" reflects up to yesterday's answers; today's mistakes appear in tomorrow's revision. Stated in the UI copy and in the doc; not a bug.
 
-**4.7 Rollout / A/B.** Backend env `ADAPTIVE_DAILY_TEST_ENABLED` (default false, like `RATINGS_ENABLED`) AND the GrowthBook feature `dash_all_adaptive_daily_202612` evaluated per user with `GrowthBookEvaluator::isOn` (ON arm = adaptive, anything else = shared; fail-safe OFF). Exposure: add one property `test_mode: adaptive | standard` to the EXISTING "Daily Test Started" / completed events (DEVELOPMENT_RULES: reuse events, add properties). Metrics: completion rate, score %, retakes, next-day return, D7 tests per learner.
+**4.7 Rollout (as shipped).** On for every learner by default (`daily_test.adaptive.enabled` true, no env needed). Kill switch: env `ADAPTIVE_DAILY_TEST_ENABLED=false` + restart. An A/B can be re-enabled without code: `ADAPTIVE_DAILY_TEST_USE_GROWTHBOOK=true` and the GrowthBook feature `dash_all_adaptive_daily_202612` (ON arm = adaptive, anything else = shared; fail-safe OFF). The arm is reported by `test_mode: adaptive | standard` on the EXISTING "Test Started" / "Test Submitted" events. Without a control group the read-out is before / after only: completion rate, score %, retakes, next-day return, D7 tests per learner (the `standard` rows before 2026-12-11 are the baseline).
 
 ## 5. Decision log (answers needed before any code)
 | Date | Question | Answer (who) |
@@ -69,6 +69,7 @@ Rule of thumb recorded for later phases: persist the result where it is created;
 | 2026-12-11 | **D2** Fully personal test for the adaptive arm, or shared test + an extra adaptive set? | Fully personal (user: recommended). No daily-test leaderboard exists in `DailyTestController` |
 | 2026-12-11 | **D3** The revision seats are empty until `user_question_reviews` exists and fills (section 6). Start now with weak + new only (revision seats go to weak), or wait for the review data? Recommended: start now, revision joins automatically later | Start now (user: recommended). Revision seats go to the weak chapters while the table is missing / empty |
 | 2026-12-11 | **D4** Mix 20 / 50 / 30 or softer | 20 / 50 / 30 (user: recommended), configurable in `config/daily_test.php` |
+| 2026-12-11 | **D6** GrowthBook A/B or straight on for everyone? | **On for everyone, no env needed** (user: "env kyun dena"). `config/daily_test.php`: `adaptive.enabled` default true, `use_growthbook` default false. Kill switch = env `ADAPTIVE_DAILY_TEST_ENABLED=false`; an A/B can still be switched on with `ADAPTIVE_DAILY_TEST_USE_GROWTHBOOK=true` + the GrowthBook feature. Cost: no control group, only before/after reads through `test_mode` |
 | 2026-12-11 | **D5** Show "Aapke liye banaya gaya" + level next to the score? | Not built yet: the API already returns `adaptive: true`, the label is a later small change after the first read-out (no design change in this step) |
 
 ## 6. Blockers / risks
@@ -82,11 +83,13 @@ Rule of thumb recorded for later phases: persist the result where it is created;
 - 2026-12-11 **Backend** (`phase-167-adaptive-daily-test`, commit `ede744e`): migration `2026_12_11_100000_add_question_ids_to_daily_test_attempts` (one nullable JSON column); `DailyTest::idsFor/questions($attempt)` = the one reader (start, submit, result, question-stats ingest, cutoff-meter backfill all use it); `App\Services\DailyTest\AdaptiveDailyTestSelector` + `AdaptiveDailyTestGate`; `DailyTestController::start` builds the list once inside the attempt-creation transaction, a retake copies it, any failure falls back to the shared list; config block `daily_test.adaptive` (env `ADAPTIVE_DAILY_TEST_ENABLED`, default off, GrowthBook feature `dash_all_adaptive_daily_202612`); start response gains `adaptive`.
 - The column is only written when there IS a personal list, and the stats reader only selects it when the column exists, so the code can be deployed BEFORE the migration is run (flag off) without breaking Start or the nightly question-stats run.
 - 2026-12-11 **Dashboard** (`feat/adaptive-daily-test-analytics`, `cb6a81a`): `adaptive` from the start response becomes `test_mode: adaptive | standard` on the EXISTING "Test Started" and "Test Submitted" events (no new event, no new request, no visual change).
+- 2026-12-11 **Production migration** run from Coolify (one-off scheduled task `migrate-once-phase167`, `php artisan migrate --force`, deleted afterwards): `2026_12_08_120000_create_plan_tables` and `2026_12_11_100000_add_question_ids_to_daily_test_attempts` DONE; checked in the DB (tables `user_question_reviews`, `plan_cursors`, column `daily_test_attempts.question_ids`). Before running, the prod `migrations` table was compared with the repo: exactly these two were pending.
+- 2026-12-11 **Live for everyone** (BE `d621ce5`): defaults flipped as in D6. Tests after the flip: 5 feature + 5 unit + question-stats 34 passed.
 - Measured locally on a real learner (64 chapters rated, 6,816 answers): cold 176 ms / 17 queries, warm (chapter pools cached) 17 ms / 11 queries. Result checked by hand: 10 distinct questions, 2 due reviews, 8 from the two lowest-mastery chapters (labels weak), none answered in the last 30 days.
 
 ## 7. Dependencies / packages added
 - Migration: ONE nullable JSON column `daily_test_attempts.question_ids` (no table, no index).
-- Env: `ADAPTIVE_DAILY_TEST_ENABLED` (default false). GrowthBook feature `dash_all_adaptive_daily_202612`.
+- Env: none required. `ADAPTIVE_DAILY_TEST_ENABLED=false` = kill switch; `ADAPTIVE_DAILY_TEST_USE_GROWTHBOOK=true` = optional A/B (feature `dash_all_adaptive_daily_202612`).
 - No new packages, no new table, no new scheduled task.
 
 ## 3b. Implementation plan (after D1-D5 are answered)
@@ -96,7 +99,7 @@ Rule of thumb recorded for later phases: persist the result where it is created;
 - [ ] `start()` hook: flag + A/B check, build once in the attempt transaction, copy on retake, catch-all fallback to the shared list.
 - [ ] Analytics property `test_mode` on the existing events.
 - [ ] (optional, D5) small label on the attempt and result screens; en / hi / mr.
-- [ ] GrowthBook feature + 10 % rollout first.
+- [~] Rollout: shipped straight on for everyone (D6) instead of a GrowthBook 10 % start; GrowthBook stays optional.
 
 ## 8. Tests and verification
 - [x] Baseline: control arm / flag off is covered by a test that the served questions equal the shared list and `question_ids` stays NULL.
@@ -108,6 +111,8 @@ Rule of thumb recorded for later phases: persist the result where it is created;
 - [ ] **Not verified:** whether the adaptive test improves outcomes (only the A/B read-out can say); the RN app; the GrowthBook arm evaluation against the real feature (the gate is fail-safe OFF); en/hi/mr screens (no UI change in this step); production data.
 
 ## 9. Next steps
-1. User reviews; on go-ahead merge BE (backend `main` auto-deploys) and CM, then run the production migration `php artisan migrate` for BOTH the new column and the plan tables.
-2. (older note) Run the production migration for the plan tables (user) and decide on `TODAYS_PLAN_ENABLED` for review data (D3).
+1. Read the first real attempts in production (`daily_test_attempts.question_ids` filled, 10 distinct ids, scores in range, Start latency) and record the numbers in section 4.
+2. Decide on `TODAYS_PLAN_ENABLED` so `plan:build` fills `user_question_reviews` (the revision seats are empty until then).
+3. Optional: the "Aapke liye banaya gaya" label (D5); a before/after read-out in Amplitude by `test_mode`.
+4. (done 2026-12-11) Run the production migration for the plan tables (user) and decide on `TODAYS_PLAN_ENABLED` for review data (D3).
 3. Branch `phase-167-adaptive-daily-test` (BE) from `main`, implement 3b in order, test locally on the real local DB, then ask before merging (backend `main` auto-deploys).
