@@ -201,8 +201,16 @@ export default function LearnPage() {
                         <div className={`order-4 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <LearningStreak hideDailyGoal />
                         </div>
-                        <div className={`order-5 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                        <div className={`order-6 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           {USE_EXAM_MODE_SWITCHER ? <ExamModeSwitcherCard /> : <ExamModeCard />}
+                        </div>
+                        {/* Phase 163: referral banner AFTER Today's Free Test and Today's goals on phones (the two daily
+                            must-dos, client 2026-12-06). On desktop it sits in the LEFT column under Exam mode: the right
+                            column (test, goals, app) is ~340px taller than the left, this brings the two within ~70px.
+                            Phone order (client 2026-12-11): goals 3, streak 4, REFERRAL 5 (right after the streak), exam mode 6,
+                            app 7. The whole banner opens Refer & earn; renders nothing when it may not show. */}
+                        <div className={`order-5 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          <ReferralAsk place="learn" />
                         </div>
                       </>
                     )}
@@ -227,12 +235,7 @@ export default function LearnPage() {
                         <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           {SHOW_STRENGTHS_CARD && <StrengthsCard />}
                         </div>
-                        {/* Phase 163: referral banner AFTER Today's Free Test and Today's goals (the two daily must-dos, client
-                            2026-12-06); the whole banner opens Refer & earn. Renders nothing when it may not show. */}
-                        <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
-                          <ReferralAsk place="learn" />
-                        </div>
-                        <div className={`order-6 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                        <div className={`order-7 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <AppDownloadWidget />
                         </div>
                       </>
