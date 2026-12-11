@@ -20,7 +20,8 @@ import {
 } from "@/lib/dashboard/learning";
 import { MyCourseCardSkeleton } from "./MyCourseCardSkeleton";
 import { ExamMetadata } from "@/types/Exam";
-import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
+import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics/browser";
 import { ChevronRight } from "lucide-react";
@@ -78,6 +79,9 @@ function CourseSlideCard({
   meter,
   meterLoading,
   onContinue,
+  continueHref,
+  unlockHref,
+  statusHref,
   onEdit,
   onUnlock,
   onStatusClick,
@@ -94,6 +98,10 @@ function CourseSlideCard({
   meter?: CutoffMeterSummary;
   meterLoading?: boolean;
   onContinue: () => void;
+  /** Phase 169: link targets (see MyCourseCard). */
+  continueHref?: string;
+  unlockHref?: string;
+  statusHref?: string;
   onEdit: () => void;
   onUnlock?: () => void;
   onStatusClick?: () => void;
@@ -131,10 +139,13 @@ function CourseSlideCard({
         total: progress?.tests_total ?? 0,
       }}
       continueClick={onContinue}
+      continueHref={continueHref}
       needsSubjects={!exam.stage_id}
       editClick={onEdit}
       unlockClick={onUnlock}
+      unlockHref={unlockHref}
       statusClick={onStatusClick}
+      statusHref={statusHref}
       hideBuyOnMobile={hideBuyOnMobile}
       hideBuy={hideBuy}
       part={part}
@@ -206,25 +217,27 @@ export default function MyCoursesWrapTwo({
   // ✅ Stable exam object
   const exam = useMemo(() => activeCourse?.exam, [activeCourse?.exam]);
 
-  const route = useRouter();
+  const linkPrefetch = useLinkPrefetch();
   const courseHome = useCourseHome();
 
   // "Trial Ended" pill → payment, tagged so the funnel can tell it apart
   // from the Buy button (CC-111). Only once a subject is picked, like Buy.
   // Buy / renew for a trial course (same tracking + route as before). Used by
   // the card (desktop) and by the mobile Buy widget under the carousel.
+  // Phase 169: Buy / renew is a link (MyCourseCard `unlockHref`); `unlockFor` keeps only the side effect.
   const unlockFor = (exam: ExamEnrollmentWithExam) =>
     !exam.stage_id || exam.status === "active"
       ? undefined
-      : async () => {
+      : () => {
           trackEvent("Purchase Intent Initiated", {
             entry_point: "learn_dashboard",
             product_id: exam.exam?.short_name!,
           });
-          route.push(
-            `/payment/initiated?exam_id=${exam.group_code}&course_name=${exam.exam?.short_name}&source=my_courses_card_clicked`,
-          );
         };
+  const unlockHrefFor = (exam?: ExamEnrollmentWithExam | null) =>
+    !exam || !exam.stage_id || exam.status === "active"
+      ? undefined
+      : `/payment/initiated?exam_id=${exam.group_code}&course_name=${exam.exam?.short_name}&source=my_courses_card_clicked`;
 
   const trialEndedClick = (enrollment?: ExamEnrollmentWithExam | null) =>
     (enrollment?.status === "trial_end" || enrollment?.status === "expired") && enrollment.stage_id
@@ -233,12 +246,12 @@ export default function MyCoursesWrapTwo({
             entry_point: "trial_ended_badge",
             product_id: enrollment.exam?.short_name ?? "",
           });
-          // A bought plan that ran out is "plan_ended" (its own headline, CC-74).
-          const source = enrollment.status === "expired" ? "plan_ended" : "trial_ended";
-          route.push(
-            `/payment/initiated?exam_id=${enrollment.group_code}&course_name=${enrollment.exam?.short_name}&source=${source}`,
-          );
         }
+      : undefined;
+  // A bought plan that ran out is "plan_ended" (its own headline, CC-74).
+  const trialEndedHref = (enrollment?: ExamEnrollmentWithExam | null) =>
+    (enrollment?.status === "trial_end" || enrollment?.status === "expired") && enrollment.stage_id
+      ? `/payment/initiated?exam_id=${enrollment.group_code}&course_name=${enrollment.exam?.short_name}&source=${enrollment.status === "expired" ? "plan_ended" : "trial_ended"}`
       : undefined;
 
   const metaData: ExamMetadata =
@@ -366,18 +379,16 @@ export default function MyCoursesWrapTwo({
     maxWidth: "350px",
 
     needsSubjects: !activeExam?.stage_id,
+    // Phase 169: with a subject picked "Continue" is a link; without one it opens the setup sheet (no href).
     continueClick: activeExam?.stage_id
-      ? async () => {
-          await trackEvent("Content Started", {
+      ? () => {
+          trackEvent("Content Started", {
             source: "learn_dashboard",
             exam_name: exam?.short_name!,
           });
-          route.push(courseHome(activeExam?.group_code));
-          // window.location.href = `https://app.clearcutoff.in/prepration/${
-          //   activeExam?.uuid
-          // }?token=${token()}`;
         }
       : () => openSetupSheet(exam!, "course_card"),
+    continueHref: activeExam?.stage_id ? courseHome(activeExam?.group_code) : undefined,
     ...setupFor(activeExam),
 
     editClick: async () => {
@@ -389,14 +400,10 @@ export default function MyCoursesWrapTwo({
 
     // No subject selected yet (new user, stage_id null) → only "Continue
     // Learning" should show, so this stays undefined until they've picked one.
-    unlockClick:
-      !activeExam?.stage_id || activeExam?.status === "active"
-        ? undefined
-        : () =>
-            route.push(
-              `/payment/initiated?exam_id=${activeExam?.group_code}&course_name=${activeExam?.exam?.short_name}&source=my_courses_card_clicked`,
-            ),
+    unlockClick: activeExam ? unlockFor(activeExam) : undefined,
+    unlockHref: unlockHrefFor(activeExam),
     statusClick: trialEndedClick(activeExam),
+    statusHref: trialEndedHref(activeExam),
     // unlockClick:
     //   activeExam?.status === "active"
     //     ? null
@@ -458,17 +465,16 @@ export default function MyCoursesWrapTwo({
                     meterLoading={meterOn && meterLoading}
                     onContinue={() => {
                       if (exam.stage_id) {
-                        (async () => {
-                          await trackEvent("Content Started", {
-                            source: "learn_dashboard",
-                            exam_name: exam.exam?.short_name!,
-                          });
-                          route.push(courseHome(exam.group_code));
-                        })();
+                        // The button is a link (continueHref): only the event is left here.
+                        trackEvent("Content Started", {
+                          source: "learn_dashboard",
+                          exam_name: exam.exam?.short_name!,
+                        });
                       } else {
                         openSetupSheet(exam.exam!, "course_card");
                       }
                     }}
+                    continueHref={exam.stage_id ? courseHome(exam.group_code) : undefined}
                     onEdit={async () => {
                       await trackEvent("Exam Edit Started", {
                         exam_name: exam.exam?.short_name!,
@@ -476,9 +482,11 @@ export default function MyCoursesWrapTwo({
                       open("edit", exam.exam!);
                     }}
                     onUnlock={unlockFor(exam)}
+                    unlockHref={unlockHrefFor(exam)}
                     hideBuyOnMobile
                     hideBuy
                     onStatusClick={trialEndedClick(exam)}
+                    statusHref={trialEndedHref(exam)}
                     setup={setupFor(exam)}
                   />
                 )}
@@ -497,16 +505,18 @@ export default function MyCoursesWrapTwo({
 
                   <div className="flex flex-col gap-2 px-2 py-1 ">
                     <Button
+                      asChild
                       fullWidth
                       variant="plain"
                       sx={{
                         borderRadius: "50px",
                         backgroundColor: "white",
                       }}
-                      onClick={() => route.push("/dashboard/my-courses")}
                     >
-                      <p className="text-black/72">Add Exam</p>{" "}
-                      <ChevronRight className="text-black/72" />
+                      <Link href="/dashboard/my-courses" prefetch={linkPrefetch}>
+                        <p className="text-black/72">Add Exam</p>{" "}
+                        <ChevronRight className="text-black/72" />
+                      </Link>
                     </Button>
 
                     <div className="flex flex-col gap-1">

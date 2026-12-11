@@ -44,7 +44,8 @@ type MainButtonProps = {
   notReady?: boolean;
   onNotReadyTap?: () => void;
   className?: string;
-  onClick?: () => void;
+  /** `samePage` is only passed for a link click: false = ctrl/cmd/shift/middle click (a new tab), so do not start a pending state. */
+  onClick?: (samePage?: boolean) => void;
   /**
    * Phase 169: when the click only navigates, pass the target here. The button is then a real `<a href>` (prefetched,
    * ctrl/cmd-click and new tab work, works before hydration) and `onClick` still runs first for synchronous side
@@ -218,7 +219,11 @@ export default function MainButton({
         {...(asLink ? { asChild: true } : { onClick: handleClick })}
       >
         {asLink ? (
-          <Link href={href!} prefetch={linkPrefetch} onClick={() => onClick?.()}>
+          <Link
+            href={href!}
+            prefetch={linkPrefetch}
+            onClick={(e) => onClick?.(e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)}
+          >
             {content}
           </Link>
         ) : (

@@ -12,6 +12,8 @@ import { getCourseStatus } from "@/lib/status/getCourseStatus";
 import type { CourseStatus } from "@/lib/status/courseStatus";
 import { trialDaysLeft } from "@/lib/status/trialDaysLeft";
 import ExamLogo from "./ExamLogo";
+import { Link } from "@/i18n/navigation";
+import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 import OfficialSiteLink from "./OfficialSiteLink";
 
 const STATUS_TEXT: Partial<Record<CourseStatus, string>> = {
@@ -37,14 +39,18 @@ export default function MyExamCard({
   meterLoading,
   progress,
   onContinue,
+  continueHref,
 }: {
   enrollment: ExamEnrollmentWithExam;
   meter?: CutoffMeterSummary;
   meterLoading?: boolean;
   progress?: CourseProgressSummary;
   onContinue: () => void;
+  /** Phase 169: where Continue goes (link); `onContinue` then only runs the side effects. Undefined = it opens the setup sheet. */
+  continueHref?: string;
 }) {
   const t = useTranslations();
+  const linkPrefetch = useLinkPrefetch();
   const exam = enrollment.exam;
   const status = enrollment.status as CourseStatus;
   const { label } = getCourseStatus(status, t, { trialDaysLeft: trialDaysLeft(enrollment.created_at) });
@@ -59,6 +65,15 @@ export default function MyExamCard({
   const showChapters = !showScore && !meterLoading && total > 0;
   const pct = showScore ? Math.min(100, Math.max(0, (score / meter!.max_marks) * 100)) : showChapters ? Math.min(100, (done / total) * 100) : 0;
   const fill = showScore ? METER_FILL[meter!.colour ?? "red"] ?? "bg-brand" : "bg-brand";
+
+  const continueClass =
+    "body-medium mt-auto flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand px-4 py-2.5 !font-bold text-white hover:bg-[var(--color-brand-hover)]";
+  const continueLabel = (
+    <>
+      {status === "active" ? t("myCourses.continueLearningActive") : t("myCourses.continueLearning")}
+      <ChevronRight size={15} aria-hidden="true" />
+    </>
+  );
 
   return (
     <article
@@ -97,15 +112,17 @@ export default function MyExamCard({
         </div>
       ) : null}
 
-      <button
-        type="button"
-        onClick={onContinue}
-        className="body-medium mt-auto flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand px-4 py-2.5 !font-bold text-white hover:bg-[var(--color-brand-hover)]"
-        style={{ marginTop: 12 }}
-      >
-        {status === "active" ? t("myCourses.continueLearningActive") : t("myCourses.continueLearning")}
-        <ChevronRight size={15} aria-hidden="true" />
-      </button>
+      {/* Phase 169: with a subject picked Continue is a real link (prefetched, new tab works); without one it is the
+          setup-sheet button. */}
+      {continueHref ? (
+        <Link href={continueHref} prefetch={linkPrefetch} onClick={() => onContinue()} className={continueClass} style={{ marginTop: 12 }}>
+          {continueLabel}
+        </Link>
+      ) : (
+        <button type="button" onClick={onContinue} className={continueClass} style={{ marginTop: 12 }}>
+          {continueLabel}
+        </button>
+      )}
     </article>
   );
 }

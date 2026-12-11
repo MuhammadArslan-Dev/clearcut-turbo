@@ -15,7 +15,6 @@ import { useCoursesProgressSummary } from "@/hooks/course/useCourseProgressSumma
 import { useCoursesCutoffMeter } from "@/hooks/course/useCoursesCutoffMeter";
 import { useProgressCapabilities } from "@/components/features/preparation/hooks/useProgressCapabilities";
 import { openSetupSheet } from "@/components/features/setup-first/useSetupFirstStore";
-import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics/browser";
 import { groupExams, type DatedExam } from "@/lib/dashboard/examsCalendar";
 import type { ExamEnrollmentWithExam } from "@/lib/dashboard/learning";
@@ -56,7 +55,6 @@ function searchText(exam: Exam): string {
 export default function ExamsTab({ data }: { data?: Exam[] }) {
   const t = useTranslations("examType");
   const locale = useLocale();
-  const router = useRouter();
   const open = useCourseStore((s) => s.open);
   const { close } = useCourseStore();
   const { courses, isLoading: coursesLoading } = useMyActiveCourses();
@@ -94,12 +92,10 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
 
   const onStart = (exam: Exam) => open("single", exam);
 
+  // Phase 169: with a subject picked Continue is a link (MyExamCard continueHref); only the event is left here.
   const onContinue = (c: ExamEnrollmentWithExam) => {
     if (c.stage_id) {
-      void (async () => {
-        await trackEvent("Content Started", { source: "exams_tab", exam_name: c.exam?.short_name ?? "" });
-        router.push(courseHome(c.group_code));
-      })();
+      trackEvent("Content Started", { source: "exams_tab", exam_name: c.exam?.short_name ?? "" });
     } else {
       openSetupSheet(c.exam as Exam, "course_card");
     }
@@ -246,6 +242,7 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
                   meter={caps.cutoff_meter && c.group_code ? meterByCourse?.[String(c.group_code)] : undefined}
                   meterLoading={caps.cutoff_meter && meterLoading}
                   onContinue={() => onContinue(c)}
+                  continueHref={c.stage_id ? courseHome(c.group_code) : undefined}
                 />
               )),
               ...(stories.length > 0 && !q
