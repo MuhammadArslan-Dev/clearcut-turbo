@@ -17,7 +17,6 @@ import { LevelTranslation } from "@/lib/api/onboarding";
 import { Skeleton } from "@/components/ui/skeleton";
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
 import { useDrawerBackHandler } from "@/hooks/Global/useDrawerBackHandler";
-import { useRouter } from "@/i18n/navigation";
 
 const FEATURES = ["featureVideos", "featureNotes", "featureTests"] as const;
 
@@ -28,7 +27,6 @@ export default function PaymentSuccessModal() {
   const { activeCourse } = useMyActiveCourses();
   const locale = useLocale(); // "en", "hi", etc.
   useDrawerBackHandler();
-  const router = useRouter();
   const courseHome = useCourseHome();
 
   const {
@@ -68,19 +66,15 @@ export default function PaymentSuccessModal() {
   );
 
   /* ---------------------------------- handlers ---------------------------------- */
-  const handleResume = useCallback(async () => {
+  // Phase 169: "Resume" is a link (ShimmerButton href, only when the course is known); the event fires on click.
+  const resumeHref = activeCourse?.uuid ? courseHome(activeCourse?.group_code) : undefined;
+  const handleResume = useCallback(() => {
     if (!activeCourse?.uuid) return;
-    await trackEvent("Content Started", {
+    trackEvent("Content Started", {
       source: "payment_success_modal",
       exam_name: activeCourse.exam?.short_name!,
     });
-    
-    router.push(courseHome(activeCourse?.group_code));
-
-    // window.location.href = `https://app.clearcutoff.in/prepration/${
-    //   activeCourse.uuid
-    // }?token=${token()}`;
-  }, [activeCourse?.uuid]);
+  }, [activeCourse?.uuid, activeCourse?.exam?.short_name]);
 
   /* ---------------------------------- render ---------------------------------- */
   return (
@@ -171,6 +165,7 @@ export default function PaymentSuccessModal() {
                   <div className="w-full max-w-[400px]">
                     <ShimmerButton
                       onClick={handleResume}
+                      href={resumeHref}
                       size="lg"
                       iconPosition="right"
                       text={modalT("paymentSuccess.resume", {

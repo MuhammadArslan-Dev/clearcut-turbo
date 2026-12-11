@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Check, X, ArrowRight } from "lucide-react";
 import { Button } from "@clearcut/ui/button";
+import { Link } from "@/i18n/navigation";
 import FreeCreditDots from "./FreeCreditDots";
 import { FREE_CREDITS_PLAN_PRICE, finishedView } from "@/lib/freeCredits/ui";
 
@@ -17,6 +18,7 @@ export default function CreditsFinishedBody({
   used,
   remaining = 0,
   onGetUnlimited,
+  getUnlimitedHref,
   onContinueFree,
   onClose,
 }: {
@@ -24,7 +26,9 @@ export default function CreditsFinishedBody({
   used: number;
   /** Credits still left: > 0 = the info modal ("N free tests left" / "Last free test"); 0 = the lock screen. */
   remaining?: number;
-  onGetUnlimited: () => void;
+  onGetUnlimited?: () => void;
+  /** Phase 169: where "Get Unlimited Tests" goes; makes it a real link (the checkout page). */
+  getUnlimitedHref?: string;
   onContinueFree: () => void;
   onClose: () => void;
 }) {
@@ -74,12 +78,23 @@ export default function CreditsFinishedBody({
       </ul>
 
       <div className="flex flex-col gap-2">
-        <Button onClick={onGetUnlimited} fullWidth size="lg" sx={{ borderRadius: "50px" }}>
-          <span className="flex items-center justify-center gap-2">
-            {t("cta")}
-            <ArrowRight size={18} aria-hidden="true" />
-          </span>
-        </Button>
+        {getUnlimitedHref ? (
+          <Button asChild fullWidth size="lg" sx={{ borderRadius: "50px" }}>
+            <Link href={getUnlimitedHref} onClick={() => onGetUnlimited?.()}>
+              <span className="flex items-center justify-center gap-2">
+                {t("cta")}
+                <ArrowRight size={18} aria-hidden="true" />
+              </span>
+            </Link>
+          </Button>
+        ) : (
+          <Button onClick={onGetUnlimited} fullWidth size="lg" sx={{ borderRadius: "50px" }}>
+            <span className="flex items-center justify-center gap-2">
+              {t("cta")}
+              <ArrowRight size={18} aria-hidden="true" />
+            </span>
+          </Button>
+        )}
         <Button onClick={onContinueFree} fullWidth size="lg" variant="outlined" color="primary" sx={{ borderRadius: "50px" }}>
           {t("continueFree")}
         </Button>
