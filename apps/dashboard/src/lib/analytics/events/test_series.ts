@@ -74,6 +74,8 @@ export interface TestSeriesEventPayloads {
     course_id?: string;
     exam?: string;
     total_questions?: number;
+    /** Daily test A/B (phase 167): adaptive | standard. */
+    test_mode?: string;
   };
 
   'Question Viewed': {
@@ -122,6 +124,7 @@ export interface TestSeriesEventPayloads {
     course_id?: string;
     section_name?: string;
     total_questions?: number;
+    test_mode?: string;
     language?: string;
   };
 

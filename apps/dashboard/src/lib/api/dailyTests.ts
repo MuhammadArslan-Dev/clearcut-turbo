@@ -83,6 +83,8 @@ export interface DailyTestQuestion {
 export interface DailyTestStartResponse {
   status: "in_progress";
   attempt_id: string;
+  /** Phase 167: this attempt asks the learner's own question list (adaptive arm). */
+  adaptive?: boolean;
   test_date: string;
   topic_meta?: { section_name?: string | null; chapter_name?: string | null } | null;
   questions: DailyTestQuestion[];

@@ -132,6 +132,8 @@ type LiteTestBase = {
   exam?: string;
   sectionName?: string;
   totalQuestions: number;
+  /** Daily test A/B (phase 167): "adaptive" = the learner's own question list, "standard" = the shared test. */
+  testMode?: "adaptive" | "standard";
 };
 
 export type LiteTestOutcome = {
@@ -168,6 +170,7 @@ export function buildLiteSubmittedPayload(base: LiteTestBase, outcome: LiteTestO
     section_name: base.sectionName,
     total_questions: total,
     language: outcome.language,
+    test_mode: base.testMode,
   };
 }
 
@@ -182,6 +185,7 @@ export function trackLiteTestStarted(base: LiteTestBase) {
     course_id: base.courseId,
     exam: base.exam,
     total_questions: base.totalQuestions,
+    test_mode: base.testMode,
   });
 }
 
