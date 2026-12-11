@@ -43,7 +43,10 @@ const LearningStreak: React.FC<{
   const best = Math.max(0, streak.longest_streak ?? 0);
   const required = streak.required_minutes || 10;
   const minutes = Math.max(0, streak.today_minutes ?? 0);
-  const goalDone = minutes >= required;
+  // Phase 168: a streak day is a day with a finished test (the API says so with `streak_rule: "test"` + `today_done`).
+  // An older API still answers with minutes only: keep the minutes goal for it.
+  const testRule = streak.streak_rule === "test";
+  const goalDone = testRule ? streak.today_done === true : minutes >= required;
   const pct = Math.min(100, Math.round((minutes / required) * 100));
   const todayIdx = week ? week.findIndex((d) => d.day.toLowerCase() === "today") : -1;
   const doneDays = week?.filter((d) => d.completed).length ?? 0;
@@ -77,18 +80,28 @@ const LearningStreak: React.FC<{
           </span>
           <div className="min-w-0 flex-1">
             <p className="body-medium !font-bold text-surface-gray-normal">
-              {goalDone ? t("sgGoalDone") : t("sgGoalTitle", { minutes: required })}
+              {testRule ? (goalDone ? t("sgTestDone") : t("sgTestTitle")) : goalDone ? t("sgGoalDone") : t("sgGoalTitle", { minutes: required })}
             </p>
-            <p className="body-xsmall !font-normal text-surface-gray-muted">{t("sgGoalSub")}</p>
+            <p className="body-xsmall !font-normal text-surface-gray-muted">{testRule ? t("sgTestSub") : t("sgGoalSub")}</p>
           </div>
-          <span className="body-medium shrink-0 whitespace-nowrap !font-bold tabular-nums text-surface-gray-normal">
-            {Math.min(minutes, required)}
-            <span className="!font-normal text-surface-gray-muted">{t("sgMinTotal", { total: required })}</span>
-          </span>
+          {testRule ? (
+            goalDone && (
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--color-success-bg-soft)] text-[var(--color-success-strong)]" aria-hidden="true">
+                <Check size={14} strokeWidth={3.5} />
+              </span>
+            )
+          ) : (
+            <span className="body-medium shrink-0 whitespace-nowrap !font-bold tabular-nums text-surface-gray-normal">
+              {Math.min(minutes, required)}
+              <span className="!font-normal text-surface-gray-muted">{t("sgMinTotal", { total: required })}</span>
+            </span>
+          )}
         </div>
-        <div className="mt-2.5 h-1.5 overflow-hidden rounded bg-gray-200" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full rounded bg-amber-600" style={{ width: `${Math.max(pct, minutes > 0 ? 3 : 0)}%` }} />
-        </div>
+        {!testRule && (
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded bg-gray-200" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded bg-amber-600" style={{ width: `${Math.max(pct, minutes > 0 ? 3 : 0)}%` }} />
+          </div>
+        )}
       </div>
       )}
 

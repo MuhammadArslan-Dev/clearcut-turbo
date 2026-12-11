@@ -17,6 +17,10 @@ export type StreakResponse = {
   longest_streak: number;
   today_minutes: number;
   required_minutes: number;
+  /** Phase 168: a test was finished today (a streak day). Present when `streak_rule` is "test". */
+  today_done?: boolean;
+  /** Phase 168: "test" = a day counts when a test was finished; absent on an older API (10 minutes a day). */
+  streak_rule?: "test" | string;
   /** Days of the current month (IST) with any recorded learning time — the "Visits" metric. */
   active_days_this_month?: number;
   week: WeekDay[];
