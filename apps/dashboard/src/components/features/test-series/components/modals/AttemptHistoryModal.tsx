@@ -3,19 +3,12 @@ import { Modal } from "@/components/features/Sheets/Modal";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { AnimatePresence } from "framer-motion";
 import React, { useMemo } from "react";
+import { ArrowLeft, ChevronsRight, FileText, Info, X } from "lucide-react";
 import { useTestSeriesModalStore } from "../../store/useTestSeriesModalStore";
-import {
-  ArrowIcon,
-  ChartSuccessBarIcon,
-  ChevronIcon,
-  StarBadge,
-} from "@/components/ui/icons";
+import { ChartSuccessBarIcon } from "@/components/ui/icons";
 import Text from "@clearcut/ui/text";
-import { Card } from "@clearcut/ui/card";
 import { Button } from "@clearcut/ui/button";
-import WarningCirleIcon from "@/components/ui/icons/warning-circle-icon";
-import ModalHeader from "../ModalHeader";
-import { Attempt, getAttemptsHistory } from "@/lib/tests/getExam";
+import { getAttemptsHistory } from "@/lib/tests/getExam";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -23,11 +16,18 @@ import { useTestListDataStore } from "../../store/useTestListDataStore";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
 import { useExamModalStore } from "@/components/features/exam/store/useExamModalStore";
 
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ""));
+
+/**
+ * "Your attempts" modal of a chapter / sectional / full-length test (client-approved redesign 2026-12-11,
+ * docs/exam-page-design): icon header with the test meta, one card per attempt (newest first) with the score,
+ * a thin score bar, a cutoff chip and View Report, then Go back / Re-attempt side by side (stacked on a phone,
+ * Re-attempt first) with the note underneath.
+ */
 export default function AttemptHistoryModal() {
-  const { isOpen, closeModal, stack, open, test, sectionId } =
-    useTestSeriesModalStore();
+  const { isOpen, closeModal, stack, open, test, sectionId } = useTestSeriesModalStore();
   const t = useTranslations("testListContent");
-  const { papers, paper, setPaper } = useTestListDataStore();
+  const { paper } = useTestListDataStore();
   const { get } = useQueryParams();
 
   const testType = get("testType");
@@ -39,14 +39,8 @@ export default function AttemptHistoryModal() {
      Query
   ======================== */
 
-  const { data, isLoading, error } = useQuery<any>({
-    queryKey: [
-      "test-attempt-history",
-      test?.id,
-      courseId,
-      sectionId,
-      paper?.id,
-    ],
+  const { data, isLoading } = useQuery<any>({
+    queryKey: ["test-attempt-history", test?.id, courseId, sectionId, paper?.id],
 
     enabled: !!test?.id,
 
@@ -78,42 +72,90 @@ export default function AttemptHistoryModal() {
     closeModal("attempt-history");
   };
 
+  // Newest attempt first (attempt_number when the API sends it, else the list order).
+  const attempts = useMemo(() => {
+    const list: any[] = Array.isArray(data) ? data : [];
+    return list
+      .map((a, i) => ({ a, n: Number(a?.attempt_number) || i + 1 }))
+      .sort((x, y) => y.n - x.n);
+  }, [data]);
+
   if (!isOpen || active !== "attempt-history") return null;
+
+  const baseSubtitle =
+    testType === "chapter-tests"
+      ? `${(test as any)?.metadata?.section_name ?? ""} > ${(test as any)?.metadata?.chapter_name ?? ""}`
+      : testType === "sectional-tests"
+        ? ((test as any)?.metadata?.section_name ?? "")
+        : "";
+  // "60 questions · 30 min" comes from the attempts themselves (they carry the test's size and duration).
+  const first = attempts[0]?.a;
+  const questions = Number(first?.result?.total_questions ?? first?.total_questions ?? 0);
+  const minutes = Math.round(Number(first?.total_duration_seconds ?? 0) / 60);
+  const meta = questions > 0 && minutes > 0 ? t("sectionalTestAttempts.meta", { questions, minutes }) : "";
+  const subtitle = [baseSubtitle, meta].filter(Boolean).join(" · ");
+
+  const title =
+    testType === "chapter-tests"
+      ? t("testCard.chapterTitle", { number: test?.order! })
+      : testType === "full-length-papers"
+        ? t("sectionalTestModal.fullLengthTest", { number: test?.order! })
+        : t("sectionalTestModal.sectionTest", { number: test?.order! });
 
   return (
     <AnimatePresence>
-      <Container
-        isHeader={false}
-        isOpen={isOpen}
-        maxWidth="md:max-w-[400px]"
-        onClose={() => handleClose()}
-      >
-        <div className="bg-white min-h-[20dvh] max-h-[90dvh] flex flex-col justify-between gap-2">
+      <Container isHeader={false} isOpen={isOpen} maxWidth="md:max-w-[440px]" onClose={() => handleClose()}>
+        <div className="flex max-h-[90dvh] flex-col bg-white">
           {/* Header */}
-          <ModalHeader
-            title={
-              testType === "chapter-tests"
-                ? t("testCard.chapterTitle", { number: test?.order! })
-                : testType === "full-length-papers"
-                  ? t("sectionalTestModal.fullLengthTest", { number: test?.order! })
-                  : t("sectionalTestModal.sectionTest", { number: test?.order! })
-            }
-            subtitle={
-              testType === "chapter-tests"
-                ? `${(test as any)?.metadata?.section_name ?? ""} > ${(test as any)?.metadata?.chapter_name ?? ""}`
-                : testType === "sectional-tests"
-                  ? ((test as any)?.metadata?.section_name ?? "")
-                  : undefined
-            }
-            onClose={() => handleClose()}
-          />
+          <div className="flex items-start gap-3 px-5 pb-4 pt-5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary-bg-soft)] text-brand">
+              <FileText size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Text as="h2" variant="heading-small" weight="bold" color="gray-normal">
+                {title}
+              </Text>
+              {subtitle && (
+                <Text as="p" variant="body-small" color="gray-muted" className="mt-0.5">
+                  {subtitle}
+                </Text>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => handleClose()}
+              aria-label="Close"
+              className="-mr-1.5 -mt-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-surface-gray-muted hover:bg-gray-100"
+            >
+              <X size={20} />
+            </button>
+          </div>
 
-          {/* Content */}
-          {isLoading ? (
-            <ContentSkeleton />
-          ) : (
-            <Content onClick={()=>handleClose()} data={data} />
-          )}
+          {/* Attempts */}
+          <div className="min-h-0 flex-1 overflow-y-auto border-t border-gray-100 px-5 pb-4 pt-4">
+            <Text as="p" variant="body-small" weight="semibold" color="gray-muted" className="mb-3 uppercase tracking-wide">
+              {t("sectionalTestAttempts.yourAttempts")}
+            </Text>
+            {isLoading ? (
+              <ContentSkeleton />
+            ) : attempts.length > 0 ? (
+              <div className="flex flex-col gap-3">
+                {attempts.map(({ a, n }) => (
+                  <AttemptCard
+                    key={a?.uuid ?? n}
+                    number={n}
+                    attempt={a}
+                    onViewReport={() => {
+                      handleClose();
+                      useExamModalStore.getState().open("exam-report", { examId: a.uuid! });
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="py-6 text-center text-gray-500">No attempts found.</div>
+            )}
+          </div>
 
           {/* Footer */}
           <Footer
@@ -134,148 +176,75 @@ export default function AttemptHistoryModal() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*                                  CONTENT                                   */
-/* -------------------------------------------------------------------------- */
-
-const Content = ({
-  data,
-  onClick = () => {},
-}: {
-  data: any | undefined;
-  onClick?: () => void;
-}) => {
-  const { open, closeModal } = useExamModalStore();
-
-  return (
-    <div className="flex-1 overflow-y-scroll px-3">
-      <div className="flex gap-4 flex-col">
-        {data && data.length > 0 ? (
-          data.map((test: any, index: number) => {
-            return (
-              <TestItem
-                key={index}
-                index={index + 1}
-                score={`${test.result?.correct ?? 0} / ${test.result?.total_questions ?? 0}`}
-                buttonText="View Report"
-                onClick={() => {
-                  onClick();
-                  open("exam-report", {
-                    examId: test.uuid!,
-                  });
-                }}
-              />
-            );
-          })
-        ) : (
-          <div className="text-center text-gray-500 py-6">
-            No attempts found.
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
 /*                               SKELETON UI                                  */
 /* -------------------------------------------------------------------------- */
 
-const ContentSkeleton = () => {
-  return (
-    <div className="flex-1 overflow-y-scroll px-3">
-      <div className="flex gap-4 flex-col animate-pulse">
-        {[1, 2, 3].map((item) => (
-          <Card key={item} padding={0}>
-            <div className="py-3 px-4">
-              <div className="flex justify-between">
-                <div className="flex flex-col gap-2 w-full">
-                  <div className="h-4 w-32 bg-gray-200 rounded" />
-                  <div className="h-3 w-20 bg-gray-200 rounded" />
-                </div>
+const ContentSkeleton = () => (
+  <div className="flex animate-pulse flex-col gap-3">
+    {[1, 2].map((item) => (
+      <div key={item} className="h-[100px] rounded-lg bg-gray-100" />
+    ))}
+  </div>
+);
 
-                <div className="h-8 w-16 bg-gray-200 rounded-full" />
-              </div>
-            </div>
-          </Card>
-        ))}
+/* -------------------------------------------------------------------------- */
+/*                               ATTEMPT CARD                                 */
+/* -------------------------------------------------------------------------- */
+
+const AttemptCard = ({ number, attempt, onViewReport }: { number: number; attempt: any; onViewReport: () => void }) => {
+  const t = useTranslations("testListContent");
+  const r = attempt?.result ?? {};
+
+  // Marks when the scorer sent them, else the correct-answer count (attempts from before the scorer).
+  const scored = r?.max_marks != null;
+  const score = scored ? Number(r.marks ?? 0) : Number(r?.correct ?? 0);
+  const max = scored ? Number(r.max_marks) : Number(r?.total_questions ?? attempt?.total_questions ?? 0);
+  const pct = max > 0 ? Math.min(100, Math.max(0, Math.round((score / max) * 100))) : 0;
+  // Pass / below cutoff, from the scorer; nothing is shown for an attempt that has no cutoff.
+  const hasCutoff = r?.cutoff != null;
+  const passed = hasCutoff && score >= Number(r.cutoff);
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-3.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-md bg-[var(--color-primary-bg-soft)] px-2 py-0.5 body-xsmall !font-semibold text-brand">
+              {t("sectionalTestAttempts.attempt", { number })}
+            </span>
+            {hasCutoff && (
+              <span
+                className={`rounded-md px-2 py-0.5 body-xsmall !font-semibold ${
+                  passed
+                    ? "bg-[var(--color-success-bg-soft)] text-[var(--icon-positive-normal)]"
+                    : "bg-[color-mix(in_srgb,var(--icon-notice-subtle)_12%,white)] text-[var(--icon-notice-normal)]"
+                }`}
+              >
+                {passed ? t("sectionalTestAttempts.aboveCutoff") : t("sectionalTestAttempts.belowCutoff")}
+              </span>
+            )}
+          </div>
+          <p className="mt-2 flex items-baseline gap-1 tabular-nums">
+            <span className="heading-medium !font-bold text-surface-gray-normal">{fmt(score)}</span>
+            <span className="body-medium text-surface-gray-muted">/ {fmt(max)}</span>
+          </p>
+        </div>
+
+        <Button onClick={onViewReport} variant="outlined" color="gray" size="sm" sx={{ borderRadius: "8px" }}>
+          <span className="flex items-center gap-2">
+            <span>{t("sectionalTestAttempts.viewReport")}</span>
+            <ChartSuccessBarIcon color="var(--icon-gray-normal)" width={12} variant="graph-bar" />
+          </span>
+        </Button>
+      </div>
+
+      <div className="mt-3 flex items-center gap-2">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--color-gray-bg-soft)]" role="presentation">
+          <div className="h-full rounded-full bg-[var(--color-brand)]" style={{ width: `${pct}%` }} />
+        </div>
+        <span className="body-xsmall w-9 text-right tabular-nums text-surface-gray-muted">{pct}%</span>
       </div>
     </div>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
-/*                                TEST ITEM                                   */
-/* -------------------------------------------------------------------------- */
-
-const TestItem = ({
-  index,
-  score,
-  buttonText,
-  onClick,
-}: {
-  index: number;
-  score: string | number;
-  buttonText: string | React.ReactNode;
-  onClick?: () => void;
-}) => {
-  const t = useTranslations("testListContent");
-
-  return (
-    <Card
-      padding={0}
-      borderwidth={2}
-      bordercolor="var(--border-gray-muted)"
-    >
-      <div className="py-3 px-4">
-        <div className="flex justify-between items-center">
-          <div className="flex flex-col gap-1">
-            <div className="flex gap-1 items-center">
-              <Text as="p" variant="body-medium" weight="semibold">
-                {t("sectionalTestAttempts.attempt", { number: index })} :
-              </Text>
-
-              <Text as="p" variant="body-medium" weight="normal">
-                {score}
-              </Text>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <StarBadge size={20} />
-
-              <Text
-                as="p"
-                variant="body-small"
-                weight="bold"
-                className="whitespace-nowrap !text-[#00a251]"
-              >
-                Easy
-              </Text>
-            </div>
-          </div>
-
-          <div>
-            <Button
-              sx={{
-                borderRadius: "50px",
-              }}
-              onClick={onClick}
-              variant="soft"
-              color="gray"
-              size="sm"
-            >
-              <div className="flex items-center gap-2">
-                <span className="">{buttonText}</span>
-                <ChartSuccessBarIcon
-                  color="var(--icon-gray-normal)"
-                  width={12}
-                  variant="graph-bar"
-                />{" "}
-              </div>{" "}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </Card>
   );
 };
 
@@ -283,74 +252,34 @@ const TestItem = ({
 /*                                  FOOTER                                    */
 /* -------------------------------------------------------------------------- */
 
-const Footer = ({
-  retakeTest,
-  close,
-}: {
-  retakeTest: () => void;
-  close: () => void;
-}) => {
+const Footer = ({ retakeTest, close }: { retakeTest: () => void; close: () => void }) => {
   const t = useTranslations("testListContent");
   const { get } = useQueryParams();
 
   const testType = get("testType");
-  const buttonText =
-    testType === "chapter-tests"
-      ? "Chapter Test"
-      : testType === "full-length-papers"
-        ? "Paper"
-        : "Test";
+  const buttonText = testType === "chapter-tests" ? "Chapter Test" : testType === "full-length-papers" ? "Paper" : "Test";
+
   return (
-    <div className="sticky bottom-0 px-3 py-3 bg-white">
-      <div className="flex flex-col gap-2 max-w-[336px] mx-auto">
-        <div className="flex flex-col gap-1 items-center">
-          <div className="max-w-[336px] w-full">
-            <Button
-              onClick={() => retakeTest()}
-              fullWidth
-              size="lg"
-              sx={{ borderRadius: "50px" }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="">
-                  {t("sectionalTestAttempts.reattemptButton", {
-                    type: buttonText,
-                  })}
-                </span>
-                <ChevronIcon size={20} type="double" variant="right" />{" "}
-              </div>
-            </Button>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <WarningCirleIcon />
-
-            <Text
-              as="p"
-              variant="body-small"
-              weight="normal"
-              color="gray-muted"
-            >
-              {t("sectionalTestAttempts.reattemptNote")}
-            </Text>
-          </div>
-        </div>
-
-        <div>
-          <Button
-            variant="soft"
-            color="gray"
-            fullWidth
-            onClick={() => close()}
-            sx={{ borderRadius: "50px" }}
-          >
-            <div className="flex items-center gap-1">
-              <ArrowIcon size={20} variant="left" />{" "}
-              <span className="">{t("goBack")}</span>
-            </div>
-          </Button>
-        </div>
+    <div className="shrink-0 border-t border-gray-100 bg-white px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
+      {/* Go back is first in the DOM; on a phone the column is reversed so Re-attempt sits on top. */}
+      <div className="flex flex-col-reverse gap-2 md:flex-row">
+        <Button variant="soft" color="gray" size="lg" fullWidth onClick={() => close()} sx={{ borderRadius: "10px" }}>
+          <span className="flex items-center gap-2">
+            <ArrowLeft size={18} aria-hidden="true" />
+            <span>{t("goBack")}</span>
+          </span>
+        </Button>
+        <Button size="lg" fullWidth onClick={() => retakeTest()} sx={{ borderRadius: "10px" }}>
+          <span className="flex items-center gap-2">
+            <span>{t("sectionalTestAttempts.reattemptButton", { type: buttonText })}</span>
+            <ChevronsRight size={18} aria-hidden="true" />
+          </span>
+        </Button>
       </div>
+      <p className="body-xsmall mt-3 flex items-center justify-center gap-1.5 text-center text-surface-gray-muted">
+        <Info size={14} className="shrink-0" aria-hidden="true" />
+        <span>{t("sectionalTestAttempts.reattemptNote")}</span>
+      </p>
     </div>
   );
 };

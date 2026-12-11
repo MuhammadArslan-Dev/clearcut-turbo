@@ -23,6 +23,8 @@ type QuestionsDockProps = {
   defaultExpanded?: boolean;
   /** Translated "Questions" label (default English). */
   title?: string;
+  /** Shown under the legend when the dock is open (e.g. the "Need help? Contact Support" link). */
+  footer?: React.ReactNode;
 };
 
 export const STATUS_STYLE: Record<QuestionDockStatus, { bg: string; border: string; text: string }> = {
@@ -42,7 +44,7 @@ export const ACTIVE_STYLE = { bg: "!bg-brand", border: "!border-brand", text: "!
  * questions (full-length: `section.questions`; Daily Test: its flat
  * `questions` array, since it has only one section).
  */
-function QuestionsDock({ questions, onSelect, defaultExpanded = false, title = "Questions" }: QuestionsDockProps) {
+function QuestionsDock({ questions, onSelect, defaultExpanded = false, title = "Questions", footer }: QuestionsDockProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   return (
@@ -98,6 +100,7 @@ function QuestionsDock({ questions, onSelect, defaultExpanded = false, title = "
                 })}
               </div>
               <QuestionStatusLegend />
+              {footer && <div className="mt-3 flex justify-center border-t border-gray-100 pt-2">{footer}</div>}
             </div>
           </motion.div>
         )}

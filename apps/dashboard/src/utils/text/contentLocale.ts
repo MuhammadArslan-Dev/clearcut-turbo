@@ -47,3 +47,22 @@ export function courseLanguageToLocale(
       return "hi";
   }
 }
+
+/**
+ * The language a test's questions should OPEN in: the enrollment's own content language when it has one
+ * (see courseLanguageToLocale), else the site UI language. Never English by accident.
+ */
+export function questionContentLocale(courseLanguage: string | null | undefined, appLocale: string): string {
+  return courseLanguage ? courseLanguageToLocale(courseLanguage) : appLocale;
+}
+
+/**
+ * Which of a question's translations to show for a wanted locale: the exact one when it exists, otherwise
+ * Hindi (there is no Marathi / Punjabi question content, product decision: Hindi, not English, is the
+ * fallback), otherwise the first translation the question carries.
+ */
+export function pickTranslationLocale(available: readonly string[], wanted: string): string | null {
+  if (available.includes(wanted)) return wanted;
+  if (wanted !== "en" && available.includes("hi")) return "hi";
+  return available[0] ?? null;
+}

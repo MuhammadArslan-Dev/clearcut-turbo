@@ -2,7 +2,6 @@
 
 import { OptionsGrid } from "@clearcut/ui/options-grid";
 import React, { memo, useEffect, useRef, useState, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 
 import { Card } from "@clearcut/ui/card";
 import Text from "@clearcut/ui/text";
@@ -19,12 +18,14 @@ import { useRouter } from "@/i18n/navigation";
 import { useExamFinishNavigation } from "@/components/features/exam/hooks/useExamFinishNavigation";
 import CounterCard from "@/components/ui/cards/CounterCard";
 import { useExamModalStore } from "../store/useExamModalStore";
+import { useExamMarkActionStore } from "../store/useExamMarkActionStore";
 import ExamSkeleton from "./ExamSkeleton";
 import useExamTimer from "../hooks/useExamTimer";
 import Image from "next/image";
 import { toast } from "react-toastify";
 import { Maximize } from "lucide-react";
 import QuestionMetaBar from "@/components/features/attempt-ui/QuestionMetaBar";
+import QuestionTransition from "@/components/features/attempt-ui/QuestionTransition";
 import InfoStrip from "@/components/features/attempt-ui/InfoStrip";
 import AttemptActionBar from "@/components/features/attempt-ui/AttemptActionBar";
 import { WarningCircleIcon } from "@/components/ui/icons";
@@ -35,29 +36,15 @@ import type { AttemptQuestion } from "../types/exam";
 import { trackTestAbandoned, trackTestSubmitted } from "@/lib/analytics/testFunnel";
 import { useFreeCreditsAbandonBeacon } from "@/components/features/free-credits/useFreeCreditsAbandonBeacon";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
+import { questionContentLocale } from "@/utils/text/contentLocale";
 import { NibNote } from "@clearcut/motion/test/mini-test";
 import { SubmitOverlay } from "@/components/features/test-motion/SubmitOverlay";
 import { useMotionLang } from "@/components/features/test-motion/TestStartIntro";
 import { useExamSubmitStore } from "../store/useExamSubmitStore";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateCutoffMeterQueries } from "@/components/features/preparation/hooks/useProgressCapabilities";
-
-// ===============================
-// SLIDE ANIMATION
-// ===============================
-
-const slideVariants = {
-  enter: (direction: number) => ({
-    x: direction > 0 ? 300 : -300,
-    opacity: 0,
-  }),
-  center: { x: 0, opacity: 1 },
-  exit: (direction: number) => ({
-    x: direction > 0 ? -300 : 300,
-    opacity: 0,
-  }),
-};
 
 export default function MainContent({ examId }: { examId: string }) {
   const [draftAnswer, setDraftAnswer] = useState<string | null>(null);
@@ -409,6 +396,29 @@ export default function MainContent({ examId }: { examId: string }) {
     next();
   }, [draftAnswer, question, exam, answer, toggleReview, next]);
 
+  // Publish the current question's mark state + toggle for the compact phone header (layout/exam/Topbar).
+  const setMarkAction = useExamMarkActionStore((s) => s.setAction);
+  const questionIsMarked = !!question?.marked_for_review;
+  const hasQuestion = !!question;
+  useEffect(() => {
+    setMarkAction(hasQuestion ? { isMarked: questionIsMarked, toggle: handleMarkForReviewAndNext } : null);
+    return () => setMarkAction(null);
+  }, [hasQuestion, questionIsMarked, handleMarkForReviewAndNext, setMarkAction]);
+
+  // Open the exam in the learner's CONTENT language (the enrollment's language, else the site language) instead
+  // of a fixed default. A tap on the language button still wins for this exam (store: languageChosen).
+  const appLocale = useLocale();
+  const { courses: myCourses } = useMyActiveCourses();
+  const examCourseCode = exam?.course?.group_code as string | undefined;
+  const courseLanguage = [myCourses?.active_course, ...(myCourses?.courses ?? [])].find(
+    (c) => c?.group_code === examCourseCode,
+  )?.language;
+  const setDefaultLanguage = useExamStore((s) => s.setDefaultLanguage);
+  const hasExam = !!exam;
+  useEffect(() => {
+    if (hasExam) setDefaultLanguage(questionContentLocale(courseLanguage, appLocale));
+  }, [hasExam, examCourseCode, courseLanguage, appLocale, setDefaultLanguage]);
+
   // ===============================
   // KEYBOARD (STABLE)
   // ===============================
@@ -490,33 +500,23 @@ export default function MainContent({ examId }: { examId: string }) {
         {/* Scrolling question area (bottom padding clears the fixed action bar below `lg`) */}
         {/* pb-40 clears the fixed footer's three stacked rows (action bar +
             collapsed QuestionsDock header + "Need help?"). */}
-        <div className="flex-1 overflow-y-auto pb-40 lg:pb-0">
-          <AnimatePresence mode="wait" custom={direction}>
-            <motion.div
-              key={`${ctx.sectionIndex}-${ctx.questionIndex}`}
-              custom={direction}
-              variants={slideVariants}
-              initial={isFirstRender.current ? false : "enter"}
-              animate="center"
-              exit="exit"
-              transition={{
-                x: { type: "spring", stiffness: 1200, damping: 90 },
-                opacity: { duration: 0.15 },
-              }}
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.15}
-              onDragEnd={(e, info) => {
-                if (info.offset.x < -80) goNext();
-                if (info.offset.x > 80) goPrev();
-              }}
-              className="flex min-h-full w-full flex-col gap-4 p-4 lg:p-5"
-            >
+        <div className="flex-1 overflow-y-auto pb-32 lg:pb-0">
+          <QuestionTransition
+            questionKey={`${ctx.sectionIndex}-${ctx.questionIndex}`}
+            direction={direction || 1}
+            canPrev={!(isFirstInSection && ctx.sectionIndex === 0)}
+            canNext={!isVeryLast}
+            onSwipePrev={goPrev}
+            onSwipeNext={goNext}
+            wrapperClassName="min-h-full"
+            className="flex min-h-full w-full flex-col gap-4 p-4 lg:p-5"
+          >
               <QuestionMetaBar
                 chip={section.section?.name}
                 hideChipOnMobile
                 isMarked={!!question.marked_for_review}
                 onToggleMark={handleMarkForReviewAndNext}
+                hideMarkBelowMd
                 onReport={handleReportQuestion}
                 trailing={
                   <QuestionStats elapsedRef={elapsedRef} resetKey={`${ctx.sectionIndex}-${ctx.questionIndex}`} />
@@ -582,8 +582,7 @@ export default function MainContent({ examId }: { examId: string }) {
               )}
 
               <InfoStrip>Select the best answer from the options above. Tap the selected option again to clear it.</InfoStrip>
-            </motion.div>
-          </AnimatePresence>
+          </QuestionTransition>
         </div>
 
       </Card>
@@ -614,11 +613,26 @@ export default function MainContent({ examId }: { examId: string }) {
             help?", not a bottom-sheet modal. Shows the ACTIVE SECTION's
             questions only. */}
         <div className="border-t border-gray-200 bg-white lg:hidden">
-          <QuestionsDock questions={dockQuestions} onSelect={(index) => jumpTo(ctx.sectionIndex, index)} />
+          <QuestionsDock
+            questions={dockQuestions}
+            onSelect={(index) => jumpTo(ctx.sectionIndex, index)}
+            footer={
+              <button
+                type="button"
+                onClick={() => openGlobalModal("helpsport")}
+                className="body-small flex items-center gap-1.5 text-surface-gray-muted"
+              >
+                <WarningCircleIcon variant="help" size={16} />
+                <span>
+                  Need help? <span className="!font-semibold text-brand">Contact Support</span>
+                </span>
+              </button>
+            }
+          />
         </div>
 
-        {/* "Need help?" bar — same as the Daily Test attempt page's own footer. */}
-        <div className="border-t border-gray-200 bg-white px-4 py-2 lg:rounded-xl lg:border-0 lg:shadow-none">
+        {/* "Need help?" bar — desktop only; on phones the link lives inside the Questions dock above. */}
+        <div className="hidden border-t border-gray-200 bg-white px-4 py-2 lg:block lg:rounded-xl lg:border-0 lg:shadow-none">
           <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
             <button
               type="button"

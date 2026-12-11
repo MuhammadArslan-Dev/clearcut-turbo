@@ -39,6 +39,13 @@
 
     "duration": "{hours} hour {minutes} mins",
     "scoring": "+{positive} correct, No negative marking",
+    "tileQuestions": "Questions",
+    "tileTime": "Time",
+    "tileMarking": "Marking",
+    "noNegative": "No negative marking",
+    "beforeYouStart": "Before you start",
+    "timeShort": "{minutes} min",
+    "timeHourMin": "{hours}h {minutes}m",
 
     "instruction": {
       "saveMark": "Save, Clear or Mark answer for review",
@@ -65,7 +72,15 @@
 
     "reattemptButton": "Re-attempt {type}",
 
-    "reattemptNote": "Re-attempt will not affect your previous score"
+    "reattemptNote": "Re-attempt will not affect your previous score",
+
+    "yourAttempts": "Your attempts",
+
+    "meta": "{questions} questions · {minutes} min",
+
+    "aboveCutoff": "Above cutoff",
+
+    "belowCutoff": "Below cutoff"
   },
 
   "testInfoBanner": {

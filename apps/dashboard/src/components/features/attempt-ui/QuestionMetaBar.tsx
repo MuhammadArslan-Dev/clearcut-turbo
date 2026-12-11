@@ -3,6 +3,35 @@
 import { memo } from "react";
 import { Bookmark, Flag } from "lucide-react";
 
+type MarkForReviewButtonProps = {
+  isMarked: boolean;
+  onToggle: () => void;
+  label?: string;
+  className?: string;
+};
+
+/** The "Mark for Review" toggle. Shared by the question row and (below `md`) the compact attempt header. */
+export const MarkForReviewButton = memo(function MarkForReviewButton({
+  isMarked,
+  onToggle,
+  label = "Mark for Review",
+  className = "",
+}: MarkForReviewButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={isMarked}
+      className={`flex cursor-pointer items-center gap-2 body-medium ${
+        isMarked ? "!font-semibold text-[var(--icon-notice-normal)]" : "text-surface-gray-normal"
+      } ${className}`}
+    >
+      <Bookmark size={18} fill={isMarked ? "currentColor" : "none"} />
+      <span>{label}</span>
+    </button>
+  );
+});
+
 type QuestionMetaBarProps = {
   /** Subject / exam chip on the left. */
   chip?: React.ReactNode;
@@ -11,6 +40,11 @@ type QuestionMetaBarProps = {
   isMarked: boolean;
   onToggleMark: () => void;
   markLabel?: string;
+  /**
+   * Hide "Mark for Review" below `md`: the page shows it in the compact header instead
+   * (`AttemptTopbar` `mobileMark`), as in the approved mobile design.
+   */
+  hideMarkBelowMd?: boolean;
   /** Shows a red "Report Question" action next to Mark for Review. */
   onReport?: () => void;
   reportLabel?: string;
@@ -25,6 +59,7 @@ function QuestionMetaBar({
   isMarked,
   onToggleMark,
   markLabel = "Mark for Review",
+  hideMarkBelowMd = false,
   onReport,
   reportLabel = "Report Question",
   trailing,
@@ -48,16 +83,12 @@ function QuestionMetaBar({
       )}
 
       <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onToggleMark}
-          className={`flex cursor-pointer items-center gap-2 body-medium ${
-            isMarked ? "!font-semibold text-[var(--icon-notice-normal)]" : "text-surface-gray-normal"
-          }`}
-        >
-          <Bookmark size={18} fill={isMarked ? "currentColor" : "none"} />
-          <span>{markLabel}</span>
-        </button>
+        <MarkForReviewButton
+          isMarked={isMarked}
+          onToggle={onToggleMark}
+          label={markLabel}
+          className={hideMarkBelowMd ? "max-md:hidden" : ""}
+        />
         {onReport && (
           <button
             type="button"

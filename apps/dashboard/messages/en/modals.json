@@ -224,6 +224,9 @@
     "answeredProgress": "You have answered {answered} of {total} questions.",
     "unanswered": "You have {count} unanswered questions.",
     "markedForReview": "You have {count} questions marked for review.",
+    "tileAnswered": "Answered",
+    "tileUnanswered": "Unanswered",
+    "tileMarked": "Marked for review",
     "submitButton": "Submit my answers",
     "reattemptInfo": "Re-attempt will not affect your previous score.",
     "continueButton": "Continue Test"
@@ -243,6 +246,15 @@
       "incorrect": "Incorrect",
       "correct": "Correct",
       "minutes": "{time} min"
+    },
+    "summary": {
+      "cutoff": "Cutoff {value}",
+      "aboveCutoff": "Above cutoff",
+      "belowCutoff": "Below cutoff by {gap} marks",
+      "timeTaken": "Time taken",
+      "timeOf": "of {total} min",
+      "takenOf": "taken of {total} min",
+      "sections": "Marks by section"
     },
     "distribution": {
       "title": "Answer Distribution",

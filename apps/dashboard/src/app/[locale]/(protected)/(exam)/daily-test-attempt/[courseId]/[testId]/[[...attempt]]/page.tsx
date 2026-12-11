@@ -1,7 +1,7 @@
 "use client";
 
 import { OptionsGrid } from "@clearcut/ui/options-grid";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { toast } from "react-toastify";
@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Crown,
   FileText,
-  Lightbulb,
   ListChecks,
   Maximize,
   Target,
@@ -43,18 +42,16 @@ import QOption from "@/components/ui/cards/QuestionMaterial/Qoption/QOption";
 import QuestionMath from "@/components/features/mathjax/Math";
 import TextMarkDown from "@/components/ui/widgets/TextMarkDown";
 import AttemptTopbar from "@/components/features/attempt-ui/AttemptTopbar";
-import AttemptSummaryStrip from "@/components/features/attempt-ui/AttemptSummaryStrip";
 import LiveTimeLeft from "@/components/features/attempt-ui/LiveTimeLeft";
 import AttemptProgress from "@/components/features/attempt-ui/AttemptProgress";
-import TipCard from "@/components/features/attempt-ui/TipCard";
-import QuestionMetaBar from "@/components/features/attempt-ui/QuestionMetaBar";
+import QuestionMetaBar, { MarkForReviewButton } from "@/components/features/attempt-ui/QuestionMetaBar";
+import QuestionTransition from "@/components/features/attempt-ui/QuestionTransition";
+import { pickTranslationLocale, questionContentLocale } from "@/utils/text/contentLocale";
 import InfoStrip from "@/components/features/attempt-ui/InfoStrip";
 import InfoRow from "@/components/features/daily-tests/InfoRow";
 import AttemptActionBar from "@/components/features/attempt-ui/AttemptActionBar";
 import QuestionsDock from "@/components/features/attempt-ui/QuestionsDock";
 import FullscreenButton from "@/components/features/attempt-ui/FullscreenButton";
-import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
-import ModalHeader from "@/components/features/test-series/components/ModalHeader";
 import DashboardShell from "@/components/layout/dasbboard/DashboardShell";
 import MobilePageHeader from "@/components/layout/MobilePageHeader";
 import DailyTestBand from "@/components/features/daily-tests/DailyTestBand";
@@ -162,7 +159,6 @@ export default function DailyTestAttemptPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [draftOption, setDraftOption] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [navSheetOpen, setNavSheetOpen] = useState(false);
   const [dismissedSavedBanners, setDismissedSavedBanners] = useState<Set<number>>(new Set());
   // Motion: 3-2-1-Go before a fresh attempt (the time-left clock only mounts after it), then the "checking your
   // answers" animation on submit, which hands over to the animated result view.
@@ -321,7 +317,12 @@ export default function DailyTestAttemptPage() {
   }, [questions]);
   const hasMultipleTranslations =
     otherLocale != null && questions.some((q) => q.translations?.some((t) => t.locale === "en"));
-  const activeLocale = language ?? currentQuestion?.translations?.[0]?.locale ?? "en";
+  // The test opens in the learner's CONTENT language (the enrollment's language, else the site language), not in
+  // whatever translation happens to be listed first (that was English). A tap on the language button overrides it.
+  const enrollment = useEnrollmentForCourse(courseId);
+  const wantedLocale = language ?? questionContentLocale(enrollment?.language, locale);
+  const activeLocale =
+    pickTranslationLocale(currentQuestion?.translations?.map((t) => t.locale) ?? [], wantedLocale) ?? "en";
   const toggleLocale = activeLocale === "en" ? otherLocale : "en";
 
   // The current question in the selected language; a question missing that
@@ -340,7 +341,6 @@ export default function DailyTestAttemptPage() {
   }, [currentQuestion?.question_id]);
 
   // Test Started / Submitted / Abandoned: the test-series events with test_type "daily_test".
-  const enrollment = useEnrollmentForCourse(courseId);
   const examShortName = history?.exam.short_name;
   const analyticsBase = useCallback(
     (attemptId: string, totalQuestions: number, sectionName: string | null, adaptive = false) => ({
@@ -475,14 +475,18 @@ export default function DailyTestAttemptPage() {
     setState({ phase: "result", result });
   }, []);
 
+  // Slide direction of the next question change: forward (new one comes from the right) or back (from the left).
+  const directionRef = useRef(1);
+
   const goToIndex = useCallback(
     (index: number) => {
       if (index < 0 || index >= questions.length) return;
+      directionRef.current = index >= currentIndex ? 1 : -1;
       setCurrentIndex(index);
       const q = questions[index];
       if (q) setVisited((prev) => new Set(prev).add(q.question_id));
     },
-    [questions],
+    [questions, currentIndex],
   );
 
   const handleSaveAndNext = useCallback(() => {
@@ -685,7 +689,6 @@ export default function DailyTestAttemptPage() {
   const currentQNo = currentIndex + 1;
   const percentComplete = Math.round((currentQNo / questions.length) * 100);
   const isMarked = markedForReview.has(currentQuestion.question_id);
-  const answeredCount = counts.answered;
   const showSavedBanner =
     answers[currentQuestion.question_id] != null && !dismissedSavedBanners.has(currentQuestion.question_id);
 
@@ -722,7 +725,6 @@ export default function DailyTestAttemptPage() {
             key={q.question_id}
             onClick={() => {
               goToIndex(index);
-              if (variant === "sheet") setNavSheetOpen(false);
             }}
             className="cursor-pointer"
           >
@@ -747,6 +749,33 @@ export default function DailyTestAttemptPage() {
           title={t("attempt.headerTitle", { exam: history?.exam.short_name ?? t("list.defaultExam"), date: testDateLabel })}
           meta={t("attempt.headerMeta", { count: questions.length, minutes: totalMinutes, exam: history?.exam.short_name ?? "…" })}
           quote={t("attempt.quote")}
+          mobileMark={
+            <MarkForReviewButton isMarked={isMarked} onToggle={handleToggleMarkForReview} label={t("attempt.markForReview")} />
+          }
+          timer={
+            <LiveTimeLeft
+              variant="pill"
+              duration={totalDuration}
+              onComplete={() => {
+                if (submitPhase !== "running") void handleSubmit(undefined, "time_up");
+              }}
+              labels={{
+                timeLeft: t("attempt.timeLeft"),
+                hours: t("attempt.hours"),
+                minutes: t("attempt.minutes"),
+                seconds: t("attempt.seconds"),
+              }}
+            />
+          }
+          progress={
+            <AttemptProgress
+              variant="thin"
+              position={currentQNo}
+              total={questions.length}
+              percent={percentComplete}
+              positionLabel={t("attempt.progressShort", { position: currentQNo, total: questions.length })}
+            />
+          }
           actions={
             <>
               {hasMultipleTranslations && toggleLocale && (
@@ -773,36 +802,7 @@ export default function DailyTestAttemptPage() {
           {/* Mobile: full width, flush against the screen edges (no side
               padding, square-cornered cards) — matching the full exam page.
               Desktop: unchanged, the inset centered column. */}
-          <div className="mx-auto flex max-w-[1280px] flex-col gap-4 py-4 lg:px-4">
-            {/* Time left / progress / focus-tip strip — shared with the full exam page */}
-            <AttemptSummaryStrip
-              className="max-lg:!rounded-none"
-              time={
-                <LiveTimeLeft
-                  duration={totalDuration}
-                  onComplete={() => {
-                  if (submitPhase !== "running") void handleSubmit(undefined, "time_up");
-                }}
-                  labels={{
-                    timeLeft: t("attempt.timeLeft"),
-                    hours: t("attempt.hours"),
-                    minutes: t("attempt.minutes"),
-                    seconds: t("attempt.seconds"),
-                  }}
-                />
-              }
-              progress={<AttemptProgress position={currentQNo} total={questions.length} percent={percentComplete} />}
-              tip={
-                <TipCard
-                  icon={
-                    answeredCount > 0 ? <Lightbulb size={24} className="text-[var(--color-warning-strong)]" /> : undefined
-                  }
-                  title={answeredCount > 0 ? t("attempt.doingGreat") : t("attempt.stayFocused")}
-                  body={answeredCount > 0 ? t("attempt.keepGoing") : t("attempt.completeTest")}
-                />
-              }
-            />
-
+          <div className="mx-auto flex max-w-[1280px] flex-col gap-4 py-2 lg:px-4 lg:py-4">
             {/* Test Information + question + navigator, 3-column on desktop */}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
               {/* Left sidebar — desktop only */}
@@ -827,12 +827,21 @@ export default function DailyTestAttemptPage() {
               {/* Center column */}
               <div className="flex flex-1 flex-col gap-4">
                 <Card bgcolor="white" border="border-none" padding="16px" borderRadius={12} className="max-lg:!rounded-none">
+                  <QuestionTransition
+                    questionKey={currentQuestion.question_id}
+                    direction={directionRef.current}
+                    canPrev={currentIndex > 0}
+                    canNext={currentIndex < questions.length - 1}
+                    onSwipePrev={() => goToIndex(currentIndex - 1)}
+                    onSwipeNext={() => goToIndex(currentIndex + 1)}
+                  >
                   <div className="mb-3">
                     <QuestionMetaBar
                       chip={`${history?.exam.short_name ?? t("list.defaultExam")} \u2022 ${t("list.defaultExam")}`}
                       isMarked={isMarked}
                       onToggleMark={handleToggleMarkForReview}
                       markLabel={t("attempt.markForReview")}
+                      hideMarkBelowMd
                       onReport={handleReportQuestion}
                       reportLabel={t("attempt.reportQuestion")}
                     />
@@ -922,29 +931,8 @@ export default function DailyTestAttemptPage() {
                   <div className="mt-4">
                     <InfoStrip>{t("attempt.selectBest")}</InfoStrip>
                   </div>
+                  </QuestionTransition>
                 </Card>
-
-                {/* Collapsed questions summary — mobile only, opens the same
-                    navigator content in a bottom sheet instead of a sidebar.
-                    Placed before the sticky action bar below so it scrolls
-                    normally instead of ending up underneath the pinned bar. */}
-                <button
-                  onClick={() => setNavSheetOpen(true)}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 lg:hidden"
-                >
-                  <div className="flex items-center gap-2">
-                    <Bookmark size={16} className="text-brand" />
-                    <div className="text-left">
-                      <Text as="p" variant="body-medium" weight="semibold" color="gray-normal">
-                        {t("attempt.questions")}
-                      </Text>
-                      <Text as="p" variant="body-small" color="gray-muted">
-                        {t("attempt.answeredOf", { answered: answeredCount, total: questions.length })}
-                      </Text>
-                    </div>
-                  </div>
-                  <ChevronIcon size={16} variant="up" />
-                </button>
 
               </div>
 
@@ -1033,6 +1021,17 @@ export default function DailyTestAttemptPage() {
           <QuestionsDock
             questions={questions.map((q, index) => ({ status: getStatus(q), isActive: index === currentIndex }))}
             onSelect={(index) => goToIndex(index)}
+            footer={
+              <button
+                onClick={() => openGlobalModal("helpsport")}
+                className="body-small flex items-center gap-1.5 text-surface-gray-muted"
+              >
+                <WarningCircleIcon variant="help" size={16} />
+                <span>
+                  {t("attempt.needHelp")} <span className="!font-semibold text-brand">{t("attempt.contactSupport")}</span>
+                </span>
+              </button>
+            }
           />
         </div>
 
@@ -1040,7 +1039,7 @@ export default function DailyTestAttemptPage() {
             it), so it stays pinned to the bottom of the viewport like the
             topbar is pinned to the top, instead of scrolling away with the
             question content. */}
-        <div className="shrink-0 border-t border-gray-200 bg-white px-4 py-2">
+        <div className="hidden shrink-0 border-t border-gray-200 bg-white px-4 py-2 lg:block">
           <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 sm:flex-row">
             <button
               onClick={() => openGlobalModal("helpsport")}
@@ -1057,32 +1056,6 @@ export default function DailyTestAttemptPage() {
             </div>
           </div>
         </div>
-
-        {/* Mobile question palette — same BottomSheet used elsewhere
-            (see QuestionNavigatorSheet.tsx), not a new modal. */}
-        <BottomSheet isOpen={navSheetOpen} onClose={() => setNavSheetOpen(false)} isHeader={false}>
-          <ModalHeader title={t("attempt.questions")} onClose={() => setNavSheetOpen(false)} />
-          <div className="flex flex-col gap-4 px-4 pb-4">
-            <div className="grid grid-cols-2 gap-2">
-              <LegendItem label={t("attempt.notVisited")} color="bg-gray-300" />
-              <LegendItem label={t("attempt.answered")} color="bg-[var(--icon-positive-subtle)]" />
-              <LegendItem label={t("attempt.notAnswered")} color="bg-[var(--icon-negative-normal)]" />
-              <LegendItem label={t("attempt.markedForReview")} color="bg-[var(--icon-notice-subtle)]" />
-            </div>
-
-            {questionGrid("sheet")}
-
-            <Button
-              variant="soft"
-              color="gray"
-              fullWidth
-              sx={{ borderRadius: "50px" }}
-              onClick={() => setNavSheetOpen(false)}
-            >
-              {t("attempt.close")}
-            </Button>
-          </div>
-        </BottomSheet>
 
         {/* Global "Need help?" modal — already used for payment-failed/profile
             support; renders nothing until openGlobalModal("helpsport") above
@@ -1255,14 +1228,6 @@ const CountRow = ({
   </div>
 );
 
-const LegendItem = ({ label, color }: { label: string; color: string }) => (
-  <div className="flex items-center gap-1.5">
-    <span className={`h-2.5 w-2.5 rounded-full ${color}`} aria-hidden />
-    <Text as="p" variant="body-small" color="gray-muted" className="whitespace-nowrap">
-      {label}
-    </Text>
-  </div>
-);
 
 type ReviewFilter = "all" | "correct" | "incorrect" | "skipped";
 // Same lazy-loaded interstitial the preparation/test-series shells mount.

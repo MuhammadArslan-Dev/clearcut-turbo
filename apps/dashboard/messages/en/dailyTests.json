@@ -107,6 +107,7 @@
     "reported": "Question reported. Our team will review it.",
     "endConfirm": "End the test now? You won't be able to change your answers after this.",
     "timeLeft": "Time Left",
+    "progressShort": "Q {position}/{total}",
     "hours": "Hours",
     "minutes": "Minutes",
     "seconds": "Seconds",

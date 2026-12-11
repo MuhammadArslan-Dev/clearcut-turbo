@@ -5,6 +5,7 @@
   "skipCta": "चाचणी वगळा आणि तयारीकडे जा",
   "skipShort": "चाचणी वगळा",
   "progressPosition": "प्रश्न {position} / {total}",
+  "progressShort": "प्र. {position}/{total}",
   "progressPercent": "{percent}% पूर्ण",
   "keepGoingTitle": "असेच चालू ठेवा!",
   "keepGoingBody": "तुम्ही छान करत आहात. तुमची सध्याची पातळी जाणून घेण्यासाठी चाचणी पूर्ण करा.",
