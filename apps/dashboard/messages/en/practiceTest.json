@@ -5,6 +5,7 @@
   "skipCta": "Skip Test & Go to Preparation",
   "skipShort": "Skip Test",
   "progressPosition": "Question {position} of {total}",
+  "progressShort": "Q {position}/{total}",
   "progressPercent": "{percent}% Complete",
   "keepGoingTitle": "Keep Going!",
   "keepGoingBody": "You're doing great. Complete the test to know your current level.",

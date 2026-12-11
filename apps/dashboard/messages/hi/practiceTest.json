@@ -5,6 +5,7 @@
   "skipCta": "टेस्ट छोड़ें और तैयारी पर जाएँ",
   "skipShort": "टेस्ट छोड़ें",
   "progressPosition": "प्रश्न {position} / {total}",
+  "progressShort": "प्र. {position}/{total}",
   "progressPercent": "{percent}% पूर्ण",
   "keepGoingTitle": "चलते रहिए!",
   "keepGoingBody": "आप बहुत अच्छा कर रहे हैं। अपना मौजूदा स्तर जानने के लिए टेस्ट पूरा करें।",

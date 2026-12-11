@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { Exam, AttemptQuestion } from "../types/exam";
+import { pickTranslationLocale } from "@/utils/text/contentLocale";
 
 // ===============================
 // TYPES
@@ -43,6 +44,8 @@ interface ExamStore {
   currentQuestion: number;
 
   language: string;
+  /** True once the learner tapped the language button for THIS exam (then their choice wins over the content language). */
+  languageChosen: boolean;
 
   timeLeft: number;
 
@@ -63,6 +66,8 @@ interface ExamStore {
   // ===============================
 
   setLanguage: (lang: string) => void;
+  /** Opens the exam in the learner's content language unless they already picked one for this exam. */
+  setDefaultLanguage: (lang: string) => void;
 
   // ===============================
   // TIMER
@@ -122,6 +127,7 @@ export const useExamStore = create<ExamStore>()(
       currentQuestion: 0,
 
       language: "hi",
+      languageChosen: false,
 
       timeLeft: 0,
 
@@ -184,6 +190,8 @@ export const useExamStore = create<ExamStore>()(
           timeLeft: 0,
           started: false,
           isFinished: false,
+          // A new exam opens in the learner's content language again.
+          languageChosen: false,
         });
       },
 
@@ -192,6 +200,11 @@ export const useExamStore = create<ExamStore>()(
       // ===============================
 
       setLanguage: (lang) => {
+        set({ language: lang, languageChosen: true });
+      },
+
+      setDefaultLanguage: (lang) => {
+        if (get().languageChosen || get().language === lang) return;
         set({ language: lang });
       },
 
@@ -352,10 +365,9 @@ export const useExamStore = create<ExamStore>()(
 
         if (question?.question?.translations) {
           if (section?.section?.type === "subject") {
-            translation =
-              question.question.translations.find((t: any) => t.locale === language) ??
-              question.question.translations[0] ??
-              null;
+            const translations = question.question.translations as { locale: string }[];
+            const picked = pickTranslationLocale(translations.map((t) => t.locale), language);
+            translation = translations.find((t) => t.locale === picked) ?? translations[0] ?? null;
           } else {
             translation = question.question.translations[0] ?? null;
           }
@@ -444,6 +456,7 @@ export const useExamStore = create<ExamStore>()(
         currentSection: state.currentSection,
         currentQuestion: state.currentQuestion,
         language: state.language,
+        languageChosen: state.languageChosen,
         timeLeft: 0,
         started: state.started,
         isFinished: state.isFinished,

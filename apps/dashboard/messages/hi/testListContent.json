@@ -39,6 +39,13 @@
 
     "duration": "{hours} आवर {minutes} मिनट",
     "scoring": "+{positive} करेक्ट, नेगेटिव मार्किंग नहीं",
+    "tileQuestions": "प्रश्न",
+    "tileTime": "समय",
+    "tileMarking": "मार्किंग",
+    "noNegative": "नेगेटिव मार्किंग नहीं",
+    "beforeYouStart": "शुरू करने से पहले",
+    "timeShort": "{minutes} मिनट",
+    "timeHourMin": "{hours} घंटे {minutes} मिनट",
 
     "instruction": {
       "saveMark": "आंसर सेव करें, क्लियर करें या रिव्यू के लिए मार्क करें",
@@ -65,7 +72,15 @@
 
     "reattemptButton": "री-अटेम्प्ट टेस्ट",
 
-    "reattemptNote": "री-अटेम्प्ट से आपका प्रीवियस स्कोर अफेक्ट नहीं होगा"
+    "reattemptNote": "री-अटेम्प्ट से आपका प्रीवियस स्कोर अफेक्ट नहीं होगा",
+
+    "yourAttempts": "आपके अटेम्प्ट",
+
+    "meta": "{questions} प्रश्न · {minutes} मिनट",
+
+    "aboveCutoff": "कटऑफ से ऊपर",
+
+    "belowCutoff": "कटऑफ से नीचे"
   },
 
   "testInfoBanner": {

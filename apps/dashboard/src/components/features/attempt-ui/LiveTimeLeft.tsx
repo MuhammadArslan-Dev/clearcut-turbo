@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
+import { Timer } from "lucide-react";
 import SandTimerIcon from "@/components/ui/icons/sand-timer-icon";
 import CountDownTimer from "@/components/features/exam/components/countdown/CountDownTimer";
 
@@ -14,6 +15,11 @@ type LiveTimeLeftProps = {
   labels?: { timeLeft: string; hours: string; minutes: string; seconds: string };
   /** Smaller icon / digits / labels — used by the full exam page. */
   compact?: boolean;
+  /**
+   * "pill" (compact attempt header, 2026-12-11): one small `mm:ss` pill (`h:mm:ss` while hours remain).
+   * Blue, amber under 5 minutes, red under 1 minute. Default "card" is the original big readout.
+   */
+  variant?: "card" | "pill";
 };
 
 const DEFAULT_LABELS = { timeLeft: "Time Left", hours: "Hours", minutes: "Minutes", seconds: "Seconds" };
@@ -29,10 +35,43 @@ function LiveTimeLeft({
   onComplete,
   labels = DEFAULT_LABELS,
   compact = false,
+  variant = "card",
 }: LiveTimeLeftProps) {
-  const [t, setT] = useState({ hours: 0, minutes: 0, seconds: 0 });
+  // Start from the full duration so the pill never flashes 00:00 (red) before the first tick.
+  const [t, setT] = useState(() => ({
+    hours: Math.floor(duration / 3600),
+    minutes: Math.floor((duration % 3600) / 60),
+    seconds: duration % 60,
+  }));
   const isLow = duration > 0 && t.hours === 0 && t.minutes < 5;
   const tone = isLow ? "text-[var(--color-danger)]" : "text-brand";
+
+  if (variant === "pill") {
+    const totalLeft = t.hours * 3600 + t.minutes * 60 + t.seconds;
+    const pillTone =
+      duration > 0 && totalLeft < 60
+        ? "bg-[var(--color-danger-bg-soft)] text-[var(--color-danger)]"
+        : duration > 0 && totalLeft < 300
+          ? "bg-[var(--color-warning-bg-soft)] text-[var(--color-warning-strong)]"
+          : "bg-[var(--color-primary-bg-soft)] text-brand";
+    const text = t.hours > 0 ? `${t.hours}:${pad(t.minutes)}:${pad(t.seconds)}` : `${pad(t.minutes)}:${pad(t.seconds)}`;
+    return (
+      <>
+        <div className="hidden">
+          <CountDownTimer duration={duration} onTick={setT} onComplete={onComplete} />
+        </div>
+        <span
+          role="timer"
+          aria-label={`${labels.timeLeft}: ${pad(t.hours)}:${pad(t.minutes)}:${pad(t.seconds)}`}
+          data-testid="attempt-timer-pill"
+          className={`inline-flex h-8 md:h-9 shrink-0 items-center gap-1.5 rounded-md px-3 tabular-nums ${pillTone}`}
+        >
+          <Timer size={16} aria-hidden="true" />
+          <span className="body-medium !font-bold leading-none">{text}</span>
+        </span>
+      </>
+    );
+  }
 
   return (
     <div className={`flex items-center gap-3 ${compact ? "justify-center lg:justify-start" : ""}`}>

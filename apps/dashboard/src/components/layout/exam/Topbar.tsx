@@ -11,6 +11,10 @@ import { useExamStore } from "@/components/features/exam/store/useExamStore";
 import { useExamModalStore } from "@/components/features/exam/store/useExamModalStore";
 import { useExamSummary } from "@/components/features/exam/hooks/useExamSummary";
 import { LanguageIcon, LogoutDoorIcon } from "@/components/ui/icons";
+import { ExamProgress, ExamTimerPill } from "./TimerStrip";
+import { pickTranslationLocale } from "@/utils/text/contentLocale";
+import { MarkForReviewButton } from "@/components/features/attempt-ui/QuestionMetaBar";
+import { useExamMarkActionStore } from "@/components/features/exam/store/useExamMarkActionStore";
 
 /* -------------------------------------------------------------------------- */
 /* Sub Components */
@@ -44,7 +48,10 @@ const LanguageToggle = memo(function LanguageToggle() {
     [translations],
   );
 
-  const toggleLocale = locales.find((l) => l !== language) ?? locales[0];
+  // The language actually on screen (a wanted "mr" shows Hindi: there is no Marathi question text), so the
+  // button always switches to the OTHER one instead of sometimes doing nothing.
+  const shown = pickTranslationLocale(locales, language);
+  const toggleLocale = locales.find((l) => l !== shown) ?? locales[0];
 
   if (locales.length < 2 || !toggleLocale) return null;
 
@@ -138,6 +145,7 @@ function Topbar() {
   const courseCode = useExamStore((s) => s.exam?.course?.group_code as string | undefined);
   const handleEndTest = useCallback(() => open("end-exam"), [open]);
   const { title, meta } = useExamSummary();
+  const markAction = useExamMarkActionStore((s) => s.action);
 
   return (
     <>
@@ -147,6 +155,9 @@ function Topbar() {
       title={title}
       meta={meta}
       quote={`"Small steps every day lead to big results." \u2014 Clear Cutoff`}
+      mobileMark={markAction ? <MarkForReviewButton isMarked={markAction.isMarked} onToggle={markAction.toggle} /> : undefined}
+      timer={<ExamTimerPill />}
+      progress={<ExamProgress />}
       actions={
         <>
           <LanguageToggle />

@@ -39,6 +39,13 @@
 
     "duration": "{hours} तास {minutes} मिनिटे",
     "scoring": "+{positive} बरोबर, निगेटिव्ह मार्किंग नाही",
+    "tileQuestions": "प्रश्न",
+    "tileTime": "वेळ",
+    "tileMarking": "मार्किंग",
+    "noNegative": "निगेटिव्ह मार्किंग नाही",
+    "beforeYouStart": "सुरू करण्यापूर्वी",
+    "timeShort": "{minutes} मिनिटे",
+    "timeHourMin": "{hours} तास {minutes} मिनिटे",
 
     "instruction": {
       "saveMark": "उत्तर सेव्ह करा, क्लियर करा किंवा रिव्ह्यूसाठी मार्क करा",
@@ -65,7 +72,15 @@
 
     "reattemptButton": "पुन्हा प्रयत्न करा {type}",
 
-    "reattemptNote": "पुन्हा प्रयत्न केल्याने तुमच्या आधीच्या स्कोअरवर परिणाम होणार नाही"
+    "reattemptNote": "पुन्हा प्रयत्न केल्याने तुमच्या आधीच्या स्कोअरवर परिणाम होणार नाही",
+
+    "yourAttempts": "तुमचे प्रयत्न",
+
+    "meta": "{questions} प्रश्न · {minutes} मिनिटे",
+
+    "aboveCutoff": "कटऑफच्या वर",
+
+    "belowCutoff": "कटऑफच्या खाली"
   },
 
   "testInfoBanner": {

@@ -16,23 +16,41 @@ type AttemptTopbarProps = {
   actions: React.ReactNode;
   /** Slimmer header (smaller logo, minimal padding) — used by the full exam page. */
   compact?: boolean;
+  /**
+   * Compact timer pill (`<LiveTimeLeft variant="pill"/>`). One element only (it owns the countdown):
+   * on phones it sits at the right of the header's second row, from `md` up before the actions.
+   */
+  timer?: React.ReactNode;
+  /** Phones only: "Mark for Review" on the left of the header's second row (next to the timer). */
+  mobileMark?: React.ReactNode;
+  /** Thin progress row under the header (`<AttemptProgress variant="thin"/>`). */
+  progress?: React.ReactNode;
 };
 
 /**
- * The header shared by every full-screen attempt page (full-length exam and
- * Daily Test): logo | test title + meta | quote | action controls.
+ * The header shared by every full-screen attempt page (full-length exam, Daily Test, Practice Test):
+ * logo | test title + meta | quote | timer | action controls.
+ * Phones (approved compact design, 2026-12-11): row 1 = brand + title | actions, row 2 = Mark for Review | timer,
+ * then the thin progress bar.
  */
-function AttemptTopbar({ title, meta, quote, actions, compact = false }: AttemptTopbarProps) {
+function AttemptTopbar({ title, meta, quote, actions, compact = false, timer, mobileMark, progress }: AttemptTopbarProps) {
   return (
     <header className="border-b border-slate-200 bg-white">
-      <div className={`flex items-center justify-between gap-3 px-3 md:px-6 ${compact ? "h-[49px]" : "py-2"}`}>
-        <div className="flex min-w-0 items-center gap-4">
+      <div
+        className={`flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 md:flex-nowrap md:justify-between md:gap-3 md:px-6 ${
+          compact ? "md:h-[49px] md:py-0" : "md:h-14 md:py-0"
+        }`}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-4 md:flex-none">
           <div className="hidden shrink-0 md:block">
-            <MainAppLogo width={130} {...(compact ? { height: 33 } : {})} />
+            <MainAppLogo width={130} height={33} />
           </div>
-          <div className={`hidden w-px bg-gray-200 md:block ${compact ? "h-8" : "h-10"}`} />
+          <div className="hidden h-8 w-px bg-gray-200 md:block" />
           <div className="min-w-0">
-            <Text as="p" variant="body-medium" weight="semibold" color="gray-normal" className="truncate">
+            <div className="md:hidden">
+              <MainAppLogo width={108} height={26} />
+            </div>
+            <Text as="p" variant="body-medium" weight="semibold" color="gray-normal" className="truncate max-md:!text-[13px]">
               {title}
             </Text>
             {meta && (
@@ -52,8 +70,16 @@ function AttemptTopbar({ title, meta, quote, actions, compact = false }: Attempt
           </div>
         )}
 
-        <div className="flex shrink-0 items-center gap-3">{actions}</div>
+        {(timer || mobileMark) && (
+          <div className="order-3 flex basis-full items-center justify-between md:order-2 md:contents">
+            {mobileMark && <div className="md:hidden">{mobileMark}</div>}
+            {timer && <div className="ml-auto">{timer}</div>}
+          </div>
+        )}
+
+        <div className="order-2 flex shrink-0 items-center gap-2 md:order-3 md:gap-3">{actions}</div>
       </div>
+      {progress && <div className="flex items-center border-t border-slate-100 px-3 py-2 md:px-6 md:py-1.5">{progress}</div>}
     </header>
   );
 }

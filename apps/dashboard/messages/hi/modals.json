@@ -93,6 +93,9 @@
     "answeredProgress": "आपने {total} में से {answered} प्रश्न अटेम्प्ट किए हैं।",
     "unanswered": "आपके {count} प्रश्न अनउत्तरड हैं।",
     "markedForReview": "आपने {count} प्रश्न मार्क फॉर रिव्यू किए हैं।",
+    "tileAnswered": "उत्तर दिए",
+    "tileUnanswered": "अनुत्तरित",
+    "tileMarked": "रिव्यू के लिए मार्क",
     "submitButton": "मेरे उत्तर सबमिट करें",
     "reattemptInfo": "री-अटेम्प्ट करने से आपका पिछला स्कोर प्रभावित नहीं होगा।",
     "continueButton": "टेस्ट जारी रखें"
@@ -112,6 +115,15 @@
       "incorrect": "गलत",
       "correct": "सही",
       "minutes": "{time} मिनट"
+    },
+    "summary": {
+      "cutoff": "कटऑफ {value}",
+      "aboveCutoff": "कटऑफ से ऊपर",
+      "belowCutoff": "कटऑफ से {gap} अंक कम",
+      "timeTaken": "लगा समय",
+      "timeOf": "{total} मिनट में से",
+      "takenOf": "लगे, कुल {total} मिनट में से",
+      "sections": "सेक्शन के अनुसार अंक"
     },
     "distribution": {
       "title": "उत्तर डिस्ट्रीब्यूशन",

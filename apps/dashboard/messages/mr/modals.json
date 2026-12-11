@@ -225,6 +225,9 @@
     "answeredProgress": "तुम्ही {total} पैकी {answered} प्रश्नांची उत्तरे दिली आहेत.",
     "unanswered": "तुमचे {count} प्रश्न अनुत्तरित आहेत.",
     "markedForReview": "तुम्ही {count} प्रश्न रिव्ह्यूसाठी मार्क केले आहेत.",
+    "tileAnswered": "उत्तरे दिली",
+    "tileUnanswered": "अनुत्तरित",
+    "tileMarked": "रिव्ह्यूसाठी मार्क",
     "submitButton": "माझी उत्तरे सबमिट करा",
     "reattemptInfo": "पुन्हा प्रयत्न केल्याने तुमच्या आधीच्या स्कोअरवर परिणाम होणार नाही.",
     "continueButton": "टेस्ट सुरू ठेवा"
@@ -244,6 +247,15 @@
       "incorrect": "चुकीचे",
       "correct": "बरोबर",
       "minutes": "{time} मिनिटे"
+    },
+    "summary": {
+      "cutoff": "कटऑफ {value}",
+      "aboveCutoff": "कटऑफच्या वर",
+      "belowCutoff": "कटऑफपेक्षा {gap} गुण कमी",
+      "timeTaken": "लागलेला वेळ",
+      "timeOf": "{total} मिनिटांपैकी",
+      "takenOf": "लागले, एकूण {total} मिनिटांपैकी",
+      "sections": "विभागानुसार गुण"
     },
     "distribution": {
       "title": "उत्तर वितरण",

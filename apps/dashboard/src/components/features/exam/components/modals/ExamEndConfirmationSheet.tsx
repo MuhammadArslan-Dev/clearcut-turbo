@@ -4,16 +4,9 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
 import { Modal } from "@/components/features/Sheets/Modal";
 import { AnimatePresence } from "framer-motion";
-import ModalHeader from "@/components/features/test-series/components/ModalHeader";
+import { ArrowLeft, ChevronsRight, CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import { Button } from "@clearcut/ui/button";
-import {
-  AlertCircleIcon,
-  ArrowIcon,
-  ChevronIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons";
 import Text from "@clearcut/ui/text";
-import WarningCirleIcon from "@/components/ui/icons/warning-circle-icon";
 import { useExamSubmitStore } from "../../store/useExamSubmitStore";
 import { useExamStore } from "../../store/useExamStore";
 import { apiFetch } from "@/lib/api/client";
@@ -32,18 +25,22 @@ const endExamApi = async ({ examId }: { examId: string }) => {
   );
 };
 
+/**
+ * Submit confirmation (client-approved redesign 2026-12-11, docs/exam-page-design): a compact header with an
+ * icon, three scannable summary tiles (rows on phones) and two equal buttons — "Continue Test" is the safe
+ * default, "Submit my answers" the clear danger action — with the re-attempt note underneath.
+ */
 export default function ExamEndConfirmationSheet() {
-  const { isOpen, closeModal, stack } = useExamModalStore();
+  const { isOpen, closeModal } = useExamModalStore();
   const isMobile = useIsMobile();
   const t = useTranslations("modals.examSubmission");
   const queryClient = useQueryClient();
 
-  const active = stack[stack.length - 1];
   const { exam, language, getStats } = useExamStore();
 
   const Container = useMemo(() => (isMobile ? BottomSheet : Modal), [isMobile]);
 
-  const { answered, total, review, visited, notVisited } = getStats();
+  const { answered, total, review, notVisited } = getStats();
 
   const handleClose = useCallback(() => {
     closeModal("end-exam");
@@ -77,129 +74,133 @@ export default function ExamEndConfirmationSheet() {
 
   return (
     <AnimatePresence>
-      <Container
-        isHeader={false}
-        isOpen={isOpen}
-        maxWidth="md:max-w-[420px]"
-        onClose={() => handleClose()}
-      >
-        <div className="bg-white min-h-[20dvh] max-h-[90dvh] flex flex-col justify-between">
-          {/* Header */}
-          <ModalHeader
-            title={t("title")}
-            subtitle={t("description")}
-            onClose={() => handleClose()}
-          />
+      <Container isHeader={false} isOpen={isOpen} maxWidth="md:max-w-[480px]" onClose={() => handleClose()}>
+        <div className="flex max-h-[90dvh] flex-col overflow-y-auto bg-white">
+          {/* Header: icon, title + one-line subtitle, close */}
+          <div className="flex items-start gap-3 px-5 pb-4 pt-5">
+            <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${TONE.warning.box} ${TONE.warning.icon}`}>
+              <TriangleAlert size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Text as="h2" variant="heading-small" weight="bold" color="gray-normal">
+                {t("title")}
+              </Text>
+              <Text as="p" variant="body-small" color="gray-muted" className="mt-0.5">
+                {t("description")}
+              </Text>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleClose()}
+              aria-label="Close"
+              className="-mr-1.5 -mt-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-surface-gray-muted hover:bg-gray-100"
+            >
+              <X size={20} />
+            </button>
+          </div>
 
-          {/* main content  */}
-          <div className="p-3 flex flex-col md:items-center gap-2">
-            <Text as="p" variant="body-medium" weight="normal">
-              {t("answeredProgress", { answered, total })}
-            </Text>
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <div>
-                  <WarningCircleIcon color="var(--icon-negative-normal)" />
-                </div>
-                <Text
-                  as="p"
-                  variant="body-medium"
-                  weight="normal"
-                  className="!text-[var(--icon-negative-normal)]"
-                >
-                  {t("unanswered", { count: notVisited })}
-
-                </Text>
-              </div>
-              <div className="flex items-center gap-2">
-                <div>
-                  <AlertCircleIcon
-                    variant="triangle"
-                    color="var(--icon-notice-normal)"
-                  />
-                </div>
-                <Text
-                  as="p"
-                  variant="body-medium"
-                  weight="normal"
-                  className="!text-[var(--icon-notice-normal)]"
-                >
-                  {t("markedForReview", { count: review })}
-                </Text>
-              </div>
+          {/* Summary: three tiles from md up, three rows on phones */}
+          <div className="px-5 pb-5">
+            <div className="hidden grid-cols-3 gap-2 md:grid" data-testid="submit-summary-tiles">
+              <Tile
+                tone="success"
+                icon={<CircleCheck size={20} aria-hidden="true" />}
+                label={t("tileAnswered")}
+                value={`${answered} / ${total}`}
+              />
+              <Tile
+                tone="danger"
+                icon={<CircleAlert size={20} aria-hidden="true" />}
+                label={t("tileUnanswered")}
+                value={String(notVisited)}
+              />
+              <Tile
+                tone="warning"
+                icon={<TriangleAlert size={20} aria-hidden="true" />}
+                label={t("tileMarked")}
+                value={String(review)}
+              />
+            </div>
+            <div className="flex flex-col gap-2 md:hidden" data-testid="submit-summary-rows">
+              <Row tone="success" icon={<CircleCheck size={18} aria-hidden="true" />} text={t("answeredProgress", { answered, total })} />
+              <Row tone="danger" icon={<CircleAlert size={18} aria-hidden="true" />} text={t("unanswered", { count: notVisited })} />
+              <Row tone="warning" icon={<TriangleAlert size={18} aria-hidden="true" />} text={t("markedForReview", { count: review })} />
             </div>
           </div>
 
-          {/* Footer  */}
-          <Footer
-            submitTest={() => {
-              endExam();
-            }}
-            close={() => handleClose()}
-          />
+          {/* Actions: Continue first (safe default), Submit second; stacked on phones, side by side from md */}
+          <div className="border-t border-gray-100 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
+            <div className="flex flex-col gap-2 md:flex-row">
+              <Button
+                variant="soft"
+                color="gray"
+                size="lg"
+                fullWidth
+                onClick={() => handleClose()}
+                sx={{ borderRadius: "12px" }}
+              >
+                <span className="flex items-center gap-2">
+                  <ArrowLeft size={18} aria-hidden="true" />
+                  <span>{t("continueButton")}</span>
+                </span>
+              </Button>
+              <Button
+                color="danger"
+                size="lg"
+                fullWidth
+                onClick={() => {
+                  endExam();
+                }}
+                sx={{ borderRadius: "12px" }}
+              >
+                <span className="flex items-center gap-2">
+                  <span>{t("submitButton")}</span>
+                  <ChevronsRight size={18} aria-hidden="true" />
+                </span>
+              </Button>
+            </div>
+            <p className="body-xsmall mt-3 flex items-center justify-center gap-1.5 text-center text-surface-gray-muted">
+              <Info size={14} className="shrink-0" aria-hidden="true" />
+              <span>{t("reattemptInfo")}</span>
+            </p>
+          </div>
         </div>
       </Container>
     </AnimatePresence>
   );
 }
 
-const Footer = ({
-  submitTest,
-  close,
-}: {
-  submitTest: () => void;
-  close: () => void;
-}) => {
-  const t = useTranslations("modals.examSubmission");
+type Tone = "success" | "danger" | "warning";
 
-  return (
-    <div className="sticky bottom-0 px-3 py-3 bg-white">
-      <div className="flex flex-col gap-2 max-w-[336px] mx-auto">
-        <div className="flex flex-col gap-1 items-center">
-          <div className="max-w-[336px] w-full">
-            <Button
-              onClick={() => submitTest()}
-              fullWidth
-              size="lg"
-              color="danger"
-              sx={{ borderRadius: "50px" }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="">{t("submitButton")}</span>
-                <ChevronIcon size={20} type="double" variant="right" />{" "}
-              </div>
-            </Button>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <WarningCirleIcon />
-
-            <Text
-              as="p"
-              variant="body-small"
-              weight="normal"
-              color="gray-muted"
-            >
-              {t("reattemptInfo")}
-            </Text>
-          </div>
-        </div>
-
-        <div>
-          <Button
-            variant="soft"
-            color="gray"
-            fullWidth
-            onClick={() => close()}
-            sx={{ borderRadius: "50px" }}
-          >
-            <div className="flex items-center gap-1">
-              <ArrowIcon size={20} variant="left" />{" "}
-              <span className="">{t("continueButton")}</span>
-            </div>
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
+const TONE: Record<Tone, { box: string; icon: string; value: string }> = {
+  success: {
+    box: "bg-[var(--color-success-bg-soft)]",
+    icon: "text-[var(--icon-positive-normal)]",
+    value: "text-[var(--icon-positive-normal)]",
+  },
+  danger: {
+    box: "bg-[var(--color-danger-bg-soft)]",
+    icon: "text-[var(--icon-negative-normal)]",
+    value: "text-[var(--icon-negative-normal)]",
+  },
+  warning: {
+    box: "bg-[color-mix(in_srgb,var(--icon-notice-subtle)_12%,white)]",
+    icon: "text-[var(--icon-notice-normal)]",
+    value: "text-[var(--icon-notice-normal)]",
+  },
 };
+
+const Tile = ({ tone, icon, label, value }: { tone: Tone; icon: React.ReactNode; label: string; value: string }) => (
+  <div className={`flex flex-col items-center gap-1 rounded-xl px-1 py-3 text-center ${TONE[tone].box}`}>
+    <span className={TONE[tone].icon}>{icon}</span>
+    <span className={`whitespace-nowrap text-[13px] leading-tight !font-medium ${TONE[tone].value}`}>{label}</span>
+    <span className={`heading-small !font-bold tabular-nums ${TONE[tone].value}`}>{value}</span>
+  </div>
+);
+
+const Row = ({ tone, icon, text }: { tone: Tone; icon: React.ReactNode; text: string }) => (
+  <div className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 ${TONE[tone].box}`}>
+    <span className={`shrink-0 ${TONE[tone].icon}`}>{icon}</span>
+    <span className={`body-medium ${TONE[tone].value}`}>{text}</span>
+  </div>
+);

@@ -22,10 +22,10 @@ import { getCourseState } from "@/lib/api/userState";
 import { usePracticeSkip } from "./usePracticeSkip";
 import { trackLiteTestAbandoned, trackLiteTestStarted, trackLiteTestSubmitted, watchTestAbandoned } from "@/lib/analytics/testFunnel";
 import AttemptTopbar from "@/components/features/attempt-ui/AttemptTopbar";
-import AttemptSummaryStrip from "@/components/features/attempt-ui/AttemptSummaryStrip";
 import AttemptProgress from "@/components/features/attempt-ui/AttemptProgress";
-import TipCard from "@/components/features/attempt-ui/TipCard";
-import QuestionMetaBar from "@/components/features/attempt-ui/QuestionMetaBar";
+import QuestionMetaBar, { MarkForReviewButton } from "@/components/features/attempt-ui/QuestionMetaBar";
+import QuestionTransition from "@/components/features/attempt-ui/QuestionTransition";
+import { pickTranslationLocale, questionContentLocale } from "@/utils/text/contentLocale";
 import QuestionsDock, { ACTIVE_STYLE, STATUS_STYLE, type QuestionDockStatus } from "@/components/features/attempt-ui/QuestionsDock";
 import StatusCountRow from "@/components/features/attempt-ui/StatusCountRow";
 import CounterCard from "@/components/ui/cards/CounterCard";
@@ -54,15 +54,6 @@ import {
 } from "./practiceTestSession";
 
 
-// Next question enters from the right and the previous one from the left (the
-// outgoing one leaves the opposite way). `custom` is the direction: 1 forward, -1 back.
-const SLIDE_PX = 32;
-const questionSlide = {
-  enter: (d: number) => ({ x: d * SLIDE_PX, opacity: 0 }),
-  center: { x: 0, opacity: 1 },
-  exit: (d: number) => ({ x: -d * SLIDE_PX, opacity: 0 }),
-};
-const fadeOnly = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } };
 
 /**
  * The one-time practice test shown between "subjects selected" and the
@@ -235,12 +226,10 @@ export default function PracticeTestPage() {
   }, [questions]);
   const hasMultipleTranslations =
     otherLocale != null && questions.some((item) => item.translations?.some((tr) => tr.locale === "en"));
-  // The learner's own choice, else the app language when the question has it,
-  // else the question's first translation.
-  const preferred = language ?? appLocale;
-  const activeLocale = q?.translations?.some((tr) => tr.locale === preferred)
-    ? preferred
-    : (q?.translations?.[0]?.locale ?? "en");
+  // The learner's own choice, else their course's CONTENT language (else the site language); a language the
+  // question lacks falls back to Hindi, then to the first translation (never English by accident).
+  const preferred = language ?? questionContentLocale(course?.language, appLocale);
+  const activeLocale = pickTranslationLocale(q?.translations?.map((tr) => tr.locale) ?? [], preferred) ?? "en";
   const toggleLocale = activeLocale === "en" ? otherLocale : "en";
 
   const update = useCallback((fn: (s: PracticeSession) => PracticeSession) => {
@@ -624,6 +613,18 @@ export default function PracticeTestPage() {
         title={t("headerTitle", { exam: examName || td("list.defaultExam") })}
         meta={t("headerMeta", { count: total })}
         quote={t("quote")}
+        mobileMark={
+          <MarkForReviewButton isMarked={isMarked} onToggle={toggleMark} label={td("attempt.markForReview")} />
+        }
+        progress={
+          <AttemptProgress
+            variant="thin"
+            position={index + 1}
+            total={total}
+            percent={percent}
+            positionLabel={t("progressShort", { position: index + 1, total })}
+          />
+        }
         actions={
           <>
             {hasMultipleTranslations && toggleLocale && (
@@ -641,29 +642,7 @@ export default function PracticeTestPage() {
       />
 
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full max-w-[1280px] flex-col gap-4 py-4 lg:px-4">
-          <motion.div {...enter(0.05)}>
-          <AttemptSummaryStrip
-            className="max-lg:!rounded-none"
-            progress={
-              <AttemptProgress
-                position={index + 1}
-                total={total}
-                percent={percent}
-                positionLabel={t("progressPosition", { position: index + 1, total })}
-                percentLabel={t("progressPercent", { percent })}
-              />
-            }
-            tip={
-              <TipCard
-                icon={<Lightbulb size={24} className="text-[var(--color-warning-strong)]" />}
-                title={t("keepGoingTitle")}
-                body={t("keepGoingBody")}
-              />
-            }
-          />
-          </motion.div>
-
+        <div className="mx-auto flex min-h-full max-w-[1280px] flex-col gap-4 py-2 lg:px-4 lg:py-4">
           <div className="flex flex-col gap-4 lg:flex-1 lg:flex-row lg:items-start">
             {/* Left: question navigator. Sticky, so it stays in view while a long question scrolls. */}
             <motion.aside className="hidden w-[240px] shrink-0 flex-col gap-4 lg:sticky lg:top-0 lg:flex xl:w-[260px]" {...enter(0.1)}>
@@ -702,15 +681,13 @@ export default function PracticeTestPage() {
             <motion.div className="relative flex min-w-0 flex-1 flex-col gap-4 lg:self-stretch" {...enter(0.12)}>
               {combo !== null && <StreakCombo count={combo} lang={motionLang} top={8} />}
               <Card bgcolor="white" border="border-none" padding="16px" borderRadius={12} className="!h-auto overflow-x-clip max-lg:!rounded-none lg:flex-1">
-                <AnimatePresence mode="wait" initial={false} custom={directionRef.current}>
-                <motion.div
-                  key={q.question_id}
-                  custom={directionRef.current}
-                  variants={reduceMotion ? fadeOnly : questionSlide}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.2, ease: "easeOut" }}
+                <QuestionTransition
+                  questionKey={q.question_id}
+                  direction={directionRef.current}
+                  canPrev={index > 0}
+                  canNext={index < total - 1}
+                  onSwipePrev={() => goToIndex(index - 1)}
+                  onSwipeNext={() => goToIndex(index + 1)}
                 >
                 <div className="mb-3">
                   <QuestionMetaBar
@@ -718,6 +695,7 @@ export default function PracticeTestPage() {
                     isMarked={isMarked}
                     onToggleMark={toggleMark}
                     markLabel={td("attempt.markForReview")}
+                    hideMarkBelowMd
                     onReport={() => toast.success(td("attempt.reported"))}
                     reportLabel={td("attempt.reportQuestion")}
                   />
@@ -861,8 +839,7 @@ export default function PracticeTestPage() {
                     </AnimatePresence>
                   </div>
                 )}
-                </motion.div>
-                </AnimatePresence>
+                </QuestionTransition>
               </Card>
             </motion.div>
 

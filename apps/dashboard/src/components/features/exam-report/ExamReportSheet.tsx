@@ -30,15 +30,13 @@ import QuestionText from "@/components/ui/cards/QuestionMaterial/Question/Questi
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
 import { DrawerSheet } from "../Sheets/DrawerSheet";
 import { useBackHandler } from "@/hooks/Global/useBackHandler";
-import AnswerDistributionChart from "./AnswerDistributionChart";
+import ReportSummary from "./ReportSummary";
 import { useTranslations } from "next-intl";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
 import OptionCard from "./OptionCard";
-import { TestResult } from "@clearcut/motion/test/flow";
 import type { ResultData } from "@clearcut/motion/test/flow";
 import type { TestScoring } from "@/lib/api/scoring";
-import { useMotionLang } from "@/components/features/test-motion/TestStartIntro";
 
 type QuestionFilter = "all" | "correct" | "incorrect" | "skipped";
 
@@ -161,11 +159,10 @@ export default function ExamReportSheet() {
     onClose: () => closeModal("exam-report"),
   });
 
-  // Animated result hero (@clearcut/motion TestResult) replaces the four plain stat cards. Chapter test = the "topic"
+  // Data for the Summary tab (ReportSummary, redesign 2026-12-11). Chapter test = the "topic"
   // result, sectional + full = the "full" result (per-section marks). Marks, max marks, cutoff and section marks come
   // from the backend scorer (phase 103, `result.marks`/`max_marks`/`cutoff`/`sections`); attempts submitted before it
   // have none of these, so they keep the old count view without a cutoff.
-  const motionLang = useMotionLang();
   const resultKind = exam?.type === "chapter" ? "chapter" : exam?.type === "sectional" ? "sectional" : "full";
   const scored = result?.max_marks != null;
   const resultData = useMemo<ResultData | null>(() => {
@@ -237,7 +234,7 @@ export default function ExamReportSheet() {
               />
             </div>
           ) : (
-            <div className="bg-white  flex flex-col justify-between">
+            <div className="bg-white flex h-full flex-col justify-between md:h-auto">
               {/* Header */}
               <div className="sticky w-full top-0 z-10 flex px-3 py-4 bg-white justify-between">
                 <div className="w-full">
@@ -266,7 +263,7 @@ export default function ExamReportSheet() {
               </div>
 
               {/* main content  */}
-              <div className="py-3 min-h-[20dvh] max-h-[90dvh] md:max-h-[68dvh] overflow-scroll flex flex-col gap-2">
+              <div className="py-3 min-h-0 flex-1 overflow-y-auto md:min-h-[20dvh] md:flex-none md:max-h-[73dvh] flex flex-col gap-2">
                 <div className="flex flex-col">
                   <div className="px-3 ">
                     <TabSwitchInExamReport
@@ -285,24 +282,13 @@ export default function ExamReportSheet() {
                 <div className="w-full"></div>
                 <div>
                   {activeTab === "summary" && (
-                    <div className="py-2 flex flex-col gap-2">
-                      {resultData && (
-                        <div className="mx-auto w-full max-w-[440px] px-3">
-                          <TestResult
-                            type={resultKind === "chapter" ? "topic" : "full"}
-                            label={tMotion(resultKind)}
-                            data={resultData}
-                            lang={motionLang}
-                            actions={false}
-                          />
-                        </div>
-                      )}
-
-                      <div>
-                        {" "}
-                        <AnswerDistributionChart data={exam} />
-                      </div>
-                    </div>
+                    resultData && (
+                      <ReportSummary
+                        data={resultData}
+                        label={tMotion(resultKind)}
+                        totalMinutes={Number(exam?.total_duration_seconds) > 0 ? Number(exam?.total_duration_seconds) / 60 : null}
+                      />
+                    )
                   )}
 
                   {activeTab === "analysis" && (
@@ -414,7 +400,7 @@ const Footer = ({
   const { exam } = useGetCurrentCourseStore();
 
   return (
-    <div className="sticky bottom-0 px-3 py-3 bg-white">
+    <div className="sticky bottom-0 shrink-0 bg-white px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
       <div className="flex flex-col gap-2 max-w-[336px] mx-auto">
         <div className="flex flex-col gap-1 items-center">
           <div className="max-w-[336px] w-full">
