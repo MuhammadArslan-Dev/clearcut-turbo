@@ -31,3 +31,12 @@ export function useAllowPrefetch(): boolean {
   }, []);
   return allow;
 }
+
+/**
+ * The `prefetch` prop for a `<Link>` that replaced a `router.push` button (phase 169): `undefined` = Next's default
+ * (prefetch when the link enters the viewport) on a fast connection, `false` on Save-Data / ≤ 3G, so converting a CTA
+ * to a real link never adds background traffic on a slow phone (same rule as PageSwitchTab, CC-146).
+ */
+export function useLinkPrefetch(): false | undefined {
+  return useAllowPrefetch() ? undefined : false;
+}

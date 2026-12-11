@@ -26,9 +26,19 @@ export function Link({ onClick, ...props }: ComponentProps<typeof BaseLink>) {
     <BaseLink
       {...props}
       onClick={(e) => {
-        if (!e.currentTarget.closest(NO_INDICATOR)) markNavPending(e.currentTarget);
-        start();
+        // The caller's handler runs first so it can `preventDefault()` (a guard) and be respected below.
         onClick?.(e);
+        // Phase 169: only a plain left click that really navigates in THIS tab shows the loading feedback. A
+        // ctrl/cmd/shift/alt-click or middle click opens a new tab/window, `target="_blank"` leaves the page, a
+        // prevented click navigates nowhere and a click on the page's own URL is a no-op: starting the progress bar
+        // and the full-screen click shield for any of those left the page blocked until the 10 s safety timeout.
+        if (e.defaultPrevented) return;
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = e.currentTarget;
+        if (a.target && a.target !== "_self") return;
+        if (a.href === window.location.href) return;
+        if (!a.closest(NO_INDICATOR)) markNavPending(a);
+        start();
       }}
     />
   );

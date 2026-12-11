@@ -3,7 +3,8 @@ import React from "react";
 import Button from "@clearcut/ui/button";
 import { hoverScale } from "@/lib/animations";
 import { motion } from "framer-motion";
-import useGoToStart from "@/hooks/useGoToStart";
+import useStartHref from "@/hooks/useStartHref";
+import { Link } from "@/i18n/navigation";
 import ButtonShimmerOverlay from "./button-shimmer-overlay";
 import useButtonArrowAnimation from "./useButtonArrowAnimation";
 import { useTranslations } from "next-intl";
@@ -52,7 +53,11 @@ export default function ContinueFreeButton({
   /** Extra classes merged onto the underlying Button — e.g. a gradient background for a premium CTA. */
   className?: string;
 }) {
-  const goToStart = useGoToStart();
+  const startHref = useStartHref({
+    course,
+    element_location: event.element_location,
+    element_type: event.element_type,
+  });
   const t = useTranslations("common");
   const label = text ?? t("continueFree");
 
@@ -67,16 +72,10 @@ export default function ContinueFreeButton({
     return () => clearTimeout(id);
   }, [going]);
 
-  const buttonClickHandler =
-    onClick ||
-    (() => {
-      setGoing(true);
-      goToStart({
-        course,
-        element_location: event.element_location,
-        element_type: event.element_type,
-      });
-    });
+  // Phase 169: without an `onClick` override the button only navigates to /start, so it is a real link
+  // (prefetched when it scrolls into view, ctrl/cmd-click and new tab work, works before hydration).
+  // With an `onClick` (onboarding steps: in-page state, analytics first) it stays a button.
+  const asLink = !onClick && !disabled && !linkButton;
 
   const arrowIcon = (
     <svg width="12" height="16" viewBox="0 0 12 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -99,10 +98,19 @@ export default function ContinueFreeButton({
       className={className}
       {...hoverScale}
       rightIcon={showIcon && arrowIcon}
-      onClick={() => { if (!linkButton) buttonClickHandler(); }}
+      {...(asLink ? { asChild: true } : { onClick: () => { if (!linkButton) onClick?.(); } })}
     >
-      {buttonPhase === "shimmer" && <ButtonShimmerOverlay />}
-      <span className="relative z-[1]">{label}</span>
+      {asLink ? (
+        <Link href={startHref} onClick={() => setGoing(true)}>
+          {buttonPhase === "shimmer" && <ButtonShimmerOverlay />}
+          <span className="relative z-[1]">{label}</span>
+        </Link>
+      ) : (
+        <>
+          {buttonPhase === "shimmer" && <ButtonShimmerOverlay />}
+          <span className="relative z-[1]">{label}</span>
+        </>
+      )}
     </MotionButton>
   );
 }

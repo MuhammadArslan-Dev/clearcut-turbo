@@ -339,8 +339,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     >
       {startDecorator}
       {leftIcon && <span className={cn(iconAnimationClass("left", iconAnimation))}>{leftIcon}</span>}
-      <span className="flex items-center gap-1">{children}</span>
-      {rightIcon && <span className={cn(iconAnimationClass("right", iconAnimation))}>{rightIcon}</span>}
+      {/* Phase 169: with `asChild` the single child (a Link / `<a>`) is the rendered element, so it must be marked
+          as the Slottable: Radix puts the decorators, icons and spinner around ITS children. Before, this always-extra
+          <span> made Slot receive several children and throw at render. Without `asChild` nothing changes. */}
+      {asChild ? <Slot.Slottable>{children}</Slot.Slottable> : <span className="flex items-center gap-1">{children}</span>}
+      {rightIcon &&<span className={cn(iconAnimationClass("right", iconAnimation))}>{rightIcon}</span>}
       {loading ? <Spinner /> : endDecorator}
       {shimmer && <ShimmerSweep />}
     </Comp>

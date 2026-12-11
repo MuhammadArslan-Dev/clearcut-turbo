@@ -22,7 +22,7 @@ import GuaranteeBadge from "@/components/shared/GuaranteeBadge";
 import HeaderBlock from "@/components/shared/text-render/HeaderBlock";
 import ContinueFreeButton from "@/components/ui/buttons/ContinueFreeButton";
 import { RotatingBadge } from "@/components/features/animation/RotatingBadge";
-import useGoToStart from "@/hooks/useGoToStart";
+import useStartHref from "@/hooks/useStartHref";
 import { Locale } from "@/lib/i18n/config";
 import { useLocale } from "next-intl";
 
@@ -361,15 +361,13 @@ export default function CoursrMarketingPage({
   moreLinks?: ReactNode;
 }) {
   const t = COPY[useLocale()];
-  const goToStart = useGoToStart();
-  // The Videos/Notes/PDFs/Tests pill looks like a tab. Tapping it opens the same
-  // signup as the trial button instead of doing nothing (CC-108).
-  const openSignup = () =>
-    goToStart({
-      course: typeof data === "string" ? data : "",
-      element_location: "sticky_bar_unlock",
-      element_type: "link",
-    });
+  // The Videos/Notes/PDFs/Tests pill looks like a tab. It is a link to the same signup as the trial button
+  // instead of doing nothing (CC-108; a real link since phase 169).
+  const signupHref = useStartHref({
+    course: typeof data === "string" ? data : "",
+    element_location: "sticky_bar_unlock",
+    element_type: "link",
+  });
   return (
     <div className="bg-brand/10">
       <div className="flex flex-col max-w-[600px] bg-white mx-auto">
@@ -447,7 +445,7 @@ export default function CoursrMarketingPage({
             animationDuration={0.45}
             direction="up"
             items={["Videos", "Notes", "PDFs", "Tests"]}
-            onPillClick={openSignup}
+            pillHref={signupHref}
           />
         </div>
       </div>

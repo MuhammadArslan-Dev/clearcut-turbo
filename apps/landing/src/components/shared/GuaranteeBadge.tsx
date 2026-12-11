@@ -1,7 +1,8 @@
 "use client";
 import GuaranteeBadgeIcon from "../icons/guarantee-badge-icon";
 import Text from "@clearcut/ui/text";
-import useGoToStart from "@/hooks/useGoToStart";
+import useStartHref from "@/hooks/useStartHref";
+import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import { IMAGES } from "@/constants/images";
 import clsx from "clsx";
@@ -23,13 +24,17 @@ const BADGE_COPY: Record<Locale, { title: React.ReactNode; subtitle: string }> =
   },
 };
 
+// Phase 169: both badges only navigate to /start, so they are real links now (they were clickable divs: no keyboard
+// access, nothing crawlable, nothing prefetched). The attribution is unchanged.
+const GUARANTEE_EVENT = { element_location: "100 percent guarantee", element_type: "banner" } as const;
+
 export default function GuaranteeBadge({ pY = "py-6" }: { pY?: string }) {
-  const goToStart = useGoToStart();
+  const startHref = useStartHref(GUARANTEE_EVENT);
   const copy = BADGE_COPY[useLocale()];
 
   return (
-    <div
-      onClick={() => goToStart({ element_location: "100 percent guarantee", element_type: "banner" })}
+    <Link
+      href={startHref}
       className={clsx("flex flex-col md:flex-row items-center justify-center gap-5 px-1 md:p-4 cursor-pointer", pY)}
     >
       {/* guarantee-badge-img.webp is actually 499x499 (square) — the declared
@@ -46,19 +51,16 @@ export default function GuaranteeBadge({ pY = "py-6" }: { pY?: string }) {
           {copy.subtitle}
         </Text>
       </div>
-    </div>
+    </Link>
   );
 }
 
 export const GuaranteeBadgePrice = () => {
-  const goToStart = useGoToStart();
+  const startHref = useStartHref(GUARANTEE_EVENT);
   const copy = BADGE_COPY[useLocale()];
 
   return (
-    <div
-      onClick={() => goToStart({ element_location: "100 percent guarantee", element_type: "banner" })}
-      className="flex items-center justify-left gap-2 px-1 cursor-pointer"
-    >
+    <Link href={startHref} className="flex items-center justify-left gap-2 px-1 cursor-pointer">
       <GuaranteeBadgeIcon variant="green-badge" />
       <div>
         <Text as="p" variant="body-medium" weight="semibold" className="whitespace-nowrap">
@@ -68,6 +70,6 @@ export const GuaranteeBadgePrice = () => {
           {copy.subtitle}
         </Text>
       </div>
-    </div>
+    </Link>
   );
 };
