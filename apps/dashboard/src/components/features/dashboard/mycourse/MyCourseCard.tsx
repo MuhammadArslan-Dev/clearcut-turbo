@@ -24,6 +24,8 @@ import { Meter, type MeterHandle } from "@clearcut/motion/meters/meter";
 import Skeleton from "@clearcut/ui/skeleton";
 import type { ExamEnrollmentWithExam } from "@/lib/dashboard/learning";
 import FreeCreditLearnRow from "@/components/features/free-credits/FreeCreditLearnRow";
+import { Link } from "@/i18n/navigation";
+import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 
 /**
  * Meter panel (phase 98/99) = Cutoff Meter Studio's bar meter itself
@@ -153,6 +155,8 @@ export interface MyCOurseCardProps {
   badge?: string;
   /** Makes the status badge a button (look unchanged) — used for "Trial Ended" → payment (CC-111). */
   statusClick?: () => void;
+  /** Phase 169: where the "Trial Ended" pill goes (link). */
+  statusHref?: string;
   /** Enrollment creation date: the trial badge counts its days left from it (CC-67). */
   trialStartedAt?: string | number | null;
   // Exam `short_name` — drives the per-exam price override (e.g. HPTET)
@@ -177,10 +181,14 @@ export interface MyCOurseCardProps {
 
   // CTA Action
   continueClick?: () => void;
+  /** Phase 169: where "Continue" goes; makes the button a real link (continueClick then only runs the side effects). */
+  continueHref?: string;
   // No subject/level picked yet (enrollment stage_id is null) — shows an
   // "Add subjects" hint above the Continue button.
   needsSubjects?: boolean;
   unlockClick?: () => void;
+  /** Phase 169: where Buy / Renew goes (link); unlockClick still marks "Buy is available" and runs the side effects. */
+  unlockHref?: string;
   /** Mobile carousel: hide the Buy block in the card (it is shown as its own
    * widget under the carousel instead). Desktop keeps it in the card. */
   hideBuyOnMobile?: boolean;
@@ -227,13 +235,16 @@ export default function MyCourseCard({
   rating,
   badge,
   statusClick,
+  statusHref,
   trialStartedAt,
   examShortName,
   topics,
   tests,
   continueClick,
+  continueHref,
   needsSubjects = false,
   unlockClick,
+  unlockHref,
   hideBuyOnMobile = false,
   hideBuy = false,
   part = "all",
@@ -254,6 +265,18 @@ export default function MyCourseCard({
   const t = useTranslations();
   const [continueLoading, setContinueLoading] = React.useState(false);
   const [unlockLoading, setUnlockLoading] = React.useState(false);
+  const linkPrefetch = useLinkPrefetch();
+  // Phase 169: the buttons are links now; a pending state must not outlive a navigation that never happens.
+  useEffect(() => {
+    if (!continueLoading) return;
+    const id = setTimeout(() => setContinueLoading(false), 8000);
+    return () => clearTimeout(id);
+  }, [continueLoading]);
+  useEffect(() => {
+    if (!unlockLoading) return;
+    const id = setTimeout(() => setUnlockLoading(false), 8000);
+    return () => clearTimeout(id);
+  }, [unlockLoading]);
 
   const { label } = getCourseStatus(badge as CourseStatus, t, {
     color: false,
@@ -284,8 +307,9 @@ export default function MyCourseCard({
                     : t("myCourses.buyFullCourse")
                 }
                 rightIcon={<ChevronIcon size={20} />}
-                onClick={() => {
-                  setUnlockLoading(true);
+                href={unlockHref}
+                onClick={(samePage = true) => {
+                  if (samePage) setUnlockLoading(true);
                   unlockClick?.();
                 }}
               />
@@ -351,7 +375,18 @@ export default function MyCourseCard({
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-2 relative">
         {/* Status pill straddles the card's top edge, as before phase 98 (user
             feedback 2026-11-11). "Trial Ended" stays a button (44px tap area). */}
-        {statusClick ? (
+        {statusClick && statusHref ? (
+          <Link
+            href={statusHref}
+            prefetch={linkPrefetch}
+            onClick={() => statusClick()}
+            className="absolute z-[1000] -top-[20.5px] right-5 cursor-pointer py-2.5"
+          >
+            <span className="flex items-center rounded-full text-center px-4 h-6 body-small !font-semibold bg-brand text-white">
+              {planLabel}
+            </span>
+          </Link>
+        ) : statusClick ? (
           <button
             type="button"
             onClick={statusClick}
@@ -524,8 +559,9 @@ export default function MyCourseCard({
                 className="mx-auto max-w-[320px] md:mx-0 md:max-w-none"
                 loading={continueLoading}
                 fullWidth
-                onClick={() => {
-                  if (!continueText) setContinueLoading(true);
+                href={continueHref}
+                onClick={(samePage = true) => {
+                  if (!continueText && samePage) setContinueLoading(true);
                   continueClick?.();
                 }}
                 text={

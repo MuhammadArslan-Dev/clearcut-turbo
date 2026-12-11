@@ -12,7 +12,8 @@ import { token } from "@/lib/auth-token-client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { CircleIcon, FireIcon } from "@/components/ui/icons";
-import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
+import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 import { openSetupSheet, useSetupFirst } from "@/components/features/setup-first/useSetupFirstStore";
 
 type ResumeBarProps = {
@@ -50,9 +51,15 @@ function ResumeBar({
   const isMobile = useIsMobile();
   // Phase 122: "finish setup" changes the Resume label for a learner with no level yet.
   const setupActive = useSetupFirst();
-  const router = useRouter();
+  const linkPrefetch = useLinkPrefetch();
   const courseHome = useCourseHome();
   const [isResuming, setIsResuming] = useState(false);
+  // Phase 169: Resume is a link; a pending state must not outlive a new-tab click or a navigation that never happens.
+  React.useEffect(() => {
+    if (!isResuming) return;
+    const id = setTimeout(() => setIsResuming(false), 8000);
+    return () => clearTimeout(id);
+  }, [isResuming]);
 
   const courseContent = () => {
     return (
@@ -129,18 +136,9 @@ function ResumeBar({
             size={isMobile ? "sm" : "lg"}
             sx={pillButtonSx}
             loading={isResuming}
-            onClick={
-              activeCourse?.stage_id
-                ? async () => {
-                    setIsResuming(true);
-                    await trackEvent("Content Started", {
-                      source: "next_milestone",
-                      exam_name: activeCourse?.exam?.short_name!,
-                    });
-                    router.push(courseHome(activeCourse?.group_code));
-                  }
-                : () => openSetupSheet(activeCourse?.exam!, "resume_bar")
-            }
+            {...(activeCourse?.stage_id
+              ? { asChild: true }
+              : { onClick: () => openSetupSheet(activeCourse?.exam!, "resume_bar") })}
             endDecorator={
               !isResuming && (
                 <Play
@@ -152,9 +150,25 @@ function ResumeBar({
               )
             }
           >
-            <p className="truncate">
-              {setupActive && !activeCourse?.stage_id ? t("resumeBar.finishSetup") : t("resumeBar.resume")}
-            </p>
+            {activeCourse?.stage_id ? (
+              <Link
+                href={courseHome(activeCourse.group_code)}
+                prefetch={linkPrefetch}
+                onClick={(e) => {
+                  if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setIsResuming(true);
+                  trackEvent("Content Started", {
+                    source: "next_milestone",
+                    exam_name: activeCourse?.exam?.short_name!,
+                  });
+                }}
+              >
+                <p className="truncate">{t("resumeBar.resume")}</p>
+              </Link>
+            ) : (
+              <p className="truncate">
+                {setupActive && !activeCourse?.stage_id ? t("resumeBar.finishSetup") : t("resumeBar.resume")}
+              </p>
+            )}
           </Button>
         </div>
       </div>
