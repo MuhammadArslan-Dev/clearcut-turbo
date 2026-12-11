@@ -114,7 +114,7 @@ type QuestionStatus = "notVisited" | "answered" | "notAnswered" | "review";
 type ViewState =
   | { phase: "loading" }
   | { phase: "locked"; creditsLock?: FreeCreditsLock }
-  | { phase: "attempting"; attemptId: string; testDate: string; sectionName: string | null; questions: DailyTestQuestion[] }
+  | { phase: "attempting"; attemptId: string; testDate: string; sectionName: string | null; adaptive: boolean; questions: DailyTestQuestion[] }
   | { phase: "result"; result: DailyTestResult }
   | { phase: "error"; message: "loadFailed" | "submitFailed" };
 
@@ -222,6 +222,7 @@ export default function DailyTestAttemptPage() {
             attemptId: data.attempt_id,
             testDate: data.test_date,
             sectionName: data.topic_meta?.section_name ?? null,
+            adaptive: data.adaptive === true,
             questions: data.questions,
           });
 
@@ -342,7 +343,7 @@ export default function DailyTestAttemptPage() {
   const enrollment = useEnrollmentForCourse(courseId);
   const examShortName = history?.exam.short_name;
   const analyticsBase = useCallback(
-    (attemptId: string, totalQuestions: number, sectionName: string | null) => ({
+    (attemptId: string, totalQuestions: number, sectionName: string | null, adaptive = false) => ({
       kind: "daily_test" as const,
       testId: String(testId),
       sessionId: attemptId,
@@ -350,6 +351,8 @@ export default function DailyTestAttemptPage() {
       exam: examShortName,
       sectionName: sectionName ?? undefined,
       totalQuestions,
+      // Phase 167: told apart in the A/B read-out (adaptive daily test vs the shared one).
+      testMode: adaptive ? ("adaptive" as const) : ("standard" as const),
     }),
     [testId, enrollment?.group_code, examShortName],
   );
@@ -413,7 +416,7 @@ export default function DailyTestAttemptPage() {
   useEffect(() => {
     if (state.phase !== "attempting" || !introDone) return;
     attemptStartedAtRef.current ??= Date.now();
-    const base = analyticsBase(state.attemptId, state.questions.length, state.sectionName);
+    const base = analyticsBase(state.attemptId, state.questions.length, state.sectionName, state.adaptive);
     trackLiteTestStarted(base);
     return watchTestAbandoned((reason) => trackLiteTestAbandoned(base, reason, Object.keys(answersRef.current).length));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -428,7 +431,7 @@ export default function DailyTestAttemptPage() {
       try {
         const res = await submitDailyTest(courseId, testId, state.attemptId, finalAnswers ?? answers, activeLocale);
         const picked = Object.keys(finalAnswers ?? answers).length;
-        trackLiteTestSubmitted(analyticsBase(state.attemptId, state.questions.length, state.sectionName), {
+        trackLiteTestSubmitted(analyticsBase(state.attemptId, state.questions.length, state.sectionName, state.adaptive), {
           correct: res.data.score,
           unattempted: state.questions.length - picked,
           timeTakenSeconds: attemptStartedAtRef.current != null ? (Date.now() - attemptStartedAtRef.current) / 1000 : undefined,

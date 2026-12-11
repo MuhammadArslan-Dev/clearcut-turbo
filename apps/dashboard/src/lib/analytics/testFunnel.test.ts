@@ -95,3 +95,13 @@ describe("Test Abandoned delivery", () => {
     expect(onAbandon).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("test_mode (adaptive daily test A/B)", () => {
+  it("carries the arm on the Submitted payload and leaves it undefined for other tests", () => {
+    const base = { kind: "daily_test" as const, testId: "t", sessionId: "s", totalQuestions: 10 };
+    const outcome = { correct: 7, unattempted: 1, reason: "manual" as const, language: "en" };
+    expect(buildLiteSubmittedPayload({ ...base, testMode: "adaptive" }, outcome).test_mode).toBe("adaptive");
+    expect(buildLiteSubmittedPayload({ ...base, testMode: "standard" }, outcome).test_mode).toBe("standard");
+    expect(buildLiteSubmittedPayload(base, outcome).test_mode).toBeUndefined();
+  });
+});
