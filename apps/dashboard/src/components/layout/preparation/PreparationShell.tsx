@@ -13,7 +13,7 @@ import { usePreparationModalStore } from "@/components/features/preparation/stor
 import { usePreparationStore } from "@/components/features/preparation/store/usePreparationDataStore";
 import { usePaywallsStore } from "@/components/features/PayWalls/usePaywallsStore";
 import { useStreakTracker } from "@/hooks/useStreakTracker";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { changeCourse, MyCoursesResponse } from "@/lib/dashboard/learning";
 import { isApiError } from "@/lib/api/api-error";
 import { logger } from "@/lib/sentry/sentry-logger";
@@ -123,7 +123,6 @@ export default function PreparationShell({
       });
   }, [params?.courseId]);
 
-  const router = useRouter();
   const { user: authUser, loading: authLoading } = useAuth();
   useStreakTracker();
 
@@ -171,9 +170,8 @@ export default function PreparationShell({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseCode, urlCourse, authLoading, authUser?.uuid]);
 
-  const takePracticeTest = () => {
-    if (courseCode) router.push(`/practice-test/${courseCode}`);
-  };
+  // Phase 169: "Take" is a link (the locale-aware one: the old next/navigation router dropped /hi and /mr here).
+  const takePracticeTest = () => {};
   const skipPracticeFromPreparation = () => {
     if (!courseCode) return;
     void skipPracticeTest(courseCode).catch(() => {});
@@ -290,6 +288,7 @@ export default function PreparationShell({
         isOpen={practiceGate?.course === courseCode && practiceGate.status === "open"}
         courseCode={courseCode}
         onTake={takePracticeTest}
+        takeHref={courseCode ? `/practice-test/${courseCode}` : undefined}
         onSkip={skipPracticeFromPreparation}
       />
     </div>

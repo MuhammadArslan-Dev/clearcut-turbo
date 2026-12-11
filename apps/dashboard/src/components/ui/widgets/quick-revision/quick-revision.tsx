@@ -4,7 +4,6 @@ import React, { useCallback } from "react";
 import MainButton from "../../button/main-button";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
-import { useRouter } from "@/i18n/navigation";
 import { useCourseStore } from "@/store/course/useCourseStore";
 import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
 import { trackEvent } from "@/lib/analytics/browser";
@@ -26,19 +25,19 @@ export default function QuickRevision({
   const { activeCourse } = useMyActiveCourses();
   const focusedCourse = useSwiperCourseStore((s) => s.focusedCourse);
   const open = useCourseStore((s) => s.open);
-  const router = useRouter();
 
   const course = focusedCourse ?? activeCourse;
 
-  const handleStart = useCallback(async () => {
+  // Phase 169: with a subject picked the CTA is a link (MainButton href); without one it opens the setup sheet.
+  const startHref = course?.stage_id ? `/${course.group_code}/content/notes` : undefined;
+  const handleStart = useCallback(() => {
     if (!course) return;
 
     if (course.stage_id) {
-      await trackEvent("Content Started", {
+      trackEvent("Content Started", {
         source: "quick_revision",
         exam_name: course.exam?.short_name!,
       });
-      router.push(`/${course.group_code}/content/notes`);
     } else {
       open("single", course.exam!);
     }
@@ -116,6 +115,7 @@ export default function QuickRevision({
             size="md"
             text={t("quickRvision.openNotesandPapers")}
             onClick={() => { handleStart() }}
+            href={startHref}
           />
         </div>
         <div className="body-small text-[#8d9097]">

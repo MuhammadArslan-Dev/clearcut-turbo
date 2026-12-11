@@ -50,22 +50,24 @@ export default function Topbar() {
           >
             <div className="flex gap-3 md:gap-10 items-center">
               {/* Back Button */}
-              <Link href="/dashboard">
-                <Button
-                  variant="soft"
-                  color="neutral"
-                  size="sm"
-                  className="!bg-white/15 hover:!bg-white/25"
-                  sx={{
-                    borderRadius: "50px",
-                    padding: "8px 8px",
-                    height: "36px",
-                    width: "36px",
-                  }}
-                >
+              {/* Phase 169: the link IS the button (was a <button> nested in an <a>: invalid HTML). */}
+              <Button
+                asChild
+                variant="soft"
+                color="neutral"
+                size="sm"
+                className="!bg-white/15 hover:!bg-white/25"
+                sx={{
+                  borderRadius: "50px",
+                  padding: "8px 8px",
+                  height: "36px",
+                  width: "36px",
+                }}
+              >
+                <Link href="/dashboard" aria-label="Back to dashboard">
                   <ChevronIcon variant="left" size={16} color="white" />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
 
               {/* Exam Title */}
               <div>

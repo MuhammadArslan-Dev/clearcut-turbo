@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@clearcut/ui/button";
 import {  ChevronIcon } from "@/components/ui/icons";
-import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import Text from "@clearcut/ui/text";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
 import ContentPageSwitch from "@/components/features/downloadable-content/components/ContentPageSwitch";
@@ -14,7 +14,6 @@ import { useScrollHideRow } from "@/hooks/useTopbarScrollHide";
 import { useIsMobile } from "@/hooks/useIsMobile";
 
 export default function Topbar() {
-  const route = useRouter();
   const t = useTranslations("Sidebar");
 
   const {exam} = useGetCurrentCourseStore();
@@ -35,7 +34,9 @@ export default function Topbar() {
         >
           <div className="flex items-center justify-between w-full md:gap-10 px-3 py-2 lg:px-3">
             <div className="flex gap-3 md:gap-10 items-center">
+              {/* Phase 169: a link (like the preparation / test-series topbars), not a router.push button. */}
               <Button
+                asChild
                 variant="soft"
                 color="neutral"
                 size="sm"
@@ -45,9 +46,10 @@ export default function Topbar() {
                   height: "36px",
                   width: "36px",
                 }}
-                onClick={() => route.push("/dashboard")}
               >
-                <ChevronIcon variant="left" size={16} color="#192839" />
+                <Link href="/dashboard" aria-label="Back to dashboard">
+                  <ChevronIcon variant="left" size={16} color="#192839" />
+                </Link>
               </Button>
               <div>
                 <Text

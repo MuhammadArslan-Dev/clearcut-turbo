@@ -3,7 +3,9 @@
 import { useTranslations } from "next-intl";
 import { CheckCircle2, Play } from "lucide-react";
 import { Card } from "@clearcut/ui/card";
-import { Button } from "@clearcut/ui/button";
+import ActionButton from "./ActionButton";
+import { Link } from "@/i18n/navigation";
+import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 import { LockIcon } from "@/components/ui/icons";
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
 import DateBadge from "./DateBadge";
@@ -13,6 +15,10 @@ export interface DailyTestHistoryRowProps {
   test: DailyTestHistoryItem;
   title: string;
   onAttempt: () => void;
+  /** Phase 169: link targets (a link when set; `onX` then only runs the side effect). No `attemptHref` on an available row never happens; locked rows have none. */
+  attemptHref?: string;
+  viewHistoryHref?: string;
+  attemptAgainHref?: string;
   /** Attempted rows: open this test's Attempt History. */
   onViewHistory?: () => void;
   /** Attempted rows: start another attempt of the same test. */
@@ -33,10 +39,14 @@ export default function DailyTestHistoryRow({
   test,
   title,
   onAttempt,
+  attemptHref,
+  viewHistoryHref,
+  attemptAgainHref,
   onViewHistory,
   onAttemptAgain,
 }: DailyTestHistoryRowProps) {
   const t = useTranslations("DailyTests");
+  const linkPrefetch = useLinkPrefetch();
 
   const status: RowStatus = test.locked ? "locked" : test.attempted ? "attempted" : "available";
   const best = test.best_score;
@@ -84,17 +94,18 @@ export default function DailyTestHistoryRow({
         {/* One clear action per state */}
         <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-5 md:mt-auto md:w-full md:justify-between md:border-t md:border-[var(--color-border-gray-subtle)] md:pt-3">
           {status === "available" && (
-            <Button
+            <ActionButton
               variant="outlined"
               color="primary"
               size="md"
               rounded="10px"
               className="!bg-white md:!w-full"
               leftIcon={<Play size={16} />}
+              href={attemptHref}
               onClick={onAttempt}
             >
               {test.in_progress ? t("row.resume") : t("row.start")}
-            </Button>
+            </ActionButton>
           )}
 
           {status === "locked" && (
@@ -110,20 +121,42 @@ export default function DailyTestHistoryRow({
 
           {status === "attempted" && (
             <>
-              <button
-                type="button"
-                onClick={onViewHistory ?? onAttempt}
-                className="body-small text-surface-gray-muted hover:text-surface-gray-normal cursor-pointer"
-              >
-                {t("row.viewResult")}
-              </button>
-              <button
-                type="button"
-                onClick={onAttemptAgain ?? onAttempt}
-                className="body-medium !font-semibold text-brand underline underline-offset-2 cursor-pointer"
-              >
-                {t("row.attemptAgain")}
-              </button>
+              {viewHistoryHref ? (
+                <Link
+                  href={viewHistoryHref}
+                  prefetch={linkPrefetch}
+                  onClick={() => (onViewHistory ?? onAttempt)()}
+                  className="body-small text-surface-gray-muted hover:text-surface-gray-normal cursor-pointer"
+                >
+                  {t("row.viewResult")}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onViewHistory ?? onAttempt}
+                  className="body-small text-surface-gray-muted hover:text-surface-gray-normal cursor-pointer"
+                >
+                  {t("row.viewResult")}
+                </button>
+              )}
+              {attemptAgainHref ? (
+                <Link
+                  href={attemptAgainHref}
+                  prefetch={linkPrefetch}
+                  onClick={() => (onAttemptAgain ?? onAttempt)()}
+                  className="body-medium !font-semibold text-brand underline underline-offset-2 cursor-pointer"
+                >
+                  {t("row.attemptAgain")}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onAttemptAgain ?? onAttempt}
+                  className="body-medium !font-semibold text-brand underline underline-offset-2 cursor-pointer"
+                >
+                  {t("row.attemptAgain")}
+                </button>
+              )}
             </>
           )}
         </div>

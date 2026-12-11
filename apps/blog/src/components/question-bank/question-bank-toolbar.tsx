@@ -133,6 +133,11 @@ export default function QuestionBankToolbar({
   const groupOptions = groupLinks ? groupLinks.map((g) => g[courseLang]) : groups[courseLang];
   const hasFilters = query.trim().length > 0 || activeGroup !== null;
 
+  // Phase 169: with `groupLinks` every chapter is a page of its own, so the options are real anchors (see GroupFilterList).
+  const groupHref = groupLinks
+    ? (group: string) => groupLinks.find((g) => g[courseLang] === group)?.href
+    : undefined;
+
   function selectGroup(group: string | null) {
     setIsFilterOpen(false);
     if (!groupLinks) {
@@ -455,6 +460,8 @@ export default function QuestionBankToolbar({
                       options={groupOptions}
                       activeGroup={activeGroup}
                       onSelect={selectGroup}
+                      hrefFor={groupHref}
+                      onNavigate={() => setIsFilterOpen(false)}
                     />
                   </div>
                 </CustomBottomSheet>
@@ -493,6 +500,8 @@ export default function QuestionBankToolbar({
                         options={groupOptions}
                         activeGroup={activeGroup}
                         onSelect={selectGroup}
+                        hrefFor={groupHref}
+                        onNavigate={() => setIsFilterOpen(false)}
                         searchInputRef={filterSearchRef}
                       />
                     </div>

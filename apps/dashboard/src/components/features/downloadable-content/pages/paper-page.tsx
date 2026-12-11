@@ -10,7 +10,7 @@ import { usePdfViewer } from '../components/PdfViewerModal';
 import { useGetCurrentCourse } from '@/hooks/course/useGetCurrentCourse';
 import { useGetCurrentCourseStore } from '@/store/course/useGetCurrentCourseStore';
 import { handleOpenPaywall } from '../../PayWalls/PaywallFloatingWidget';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation'; // Phase 169: the locale-aware router (the next/navigation one dropped /hi and /mr on the paywall push)
 import { useContentDataStore } from '../store/useContentDataStore';
 import { Skeleton } from '@/components/ui/skeleton';
 

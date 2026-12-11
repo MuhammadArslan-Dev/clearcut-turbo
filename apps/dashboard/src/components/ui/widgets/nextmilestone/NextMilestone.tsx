@@ -10,7 +10,6 @@ import { trackEvent } from "@/lib/analytics/browser";
 import { Exam } from "@/types/Exam";
 import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
 import { useCourseStore } from "@/store/course/useCourseStore";
-import { useRouter } from "@/i18n/navigation";
 import MainButton from "../../button/main-button";
 import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
 import { Trophy } from "lucide-react";
@@ -33,7 +32,6 @@ const NextMilestone: React.FC<NextMilestoneProps> = ({
   const { activeCourse } = useMyActiveCourses();
   const focusedCourse = useSwiperCourseStore((s) => s.focusedCourse);
   const open = useCourseStore((s) => s.open);
-  const router = useRouter();
   const courseHome = useCourseHome();
 
   const course = focusedCourse ?? activeCourse;
@@ -45,19 +43,20 @@ const NextMilestone: React.FC<NextMilestoneProps> = ({
   const milestone = progress ? nextMilestone(progress.chapters_completed, progress.chapters_total) : null;
 
   /* ---------------------------------- CTA handler ---------------------------------- */
-  const handleStart = useCallback(async () => {
+  // Phase 169: with a subject picked the CTA is a link (MainButton href); without one it opens the setup sheet.
+  const startHref = course?.stage_id ? courseHome(course.group_code) : undefined;
+  const handleStart = useCallback(() => {
     if (!course) return;
 
     if (course.stage_id) {
-      await trackEvent("Content Started", {
+      trackEvent("Content Started", {
         source: "next_milestone",
         exam_name: course.exam?.short_name!,
       });
-      router.push(courseHome(course.group_code));
     } else {
       open("single", course.exam!);
     }
-  }, [course, open, courseHome]);
+  }, [course, open]);
 
   return (
     <div className={clsx("flex h-full flex-col gap-4 p-4 md:p-5", bgColor, rounded)}>
@@ -104,6 +103,7 @@ const NextMilestone: React.FC<NextMilestoneProps> = ({
         <div className="w-full">
           <MainButton
             onClick={handleStart}
+            href={startHref}
             fullWidth
             variant="outlined"
             rightIcon={<ChevronRightIcon width={16} strokeWidth={3} />}

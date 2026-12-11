@@ -437,9 +437,9 @@ export default function BuySigleCourseModal() {
       // Remember the choice on the backend (best effort; never blocks the learner).
       if (path === "preparation") void skipPracticeTest(groupCode).catch(() => {});
       close();
-      router.push(`/${path}/${groupCode}?subject_selected=1`);
+      // Phase 169: the sheet buttons are links (takeHref / skipHref below); this keeps the side effects.
     },
-    [practicePrompt, close, router],
+    [practicePrompt, close],
   );
 
   const { buttonPhase } = useButtonArrowAnimation({
@@ -758,6 +758,8 @@ export default function BuySigleCourseModal() {
         courseCode={practicePrompt?.groupCode}
         onTake={() => continueFromPrompt("practice-test")}
         onSkip={() => continueFromPrompt("preparation")}
+        takeHref={practicePrompt ? `/practice-test/${practicePrompt.groupCode}?subject_selected=1` : undefined}
+        skipHref={practicePrompt ? `/preparation/${practicePrompt.groupCode}?subject_selected=1` : undefined}
       />
     </>
   );

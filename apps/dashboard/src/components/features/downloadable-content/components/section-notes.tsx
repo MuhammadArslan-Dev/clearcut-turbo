@@ -15,7 +15,6 @@ import { usePaywallsStore } from "@/components/features/PayWalls/usePaywallsStor
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
 import { useTranslations } from "next-intl";
 import { LockIcon } from "@/components/ui/icons";
-import { useRouter } from "@/i18n/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNotesIndexStore } from "../store/useNotesIndexStore";
 
@@ -30,7 +29,6 @@ export default function SectionNotes({
     examId?: string | number;
     courseType?: string;
 }) {
-    const router = useRouter();
     const t = useTranslations();
     const { course } = useGetCurrentCourseStore();
     const { open: openPaywall } = usePaywallsStore();
@@ -206,10 +204,8 @@ export default function SectionNotes({
                                         mainButton={{
                                             isShow: true,
                                             text: "Start Learning",
-                                            onClick: () =>
-                                                router.push(
-                                                    `/${examId}/preparation?section=${sectionId}&chapter=${chapter.id}&topic=${targetTopicId}`,
-                                                ),
+                                            onClick: () => {},
+                                            href: `/${examId}/preparation?section=${sectionId}&chapter=${chapter.id}&topic=${targetTopicId}`,
                                         }}
                                         notes={
                                             <div className="flex flex-col gap-3">

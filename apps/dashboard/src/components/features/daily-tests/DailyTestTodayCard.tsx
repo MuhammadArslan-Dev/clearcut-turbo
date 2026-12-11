@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { CheckCircle2, Eye, Play, RefreshCw, Target } from "lucide-react";
 import { Card } from "@clearcut/ui/card";
-import { Button } from "@clearcut/ui/button";
+import ActionButton from "./ActionButton";
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
 import DateBadge from "./DateBadge";
 import { scoreTier, tierSurface } from "@/components/ui/ScoreRing";
@@ -16,6 +16,10 @@ export interface DailyTestTodayCardProps {
   title: string;
   /** Start / resume the test (available state). */
   onStart: () => void;
+  /** Phase 169: link targets (a link when set; `onX` then only runs the side effect). No `startHref` = locked: `onStart` opens the paywall. */
+  startHref?: string;
+  viewResultHref?: string;
+  attemptAgainHref?: string;
   /** Open the attempt history / result (attempted state). */
   onViewResult: () => void;
   /** Start a fresh attempt of the same test (attempted state). */
@@ -40,6 +44,9 @@ export default function DailyTestTodayCard({
   test,
   title,
   onStart,
+  startHref,
+  viewResultHref,
+  attemptAgainHref,
   onViewResult,
   onAttemptAgain,
 }: DailyTestTodayCardProps) {
@@ -72,17 +79,17 @@ export default function DailyTestTodayCard({
 
   const actions = attempted ? (
     <>
-      <Button variant="outlined" color="primary" size="lg" rounded="50px" leftIcon={<Eye size={18} className={CTA_ICON} />} onClick={onViewResult} className={`${CTA} !bg-white`}>
+      <ActionButton variant="outlined" color="primary" size="lg" rounded="50px" leftIcon={<Eye size={18} className={CTA_ICON} />} href={viewResultHref} onClick={onViewResult} className={`${CTA} !bg-white`}>
         {t("row.viewResult")}
-      </Button>
-      <Button variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<RefreshCw size={18} className={CTA_ICON} />} onClick={onAttemptAgain} className={CTA}>
+      </ActionButton>
+      <ActionButton variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<RefreshCw size={18} className={CTA_ICON} />} href={attemptAgainHref} onClick={onAttemptAgain} className={CTA}>
         {t("row.attemptAgain")}
-      </Button>
+      </ActionButton>
     </>
   ) : (
-    <Button variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<Play size={18} className={CTA_ICON} />} onClick={onStart} className={`${CTA} col-span-2`}>
+    <ActionButton variant="solid" color="primary" size="lg" rounded="50px" leftIcon={<Play size={18} className={CTA_ICON} />} href={startHref} onClick={onStart} className={`${CTA} col-span-2`}>
       {test.in_progress ? t("row.resume") : t("row.start")}
-    </Button>
+    </ActionButton>
   );
 
   return (

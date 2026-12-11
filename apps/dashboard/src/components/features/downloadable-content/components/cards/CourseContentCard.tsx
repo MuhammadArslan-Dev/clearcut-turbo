@@ -1,4 +1,5 @@
 import Button from "@clearcut/ui/button";
+import { Link } from "@/i18n/navigation";
 import CounterCard, {
   CounterCardProps,
 } from "@/components/ui/cards/CounterCard";
@@ -35,6 +36,8 @@ interface CardProps {
     isShow: boolean;
     text: string;
     onClick: () => void;
+    /** Phase 169: when the button only navigates, pass the target: it renders as a real link (onClick still runs first). */
+    href?: string;
   };
 }
 
@@ -93,9 +96,17 @@ export default function CourseContentCard({
       </div>
       {mainButton?.isShow && (
         <div>
-          <Button variant="outlined" rounded="50px" fullWidth onClick={mainButton.onClick}>
-            {mainButton.text}
-          </Button>
+          {mainButton.href ? (
+            <Button asChild variant="outlined" rounded="50px" fullWidth>
+              <Link href={mainButton.href} onClick={() => mainButton.onClick()}>
+                {mainButton.text}
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="outlined" rounded="50px" fullWidth onClick={mainButton.onClick}>
+              {mainButton.text}
+            </Button>
+          )}
         </div>
       )}
     </div>

@@ -105,6 +105,14 @@ export function useFlowNavigation() {
     [router],
   );
 
+  /**
+   * Phase 169: the navigation itself is done by a `<Link>`; this records the same history-origin intent `push` does
+   * (call it from the link's onClick, before it navigates), so `goUp` on the next page keeps working.
+   */
+  const markIntent = useCallback((to: string) => {
+    pendingIntent = { to, from: pathnameRef.current + window.location.search, at: Date.now() };
+  }, []);
+
   /** Swap the current entry; the new one inherits this entry's origin. */
   const replace = useCallback(
     (to: string) => {
@@ -178,7 +186,7 @@ export function useFlowNavigation() {
 
   // Stable identity: callers list it in useCallback/useEffect deps.
   return useMemo(
-    () => ({ push, replace, goUp, back, origin, pushQuery, popQuery }),
-    [push, replace, goUp, back, origin, pushQuery, popQuery],
+    () => ({ push, markIntent, replace, goUp, back, origin, pushQuery, popQuery }),
+    [push, markIntent, replace, goUp, back, origin, pushQuery, popQuery],
   );
 }
