@@ -115,11 +115,12 @@ export default function CourseCard({ course, data, badge, viewDetailsClick, prio
           {/* Course page slugs have no separator (e.g. "uppgt", not "up-pgt"
               or "up pgt") — short_name values like "UP PGT" need their
               spaces stripped, not just lowercased, or this links to a 404. */}
-          <Link href={`/teaching/${data?.short_name.toLocaleLowerCase().replace(/\s+/g, "")}`} className="w-full" prefetch>
-            <Button onClick={viewDetailsClick} fullWidth size="md" variant="outlined" rounded="50px" padding="7px 4px">
+          {/* Phase 169: the link IS the button (was a <button> nested in an <a>: invalid HTML). */}
+          <Button asChild onClick={viewDetailsClick} fullWidth size="md" variant="outlined" rounded="50px" padding="7px 4px" className="w-full">
+            <Link href={`/teaching/${data?.short_name.toLocaleLowerCase().replace(/\s+/g, "")}`} prefetch>
               {t.viewDetails}
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
       </div>
     </Card>

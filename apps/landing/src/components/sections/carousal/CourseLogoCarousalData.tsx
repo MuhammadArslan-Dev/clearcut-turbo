@@ -84,11 +84,10 @@ export default async function CourseLogoCarousalData({
             <Text as="h3" variant="heading-small" weight="semibold" className="text-center">
               {otherExamsHeading}
             </Text>
-            <Link href="/teaching" className="cursor-pointer">
-              <Button size="sm" rounded="50px" variant="outlined" color="primary">
-                {allCoursesBtn}
-              </Button>
-            </Link>
+            {/* Phase 169: the link IS the button (was a <button> nested in an <a>: invalid HTML). */}
+            <Button asChild size="sm" rounded="50px" variant="outlined" color="primary" className="cursor-pointer">
+              <Link href="/teaching">{allCoursesBtn}</Link>
+            </Button>
           </div>
         )}
       </div>

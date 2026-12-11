@@ -11,6 +11,8 @@ import ButtonShimmerOverlay from "../button-shimmer-overlay";
 // mirrors Landing's ContinueFreeButton, which already renders the shared Button
 // through motion() with the same pattern.
 import Button from "@clearcut/ui/button";
+import { Link } from "@/i18n/navigation";
+import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 import { ChevronIcon } from "../icons";
 
 const MotionButton = motion(Button);
@@ -43,6 +45,12 @@ type MainButtonProps = {
   onNotReadyTap?: () => void;
   className?: string;
   onClick?: () => void;
+  /**
+   * Phase 169: when the click only navigates, pass the target here. The button is then a real `<a href>` (prefetched,
+   * ctrl/cmd-click and new tab work, works before hydration) and `onClick` still runs first for synchronous side
+   * effects (analytics, store writes). While `disabled` / `loading` / `notReady` it stays a normal button.
+   */
+  href?: string;
 };
 
 /* ------------------ Helpers ------------------ */
@@ -144,10 +152,13 @@ export default function MainButton({
   onNotReadyTap,
   className,
   onClick,
+  href,
 }: MainButtonProps) {
   const { buttonPhase } = useButtonArrowAnimation({
     data: showShimmer || null,
   });
+  const linkPrefetch = useLinkPrefetch();
+  const asLink = Boolean(href) && !disabled && !loading && !notReady && !linkButton;
 
   const paddingY = useMemo(() => (pY ? pY : getPaddingY(size)), [size, pY]);
 
@@ -160,6 +171,29 @@ export default function MainButton({
       onClick();
     }
   };
+
+  const content = (
+    <>
+      {buttonPhase === "shimmer" && !notReady && <ButtonShimmerOverlay />}
+
+      <ContentWrapper
+        gap={gap}
+        leftIcon={leftIcon}
+        text={text}
+        rightIcon={
+          showIcon && (
+            <AnimatedArrowIcon
+              phase={buttonPhase}
+              icon={rightIcon}
+              disabled={disabled}
+              loading={loading}
+              notReady={notReady}
+            />
+          )
+        }
+      />
+    </>
+  );
 
   return (
 
@@ -179,28 +213,17 @@ export default function MainButton({
         }
         loading={loading}
         fullWidth={fullWidth}
-        onClick={handleClick}
         bgColor={bgColor}
         {...(notReady ? {} : hoverScale)}
+        {...(asLink ? { asChild: true } : { onClick: handleClick })}
       >
-        {buttonPhase === "shimmer" && !notReady && <ButtonShimmerOverlay />}
-
-        <ContentWrapper
-          gap={gap}
-          leftIcon={leftIcon}
-          text={text}
-          rightIcon={
-            showIcon && (
-              <AnimatedArrowIcon
-                phase={buttonPhase}
-                icon={rightIcon}
-                disabled={disabled}
-                loading={loading}
-                notReady={notReady}
-              />
-            )
-          }
-        />
+        {asLink ? (
+          <Link href={href!} prefetch={linkPrefetch} onClick={() => onClick?.()}>
+            {content}
+          </Link>
+        ) : (
+          content
+        )}
       </MotionButton>
     </div>
   );

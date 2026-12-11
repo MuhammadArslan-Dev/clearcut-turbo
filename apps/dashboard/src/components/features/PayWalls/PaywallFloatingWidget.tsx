@@ -5,7 +5,8 @@ import Text from "@clearcut/ui/text";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import { PaywallSource, usePaywallsStore } from "./usePaywallsStore";
-import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
+import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useTopbarVisibilityStore } from "@/store/dashboard/useTopbarVisibilityStore";
 import { ExamEnrollmentWithExam } from "@/lib/dashboard/learning";
@@ -19,7 +20,7 @@ export default function PaywallFloatingWidget() {
   // The "start here" tour points at free content; the Unlock bar would cover it (CC-79).
   const startGuideActive = usePreparationStore((s) => s.startGuideActive);
 
-  const router = useRouter();
+  const linkPrefetch = useLinkPrefetch();
   const isMobile = useIsMobile();
 
   const priceRowOuterRef = useRef<HTMLDivElement>(null);
@@ -131,14 +132,9 @@ export default function PaywallFloatingWidget() {
               </div>
             </div>
 
+            {/* Phase 169: a real link (it only navigates): prefetched, new tab works, same URL as before. */}
             <Button
-              onClick={() => {
-                handleOpenPaywall(
-                  router,
-                  accessState === "grace" ? "plan_grace_widget" : "floating_widget_clicked",
-                  course,
-                );
-              }}
+              asChild
               size="md"
               rounded="50px"
               color="primary"
@@ -147,7 +143,12 @@ export default function PaywallFloatingWidget() {
                 <ChevronIcon size={20} type="double" variant="right" color="white" />
               }
             >
-              {t("myCourses.unlockCourse", { exam: examTitle })}
+              <Link
+                href={paywallHref(accessState === "grace" ? "plan_grace_widget" : "floating_widget_clicked", course)}
+                prefetch={linkPrefetch}
+              >
+                {t("myCourses.unlockCourse", { exam: examTitle })}
+              </Link>
             </Button>
           </div>
         </Card>
@@ -156,8 +157,11 @@ export default function PaywallFloatingWidget() {
   );
 }
 
-export const handleOpenPaywall = (
-  router: any,
+/**
+ * The ONE builder of the checkout URL (phase 169): `<Link href>` call sites use it directly, `handleOpenPaywall`
+ * pushes it. Same string as before for every caller.
+ */
+export const paywallHref = (
   source: PaywallSource,
   course: ExamEnrollmentWithExam | null | undefined,
   // CC-196: extra checkout params (`plan`, `test_type`, `credits_used`, ...). Omitted = the URL is unchanged.
@@ -169,9 +173,16 @@ export const handleOpenPaywall = (
         .map(([k, v]) => `&${k}=${encodeURIComponent(String(v))}`)
         .join("")
     : "";
-  router.push(
-    `/payment/initiated?exam_id=${course?.group_code}&course_name=${encodeURIComponent(
-      course?.exam?.short_name || "",
-    )}&source=${source}${more}`,
-  );
+  return `/payment/initiated?exam_id=${course?.group_code}&course_name=${encodeURIComponent(
+    course?.exam?.short_name || "",
+  )}&source=${source}${more}`;
+};
+
+export const handleOpenPaywall = (
+  router: any,
+  source: PaywallSource,
+  course: ExamEnrollmentWithExam | null | undefined,
+  extra?: Record<string, string | number | null | undefined>,
+) => {
+  router.push(paywallHref(source, course, extra));
 };
