@@ -11,7 +11,6 @@ import { trackEvent } from "@/lib/analytics/browser";
 import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
 import { useCourseStore } from "@/store/course/useCourseStore";
 import { Check, FileText, PlayCircle, Target, Timer } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
 import MainButton from "../../button/main-button";
 import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
 
@@ -53,7 +52,6 @@ const TodayGoals: React.FC<TodayGoalsProps> = ({
   const { activeCourse } = useMyActiveCourses();
   const focusedCourse = useSwiperCourseStore((s) => s.focusedCourse);
   const open = useCourseStore((s) => s.open);
-  const router = useRouter();
   const courseHome = useCourseHome();
 
   // focusedCourse is set by the Swiper when the user swipes to a different course.
@@ -70,20 +68,20 @@ const TodayGoals: React.FC<TodayGoalsProps> = ({
   });
 
   /* ---------------------------------- CTA handler ---------------------------------- */
-  const handleStart = useCallback(async () => {
+  // Phase 169: with a subject picked the CTA is a link (MainButton href); without one it opens the setup sheet.
+  const startHref = course?.stage_id ? courseHome(course.group_code) : undefined;
+  const handleStart = useCallback(() => {
     if (!course) return;
 
     if (course.stage_id) {
-      await trackEvent("Content Started", {
+      trackEvent("Content Started", {
         source: "today_goals",
         exam_name: course.exam?.short_name!,
       });
-
-      router.push(courseHome(course.group_code));
     } else {
       open("single", course.exam!);
     }
-  }, [course, open, courseHome]);
+  }, [course, open]);
 
   if (isError)
     return (
@@ -152,6 +150,7 @@ const TodayGoals: React.FC<TodayGoalsProps> = ({
         <div className="w-full">
           <MainButton
             onClick={handleStart}
+            href={startHref}
             fullWidth
             variant="outlined"
             rightIcon={<ChevronRightIcon width={16} strokeWidth={3} />}

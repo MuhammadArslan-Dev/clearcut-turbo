@@ -6,7 +6,6 @@ import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { Clock, FileText, Flame, Lock, Target } from "lucide-react";
 import clsx from "clsx";
 import MainButton from "../../button/main-button";
-import { useRouter } from "@/i18n/navigation";
 import { useDailyTestHistory } from "@/components/features/daily-tests/hooks/useDailyTestHistory";
 import { SECONDS_PER_QUESTION } from "@/components/features/daily-tests/constants";
 import { trackEvent } from "@/lib/analytics/browser";
@@ -40,7 +39,6 @@ export default function DailyTestWidget({ priority = false }: {
   const th = useTranslations("DashboardHome");
   const locale = useLocale();
   const { course, isLoading } = useLearnCourse();
-  const router = useRouter();
 
   // Opaque id for the URL: the user's own enrollment uuid (never the exam's numeric id).
   const courseId = course?.uuid;
@@ -72,7 +70,11 @@ export default function DailyTestWidget({ priority = false }: {
     };
   }, [locale]);
 
-  const handleOpen = useCallback(async () => {
+  // Phase 169: the card / button is a link to the Daily Tests page; without a level/paper picked yet it stays the
+  // setup-sheet button. `handleOpen` keeps the side effects (the event) or the setup sheet.
+  const canNavigate = !!courseId && (!!course?.stage_id || !course?.exam);
+  const openHref = canNavigate ? `/daily-tests/${courseId}` : undefined;
+  const handleOpen = useCallback(() => {
     if (!courseId) return;
 
     // No level/paper picked yet: ask for it first, like every other button on this page (the daily test page itself
@@ -82,12 +84,11 @@ export default function DailyTestWidget({ priority = false }: {
       return;
     }
 
-    await trackEvent("Content Started", {
+    trackEvent("Content Started", {
       source: "daily_test_widget",
       exam_name: course?.exam?.short_name ?? "",
     });
-    router.push(`/daily-tests/${courseId}`);
-  }, [courseId, course, router]);
+  }, [courseId, course]);
 
   // While the course loads, keep the card (the button waits for the id): it used to appear only after
   // load and push the page down (CC-116).
@@ -102,7 +103,8 @@ export default function DailyTestWidget({ priority = false }: {
         score={score}
         stub={stub}
         onOpen={handleOpen}
-        onResult={resultHref ? () => router.push(resultHref) : null}
+        openHref={openHref}
+        resultHref={resultHref}
       />
     );
   }
@@ -170,6 +172,7 @@ export default function DailyTestWidget({ priority = false }: {
             size="md"
             text={setupLocked ? t("widget.finishSetup") : todays?.attempted ? t("widget.open") : t("widget.startToday")}
             onClick={handleOpen}
+            href={openHref}
           />
         </div>
       </TicketTear>

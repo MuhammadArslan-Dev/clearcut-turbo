@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Target } from "lucide-react";
 import Text from "@clearcut/ui/text";
 import { Button } from "@clearcut/ui/button";
+import { Link } from "@/i18n/navigation";
 import ShimmerButton from "@/components/ui/button/shimmer-button";
 import { Modal } from "@/components/features/Sheets/Modal";
 import { ChevronIcon } from "@/components/ui/icons";
@@ -39,12 +40,17 @@ export default function PracticeTestPromptSheet({
   courseCode,
   onTake,
   onSkip,
+  takeHref,
+  skipHref,
 }: {
   isOpen: boolean;
   /** The course's group_code: the test is prefetched while the prompt is open. */
   courseCode?: string | null;
   onTake: () => void;
   onSkip: () => void;
+  /** Phase 169: where Take / Skip go. With an href the button is a real link and `onTake`/`onSkip` only run the side effects. */
+  takeHref?: string;
+  skipHref?: string;
 }) {
   const t = useTranslations("PracticeTest");
   const queryClient = useQueryClient();
@@ -53,7 +59,7 @@ export default function PracticeTestPromptSheet({
   }, [isOpen, courseCode, queryClient]);
   const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
-  const content = <PromptContent isMobile={isMobile} reduceMotion={!!reduceMotion} onTake={onTake} onSkip={onSkip} />;
+  const content = <PromptContent isMobile={isMobile} reduceMotion={!!reduceMotion} onTake={onTake} onSkip={onSkip} takeHref={takeHref} skipHref={skipHref} />;
 
   return (
     <AnimatePresence>
@@ -87,11 +93,16 @@ function PromptContent({
   reduceMotion,
   onTake,
   onSkip,
+  takeHref,
+  skipHref,
 }: {
   isMobile: boolean;
   reduceMotion: boolean;
   onTake: () => void;
   onSkip: () => void;
+  /** Phase 169: where Take / Skip go. With an href the button is a real link and `onTake`/`onSkip` only run the side effects. */
+  takeHref?: string;
+  skipHref?: string;
 }) {
   const t = useTranslations("PracticeTest");
   // `allowSkip` is true for the control and for every failure path. Until GrowthBook has answered (milliseconds with the server
@@ -156,11 +167,20 @@ function PromptContent({
           iconPosition="right"
           icon={<ChevronIcon size={16} variant="right" color="white" />}
           onClick={onTake}
+          href={takeHref}
         />
         {allowSkip && (
-          <Button variant="outlined" color="gray" size="md" fullWidth sx={{ borderRadius: "50px" }} onClick={onSkip}>
-            {t("prompt.skip")}
-          </Button>
+          skipHref ? (
+            <Button asChild variant="outlined" color="gray" size="md" fullWidth sx={{ borderRadius: "50px" }}>
+              <Link href={skipHref} onClick={() => onSkip()}>
+                {t("prompt.skip")}
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="outlined" color="gray" size="md" fullWidth sx={{ borderRadius: "50px" }} onClick={onSkip}>
+              {t("prompt.skip")}
+            </Button>
+          )
         )}
       </div>
     </div>

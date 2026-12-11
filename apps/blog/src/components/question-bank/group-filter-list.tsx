@@ -32,12 +32,21 @@ export default function GroupFilterList({
   options,
   activeGroup,
   onSelect,
+  hrefFor,
+  onNavigate,
   searchInputRef,
 }: {
   copy: GroupCopy;
   options: string[];
   activeGroup: string | null;
   onSelect: (group: string | null) => void;
+  /**
+   * Chapter pages: each option is a page of its own, so it is a real `<a href>` (ctrl/cmd-click and new tab work, and
+   * crawlers see the links). A plain anchor, NOT next/link, on purpose: see question-pagination.tsx (a Link here felt
+   * dead for 3 s on slow networks, and prefetching these pages is heavy). `onNavigate` closes the panel on a click.
+   */
+  hrefFor?: (group: string) => string | undefined;
+  onNavigate?: () => void;
   searchInputRef?: React.Ref<HTMLInputElement>;
 }) {
   const [groupQuery, setGroupQuery] = React.useState("");
@@ -83,18 +92,27 @@ export default function GroupFilterList({
             {copy.all}
           </button>
         </li>
-        {visibleOptions.map((group) => (
-          <li key={group}>
-            <button
-              type="button"
-              aria-pressed={activeGroup === group}
-              onClick={() => onSelect(group)}
-              className={itemClass(activeGroup === group)}
-            >
-              {group}
-            </button>
-          </li>
-        ))}
+        {visibleOptions.map((group) => {
+          const href = hrefFor?.(group);
+          return (
+            <li key={group}>
+              {href ? (
+                <a href={href} onClick={() => onNavigate?.()} className={itemClass(activeGroup === group)}>
+                  {group}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  aria-pressed={activeGroup === group}
+                  onClick={() => onSelect(group)}
+                  className={itemClass(activeGroup === group)}
+                >
+                  {group}
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       {visibleOptions.length === 0 && (

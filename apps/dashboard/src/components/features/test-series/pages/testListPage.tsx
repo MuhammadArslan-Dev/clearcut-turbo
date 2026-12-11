@@ -18,7 +18,7 @@ import { apiFetch } from "@/lib/api/client";
 import { useTestListDataStore } from "../store/useTestListDataStore";
 import { useGetCurrentCourse } from "@/hooks/course/useGetCurrentCourse";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useExamModalStore } from "../../exam/store/useExamModalStore";
 import { useQueryClient } from "@tanstack/react-query";
 import {

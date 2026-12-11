@@ -7,6 +7,7 @@ import Image from "next/image";
 import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, Clock, Eye, Layers, Lightbulb, RefreshCw, Target, Trophy } from "lucide-react";
 import { Card } from "@clearcut/ui/card";
 import { Button } from "@clearcut/ui/button";
+import ActionButton from "@/components/features/daily-tests/ActionButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import MobilePageHeader from "@/components/layout/MobilePageHeader";
 import DailyTestBand from "@/components/features/daily-tests/DailyTestBand";
@@ -146,8 +147,11 @@ export default function DailyTestAttemptHistoryPage() {
   const pageTitle = t("history.yourAttempts");
 
   const backToList = () => flow.goUp(`/daily-tests/${courseId}`);
-  const attemptAgain = () => flow.push(`/daily-test-attempt/${courseId}/${testId}/new`);
-  const viewResult = (attemptId: string) => flow.push(`/daily-test-attempt/${courseId}/${testId}/${attemptId}`);
+  // Phase 169: both are real links now; the handlers only tag the history origin so "Back" still pops this page.
+  const attemptAgainHref = `/daily-test-attempt/${courseId}/${testId}/new`;
+  const resultHref = (attemptId: string) => `/daily-test-attempt/${courseId}/${testId}/${attemptId}`;
+  const attemptAgain = () => flow.markIntent(attemptAgainHref);
+  const viewResult = (attemptId: string) => flow.markIntent(resultHref(attemptId));
 
   const mobileHeader = <MobilePageHeader title={pageTitle} onBack={backToList} backLabel={t("history.back")} />;
 
@@ -238,17 +242,18 @@ export default function DailyTestAttemptHistoryPage() {
                   </p>
                 </div>
 
-                <Button
+                <ActionButton
                   size="lg"
                   color="primary"
                   rounded="50px"
                   disabled={data.locked}
+                  href={data.locked ? undefined : attemptAgainHref}
                   leftIcon={<RefreshCw className="h-3.5 w-3.5 md:h-4 md:w-4" />}
                   onClick={attemptAgain}
                   className="min-h-[36px] shrink-0 px-2.5 text-xs leading-[1.5] sm:text-sm md:min-h-[44px] md:px-6"
                 >
                   {t("history.attemptAgain")}
-                </Button>
+                </ActionButton>
               </div>
               {/* Phone: the chip gets its own line under the text column (too wide beside the button at 360px). */}
               {attemptedChip && <div className="mt-2 pl-[44px] md:hidden">{attemptedChip}</div>}
@@ -351,34 +356,36 @@ export default function DailyTestAttemptHistoryPage() {
                               <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, backgroundColor: tier.color }} aria-hidden="true" />
                             </div>
                             <span className="body-small shrink-0 text-surface-gray-muted">{pct}%</span>
-                            <Button
+                            <ActionButton
                               variant="outlined"
                               color="primary"
                               size="sm"
                               rounded="50px"
                               leftIcon={<Eye size={13} />}
+                              href={resultHref(a.attempt_id)}
                               onClick={() => viewResult(a.attempt_id)}
                               className="ml-1 min-h-[30px] shrink-0 px-2.5 text-xs leading-[1.5] !bg-white sm:hidden"
                             >
                               {t("history.viewResult")}
-                            </Button>
+                            </ActionButton>
                           </div>
                           <p className="body-small hidden items-center gap-1.5 whitespace-nowrap text-surface-gray-muted md:flex">
                             <CalendarDays size={13} />
                             {a.completed_at ? dateTimeFmt.format(new Date(a.completed_at)) : "-"}
                           </p>
                         </div>
-                        <Button
+                        <ActionButton
                           variant="outlined"
                           color="primary"
                           size="sm"
                           rounded="50px"
                           leftIcon={<Eye size={15} />}
+                          href={resultHref(a.attempt_id)}
                           onClick={() => viewResult(a.attempt_id)}
                           className="hidden shrink-0 !bg-white sm:inline-flex"
                         >
                           {t("history.viewResult")}
-                        </Button>
+                        </ActionButton>
                       </div>
                     );
                   })}

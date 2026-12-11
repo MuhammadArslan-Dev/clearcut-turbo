@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { ChevronRight, Crown } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { Card } from "@clearcut/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import MobilePageHeader from "@/components/layout/MobilePageHeader";
@@ -30,7 +30,6 @@ const LockedContentModal = dynamic(() => import("@/components/features/PayWalls/
 const PAGE_SIZE = 6;
 
 export default function DailyTestHistoryPage() {
-  const router = useRouter();
   const flow = useDailyTestFlowNavigation();
   const t = useTranslations("DailyTests");
   const params = useParams<{ courseId: string }>();
@@ -77,7 +76,12 @@ export default function DailyTestHistoryPage() {
     if (!course?.exam) return;
     openPaywall("daily-tests-locked-modal", course.exam, "daily_tests_page_clicked", course);
   };
-  const goToProfile = () => router.push(`/dashboard/profile`);
+  // Phase 169: the buttons below are real links; their `onX` handlers only tag the history origin (flow.markIntent)
+  // so "Back" on the next page still pops this list. A locked test has no href: it opens the unlock modal.
+  const attemptHref = (testId: number | string) => `/daily-test-attempt/${courseId}/${testId}`;
+  const attemptAgainHref = (testId: number | string) => `${attemptHref(testId)}/new`;
+  const resultHref = (testId: number | string) => `/daily-tests/${courseId}/${testId}`;
+  const tag = (href: string) => () => flow.markIntent(href);
 
   const startTest = (test: DailyTestHistoryItem) => {
     if (test.locked) {
@@ -85,7 +89,7 @@ export default function DailyTestHistoryPage() {
       return;
     }
     // Full-screen attempt experience lives outside daily-tests' own shell.
-    flow.push(`/daily-test-attempt/${courseId}/${test.test_id}`);
+    flow.markIntent(attemptHref(test.test_id));
   };
 
   const pageTitle = t("list.pageTitle");
@@ -154,13 +158,12 @@ export default function DailyTestHistoryPage() {
                 </button>
               )}
               {isPaid && (
-                <button
-                  type="button"
-                  onClick={goToProfile}
+                <Link
+                  href="/dashboard/profile"
                   className="body-small shrink-0 !font-semibold text-[var(--color-success-strong)] cursor-pointer"
                 >
                   {t("upsell.premiumActive")}
-                </button>
+                </Link>
               )}
             </div>
           </div>
@@ -175,8 +178,11 @@ export default function DailyTestHistoryPage() {
               test={todayTest}
               title={t("list.today")}
               onStart={() => startTest(todayTest)}
-              onViewResult={() => flow.push(`/daily-tests/${courseId}/${todayTest.test_id}`)}
-              onAttemptAgain={() => flow.push(`/daily-test-attempt/${courseId}/${todayTest.test_id}/new`)}
+              startHref={todayTest.locked ? undefined : attemptHref(todayTest.test_id)}
+              onViewResult={tag(resultHref(todayTest.test_id))}
+              viewResultHref={resultHref(todayTest.test_id)}
+              onAttemptAgain={tag(attemptAgainHref(todayTest.test_id))}
+              attemptAgainHref={attemptAgainHref(todayTest.test_id)}
             />
           )
         )}
@@ -232,8 +238,11 @@ export default function DailyTestHistoryPage() {
                       test={test}
                       title={t("list.defaultExam")}
                       onAttempt={() => startTest(test)}
-                      onViewHistory={() => flow.push(`/daily-tests/${courseId}/${test.test_id}`)}
-                      onAttemptAgain={() => flow.push(`/daily-test-attempt/${courseId}/${test.test_id}/new`)}
+                      attemptHref={test.locked ? undefined : attemptHref(test.test_id)}
+                      onViewHistory={tag(resultHref(test.test_id))}
+                      viewHistoryHref={resultHref(test.test_id)}
+                      onAttemptAgain={tag(attemptAgainHref(test.test_id))}
+                      attemptAgainHref={attemptAgainHref(test.test_id)}
                     />
                   ))}
                 </div>

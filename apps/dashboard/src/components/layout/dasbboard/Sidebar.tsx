@@ -42,7 +42,9 @@ const SidebarItem = memo(function SidebarItem({
   }, [item.label]);
 
   return (
-    <button type="button" onClick={handleClick} className="relative w-full">
+    // Phase 169: was a <button onClick> wrapping the <Link> (a link inside a button is invalid HTML; the event fired by
+    // bubbling). The wrapper is a plain div now and the event is the Link's own onClick.
+    <div className="relative w-full">
       {isActive && (
         <motion.div
           layoutId="nav-active=web"
@@ -54,6 +56,7 @@ const SidebarItem = memo(function SidebarItem({
       <Link
         href={item.href}
         prefetch
+        onClick={handleClick}
         className={clsx(
           "flex gap-4 relative items-center z-10 rounded-sm p-3 text-sm font-medium transition-colors",
           isActive
@@ -78,7 +81,7 @@ const SidebarItem = memo(function SidebarItem({
           {label}
         </p>
       </Link>
-    </button>
+    </div>
   );
 });
 
