@@ -1,0 +1,107 @@
+# Phase 167 — Adaptive daily test (Part 3 of phase 158)
+
+**Tickets:** (new, from user 2026-12-11)
+**Repos:** BE (selection + 1 column) · CM (almost nothing; optional "made for you" label) · RN (same WebView) · GrowthBook (flag)
+**Branch:** not created — this file is the plan; **no code until the user has reviewed it**
+**Created / start date:** 2026-12-11
+**Status:** Not Started — plan written, waits for the user's answers to D1-D5 (section 5)
+
+> Continues phase 158 Part 3. Builds on 156 (question difficulty, live), 157 (per-chapter Elo + mastery, live) and the 158 Leitner revision boxes (merged, see section 6 prerequisite).
+> The user's rules for this work: **the system stays fast · no new backend tables · the user always sees correct data · think like a professional about caching: few caches, distinct keys, nothing that can go stale.**
+
+---
+
+## 1. Problem / objective
+Today every learner in an exam gets the SAME 10 questions of the chapter their rotation points at (`DailyTest` = shared content per section + chapter, `question_ids` JSON). A strong learner gets easy practice, a weak learner gets chapters they already know. Goal: the learner's daily test is built **for them**: about 2 questions to revise (wrong before, due again), 5 from their weakest chapters, 3 from chapters they have not tried, and each question is picked so the learner is expected to get it right about 65-75 % of the time. It is rolled out as an A/B test; the control arm keeps today's shared test exactly.
+
+## 2. Scope
+- **In:** a per-learner list of question ids for one daily-test attempt; the selection rules; one reader used everywhere a test's questions are read; a flag + A/B; analytics property; tests; load check.
+- **Out:** a new table of any kind; changing the 04:00 assignment job (it keeps creating only assignment rows); the Today's plan card (158 Part 2); notifications (161); changing credit / Cutoff Meter rules.
+
+## 3. What exists today (verified 2026-12-11, code + production DB)
+| Piece | Fact | Why it matters here |
+|---|---|---|
+| `daily_tests` | One row per (section, chapter), `question_ids` = 10 ids, shared by every user | We must not edit it per user (16,000 users/day would copy content) |
+| `daily_test_assignments` | One row per (user, exam, date) → a shared `daily_test_id`. Since 2026-12-11 the 04:00 IST task creates ~16,500 per day | Stays as is; adaptive work must **not** run in this bulk job |
+| `daily_test_attempts` | One row per attempt (retakes allowed, `attempt_number`, a retake costs a credit), `answers` JSON | The natural, per-learner, per-attempt place to remember "my questions" |
+| Readers of `$test->question_ids` | `DailyTestController` (list count, `start`, `submit`, `attempts`, result), plus a few services | All must switch to ONE helper, otherwise a personal test would be scored against the shared list |
+| `user_chapter_ratings` | PK (user, exam, chapter): Elo `rating`, `mastery`, `label` (strong / theek / weak / abhi_pata_nahi / shuru_nahi_kiya). Live, 34,579 rows, 3,699 users, refreshed nightly by `ratings:run` (22:15 UTC) | The "weak chapters" source. One indexed read per user |
+| `question_stats.difficulty_auto` | easy / medium / hard, 23,336 rows, nightly (22:00 UTC); null below 30 students | Question strength for the Elo target. Missing = treated as medium |
+| `user_question_reviews` | Leitner box + `due_on` per (user, question). Migration `2026_12_08_120000_create_plan_tables` exists in the repo | **Not in the production database yet** (table list read 2026-12-11) → prerequisite, section 6 |
+| `user_question_answers` | Every answer, index `(user_id, question_id, answered_at)` | "Not seen in 30 days" = point lookups on that index, no new index |
+| `GrowthBookEvaluator` (backend) | Server-side ON/OFF evaluation of a GrowthBook feature per user | Same pattern as the free-credits kill switch |
+
+## 4. Design (decided by me, reviewed by the user in section 5)
+**4.1 Where the per-learner list lives — no new table.**
+One nullable JSON column `question_ids` on the EXISTING `daily_test_attempts`. NULL = "use the shared test's list" (today's behaviour). So: control arm and flag-off = NULL = zero change; rollback = flip the flag; no data migration; the column only ever holds ~10 ids for learners who start a test in the adaptive arm (a few hundred rows a day, not 16,000).
+
+**4.2 When it is built — lazily, once, at the first Start.**
+Inside `DailyTestController::start()`, in the transaction that creates attempt #1 (the credit is already taken there). A retake copies attempt #1's list (same test again, as today). Never in the 04:00 bulk job, never on the list endpoints. Cost: one learner, ~5 small indexed queries, only when they actually press Start.
+
+**4.3 One reader.** `DailyTestQuestionSet::ids(DailyTest $test, ?DailyTestAttempt $attempt): array` returns `attempt->question_ids ?? test->question_ids`. Every place that reads `$test->question_ids` for a learner's attempt (start, submit scoring, result, attempts, widgets) calls it. Tests assert there is no other direct reader left.
+
+**4.4 Selection (10 questions, `DailyTestAdaptiveSelector`).**
+1. *Revision (2):* `user_question_reviews` where user, exam, `done = 0`, `due_on <= today`, oldest first. Index `uqr_user_due_idx`.
+2. *Weak (5):* the learner's lowest-mastery chapters in this exam (`label` weak first, then theek) from `user_chapter_ratings` (PK prefix user+exam), at most 2 chapters, so the test has a theme.
+3. *New (3):* chapters of the exam's sections with no rating row yet (the rotation chapter first, so the existing rotation still advances).
+4. *Eligibility for every question:* has a correct option, not answered by this learner in the last 30 days (point lookups on `uqa_first_attempt_idx` for the candidate ids only, pool capped at ~150), not already in the list.
+5. *Difficulty target:* strength of a question = easy 1350 / medium 1500 / hard 1650 (phase 157 numbers). Expected correct = `1 / (1 + 10^((q − r) / 400))` with `r` = the learner's rating in that chapter (1500 when new). Take the questions closest to 0.70, preferring 0.60-0.80.
+6. *Shortfall:* a bucket that cannot fill (new learner, no reviews, tiny chapter) gives its seats to the next bucket; the last fallback is the shared test's own 10 ids. **The test always has 10 questions and Start never fails because of the selector** (any exception → log + shared list).
+7. Order: easier first, shuffled inside the same band; deterministic seed (attempt id) so a refresh shows the same order.
+
+**4.5 Caching — the policy (few, distinct, can't go stale).**
+| Data | Cache? | Reason |
+|---|---|---|
+| The learner's list for the day | **Persisted on the attempt** (that is the cache) | Immutable once the attempt starts → nothing to invalidate. Result/history always match what was asked |
+| Ratings, due reviews, "answered in 30 days" | **Never cached** | Per-learner, change after every answer; each is one indexed read (target < 5 ms) — a cache would only add stale-data risk |
+| Candidate pool per chapter (ids, topic, difficulty label) | **One cache family:** `dt:pool:v1:{chapter_id}`, TTL 10 minutes, no tags, no manual busting | Identical for all learners, changes only when content is synced; staleness only affects the *next* selection and is harmless |
+| API responses to the browser | No new cache; existing SWR/React Query behaviour unchanged | No new endpoints, no new frontend requests |
+Rule of thumb recorded for later phases: persist the result where it is created; cache only what is shared and slow-changing; never cache a number the learner is waiting to see updated.
+
+**4.6 Data freshness the learner will see.** Ratings and review boxes are refreshed nightly (04:00 IST region), so "weak chapter" reflects up to yesterday's answers; today's mistakes appear in tomorrow's revision. Stated in the UI copy and in the doc; not a bug.
+
+**4.7 Rollout / A/B.** Backend env `ADAPTIVE_DAILY_TEST_ENABLED` (default false, like `RATINGS_ENABLED`) AND the GrowthBook feature `dash_all_adaptive_daily_202612` evaluated per user with `GrowthBookEvaluator::isOn` (ON arm = adaptive, anything else = shared; fail-safe OFF). Exposure: add one property `test_mode: adaptive | standard` to the EXISTING "Daily Test Started" / completed events (DEVELOPMENT_RULES: reuse events, add properties). Metrics: completion rate, score %, retakes, next-day return, D7 tests per learner.
+
+## 5. Decision log (answers needed before any code)
+| Date | Question | Answer (who) |
+|---|---|---|
+| | 🛑 **D1** Store the personal list on `daily_test_attempts.question_ids` (1 nullable column, recommended) vs on `daily_test_assignments` | |
+| | 🛑 **D2** Fully personal test for the adaptive arm (recommended), or "everyone's shared test + an extra adaptive set"? (verify no daily-test leaderboard compares scores first) | |
+| | 🛑 **D3** The revision seats are empty until `user_question_reviews` exists and fills (section 6). Start now with weak + new only (revision seats go to weak), or wait for the review data? Recommended: start now, revision joins automatically later | |
+| | 🛑 **D4** Mix 20 / 50 / 30 as in 158 (recommended) or something softer for the first week | |
+| | 🛑 **D5** Show "Aapke liye banaya gaya" + the learner's level next to the score (158 risk: harder questions can lower a strong learner's visible %)? | |
+
+## 6. Blockers / risks
+- ⚠️ **Prerequisite (production):** `user_question_reviews` / `plan_cursors` are not in the production database. Someone must run `php artisan migrate` on the backend (deploys do not run migrations). Review rows are also only written by `plan:build`, which does nothing while `TODAYS_PLAN_ENABLED=false`. Until both are done the revision seats stay empty (D3).
+- ⚠️ Daily test answers feed the Cutoff Meter and the free-credit count (CC-196). A personal list changes which questions are asked, not how they are scored or charged: credit is still taken when the attempt is created. Must be proven by a test.
+- ⚠️ Fairness: a strong learner's visible % can drop (D5).
+- ⚠️ Chapters with very few valid questions: pool cap + fallback to the shared list (4.4 #6).
+- Load: Start adds ≤ 5 indexed queries only for the adaptive arm. Measured before rollout (section 8); no queue, no new scheduled job, no change to the 04:00 task (which already takes ~10 minutes of worker time per night).
+
+## 7. Dependencies / packages added
+- Migration: ONE nullable JSON column `daily_test_attempts.question_ids` (no table, no index).
+- Env: `ADAPTIVE_DAILY_TEST_ENABLED` (default false). GrowthBook feature `dash_all_adaptive_daily_202612`.
+- No new packages, no new table, no new scheduled task.
+
+## 3b. Implementation plan (after D1-D5 are answered)
+- [ ] Migration (column) + model cast.
+- [ ] `DailyTestQuestionSet` reader; replace every direct `$test->question_ids` read for an attempt; a test that fails if a new direct read appears.
+- [ ] `DailyTestAdaptiveSelector` (pure rules, unit-testable with fixtures) + pool cache `dt:pool:v1:{chapter_id}`.
+- [ ] `start()` hook: flag + A/B check, build once in the attempt transaction, copy on retake, catch-all fallback to the shared list.
+- [ ] Analytics property `test_mode` on the existing events.
+- [ ] (optional, D5) small label on the attempt and result screens; en / hi / mr.
+- [ ] GrowthBook feature + 10 % rollout first.
+
+## 8. Tests and verification
+- [ ] Baseline on the OLD code: `start` response time + query count for a real learner.
+- [ ] Unit: bucket quotas and shortfall hand-over, 30-day exclusion, Elo target picks, deterministic order, exception → shared list.
+- [ ] Feature: control arm and flag-off return exactly today's questions; adaptive arm: list stored once, retake copies it, submit scores the stored list, result and history match, credit taken once, Cutoff Meter rows written per answered question.
+- [ ] Numbers vs DB for 2 real local learners (weak chapters and ratings recomputed by SQL).
+- [ ] Break-it pass (DEVELOPMENT_RULES §8.1): double tap Start (one attempt, one list), another user's token, brand-new learner (no ratings), learner with every question seen, network failure mid-start, en/hi/mr at 390 px.
+- [ ] Load: p95 of `start` for the adaptive arm vs control (target: < 30 ms extra); queries per start ≤ 6.
+- [ ] **Not verified:** whether the adaptive test improves outcomes (only the A/B read-out can say); the RN app.
+
+## 9. Next steps
+1. User answers D1-D5.
+2. Run the production migration for the plan tables (user) and decide on `TODAYS_PLAN_ENABLED` for review data (D3).
+3. Branch `phase-167-adaptive-daily-test` (BE) from `main`, implement 3b in order, test locally on the real local DB, then ask before merging (backend `main` auto-deploys).
