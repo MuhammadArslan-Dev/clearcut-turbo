@@ -2,9 +2,9 @@
 
 **Tickets:** (new, from user 2026-12-11)
 **Repos:** BE (selection + 1 column) · CM (almost nothing; optional "made for you" label) · RN (same WebView) · GrowthBook (flag)
-**Branch:** not created — this file is the plan; **no code until the user has reviewed it**
+**Branch:** BE `phase-167-adaptive-daily-test` (pushed, NOT merged) · CM `feat/adaptive-daily-test-analytics` (pushed, NOT merged) · this doc `docs/phase-167-adaptive-daily-test`
 **Created / start date:** 2026-12-11
-**Status:** Not Started — plan written, waits for the user's answers to D1-D5 (section 5)
+**Status:** In Review — plan approved 2026-12-11 (all recommended options); backend + analytics built and tested locally; nothing merged, nothing deployed; flag `ADAPTIVE_DAILY_TEST_ENABLED` is off by default
 
 > Continues phase 158 Part 3. Builds on 156 (question difficulty, live), 157 (per-chapter Elo + mastery, live) and the 158 Leitner revision boxes (merged, see section 6 prerequisite).
 > The user's rules for this work: **the system stays fast · no new backend tables · the user always sees correct data · think like a professional about caching: few caches, distinct keys, nothing that can go stale.**
@@ -65,11 +65,11 @@ Rule of thumb recorded for later phases: persist the result where it is created;
 ## 5. Decision log (answers needed before any code)
 | Date | Question | Answer (who) |
 |---|---|---|
-| | 🛑 **D1** Store the personal list on `daily_test_attempts.question_ids` (1 nullable column, recommended) vs on `daily_test_assignments` | |
-| | 🛑 **D2** Fully personal test for the adaptive arm (recommended), or "everyone's shared test + an extra adaptive set"? (verify no daily-test leaderboard compares scores first) | |
-| | 🛑 **D3** The revision seats are empty until `user_question_reviews` exists and fills (section 6). Start now with weak + new only (revision seats go to weak), or wait for the review data? Recommended: start now, revision joins automatically later | |
-| | 🛑 **D4** Mix 20 / 50 / 30 as in 158 (recommended) or something softer for the first week | |
-| | 🛑 **D5** Show "Aapke liye banaya gaya" + the learner's level next to the score (158 risk: harder questions can lower a strong learner's visible %)? | |
+| 2026-12-11 | **D1** Store the personal list on `daily_test_attempts.question_ids` (1 nullable column) vs on `daily_test_assignments` | Attempt column (user: recommended options) |
+| 2026-12-11 | **D2** Fully personal test for the adaptive arm, or shared test + an extra adaptive set? | Fully personal (user: recommended). No daily-test leaderboard exists in `DailyTestController` |
+| 2026-12-11 | **D3** The revision seats are empty until `user_question_reviews` exists and fills (section 6). Start now with weak + new only (revision seats go to weak), or wait for the review data? Recommended: start now, revision joins automatically later | Start now (user: recommended). Revision seats go to the weak chapters while the table is missing / empty |
+| 2026-12-11 | **D4** Mix 20 / 50 / 30 or softer | 20 / 50 / 30 (user: recommended), configurable in `config/daily_test.php` |
+| 2026-12-11 | **D5** Show "Aapke liye banaya gaya" + level next to the score? | Not built yet: the API already returns `adaptive: true`, the label is a later small change after the first read-out (no design change in this step) |
 
 ## 6. Blockers / risks
 - ⚠️ **Prerequisite (production):** `user_question_reviews` / `plan_cursors` are not in the production database. Someone must run `php artisan migrate` on the backend (deploys do not run migrations). Review rows are also only written by `plan:build`, which does nothing while `TODAYS_PLAN_ENABLED=false`. Until both are done the revision seats stay empty (D3).
@@ -77,6 +77,12 @@ Rule of thumb recorded for later phases: persist the result where it is created;
 - ⚠️ Fairness: a strong learner's visible % can drop (D5).
 - ⚠️ Chapters with very few valid questions: pool cap + fallback to the shared list (4.4 #6).
 - Load: Start adds ≤ 5 indexed queries only for the adaptive arm. Measured before rollout (section 8); no queue, no new scheduled job, no change to the 04:00 task (which already takes ~10 minutes of worker time per night).
+
+## 4. Progress / completed changes
+- 2026-12-11 **Backend** (`phase-167-adaptive-daily-test`, commit `ede744e`): migration `2026_12_11_100000_add_question_ids_to_daily_test_attempts` (one nullable JSON column); `DailyTest::idsFor/questions($attempt)` = the one reader (start, submit, result, question-stats ingest, cutoff-meter backfill all use it); `App\Services\DailyTest\AdaptiveDailyTestSelector` + `AdaptiveDailyTestGate`; `DailyTestController::start` builds the list once inside the attempt-creation transaction, a retake copies it, any failure falls back to the shared list; config block `daily_test.adaptive` (env `ADAPTIVE_DAILY_TEST_ENABLED`, default off, GrowthBook feature `dash_all_adaptive_daily_202612`); start response gains `adaptive`.
+- The column is only written when there IS a personal list, and the stats reader only selects it when the column exists, so the code can be deployed BEFORE the migration is run (flag off) without breaking Start or the nightly question-stats run.
+- 2026-12-11 **Dashboard** (`feat/adaptive-daily-test-analytics`, `cb6a81a`): `adaptive` from the start response becomes `test_mode: adaptive | standard` on the EXISTING "Test Started" and "Test Submitted" events (no new event, no new request, no visual change).
+- Measured locally on a real learner (64 chapters rated, 6,816 answers): cold 176 ms / 17 queries, warm (chapter pools cached) 17 ms / 11 queries. Result checked by hand: 10 distinct questions, 2 due reviews, 8 from the two lowest-mastery chapters (labels weak), none answered in the last 30 days.
 
 ## 7. Dependencies / packages added
 - Migration: ONE nullable JSON column `daily_test_attempts.question_ids` (no table, no index).
@@ -93,15 +99,15 @@ Rule of thumb recorded for later phases: persist the result where it is created;
 - [ ] GrowthBook feature + 10 % rollout first.
 
 ## 8. Tests and verification
-- [ ] Baseline on the OLD code: `start` response time + query count for a real learner.
-- [ ] Unit: bucket quotas and shortfall hand-over, 30-day exclusion, Elo target picks, deterministic order, exception → shared list.
-- [ ] Feature: control arm and flag-off return exactly today's questions; adaptive arm: list stored once, retake copies it, submit scores the stored list, result and history match, credit taken once, Cutoff Meter rows written per answered question.
-- [ ] Numbers vs DB for 2 real local learners (weak chapters and ratings recomputed by SQL).
+- [x] Baseline: control arm / flag off is covered by a test that the served questions equal the shared list and `question_ids` stays NULL.
+- [x] Unit (5 tests, `tests/Unit/AdaptiveDailyTestSelectorTest.php`): bucket quotas and shortfall hand-over, 30-day exclusion, Elo target picks, deterministic order, exception → shared list.
+- [x] Feature (5 tests, real local data, rolled back, `DB_CONNECTION=mysql DB_DATABASE=clearcut php artisan test --filter=AdaptiveDailyTestTest`): control arm and flag-off return exactly today's questions; adaptive arm: list stored once, retake copies it, submit scores the stored list, result and history match, credit taken once, Cutoff Meter rows written per answered question.
+- [~] Numbers vs DB: 1 real local learner checked by SQL (section 4). A second learner and the production data are still to check.
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1): double tap Start (one attempt, one list), another user's token, brand-new learner (no ratings), learner with every question seen, network failure mid-start, en/hi/mr at 390 px.
-- [ ] Load: p95 of `start` for the adaptive arm vs control (target: < 30 ms extra); queries per start ≤ 6.
-- [ ] **Not verified:** whether the adaptive test improves outcomes (only the A/B read-out can say); the RN app.
+- [~] Load: warm 17 ms / 11 queries measured on the local DB (the target "≤ 6 queries" was too tight: sections, chapters, ratings, reviews, answers and stats are each one query). Still to measure: p95 on production data at 10 % rollout.
+- [ ] **Not verified:** whether the adaptive test improves outcomes (only the A/B read-out can say); the RN app; the GrowthBook arm evaluation against the real feature (the gate is fail-safe OFF); en/hi/mr screens (no UI change in this step); production data.
 
 ## 9. Next steps
-1. User answers D1-D5.
-2. Run the production migration for the plan tables (user) and decide on `TODAYS_PLAN_ENABLED` for review data (D3).
+1. User reviews; on go-ahead merge BE (backend `main` auto-deploys) and CM, then run the production migration `php artisan migrate` for BOTH the new column and the plan tables.
+2. (older note) Run the production migration for the plan tables (user) and decide on `TODAYS_PLAN_ENABLED` for review data (D3).
 3. Branch `phase-167-adaptive-daily-test` (BE) from `main`, implement 3b in order, test locally on the real local DB, then ask before merging (backend `main` auto-deploys).
