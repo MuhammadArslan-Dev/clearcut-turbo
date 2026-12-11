@@ -11,6 +11,7 @@ import { LEARN_CARD } from "./styles";
 import TopicGoalsRow from "./TopicGoalsRow";
 import { useLearnCourse, useLearnCutoff, useTodaysDailyTest } from "./useLearnCourse";
 import { useOpenGoal, type Goal } from "./useOpenGoal";
+import GoalRowShell from "./GoalRowShell";
 
 const NUDGE: Record<Goal["key"], "o12NudgeTopic" | "o12NudgeSectional" | "o12NudgeFull"> = {
   next_topic: "o12NudgeTopic",
@@ -34,7 +35,7 @@ export default function PriorityPlanCard() {
   const { detail } = useLearnCutoff(course);
   const { done: testDone } = useTodaysDailyTest(course);
   const courseId = course?.group_code ? String(course.group_code) : null;
-  const { open, going } = useOpenGoal(detail, {
+  const { hrefFor, track, going } = useOpenGoal(detail, {
     courseId,
     examName: course?.exam?.short_name,
     level: levelName(course?.metadata),
@@ -91,12 +92,12 @@ export default function PriorityPlanCard() {
           const { title, detail: line, progress } = texts(g);
           return (
             <li key={g.key} className={clsx(isNext && "!border-t-0")}>
-              <button
-                type="button"
-                onClick={() => open(g, i, title)}
-                disabled={!!going || none}
-                aria-label={`${title}: ${line}`}
-                data-goal={g.key}
+              <GoalRowShell
+                href={hrefFor(g)}
+                busy={!!going}
+                onOpen={(samePage) => track(g, i, title, samePage)}
+                label={`${title}: ${line}`}
+                goalKey={g.key}
                 className={clsx(
                   "flex w-full items-center gap-3 py-3 text-left",
                   none ? "cursor-default" : "cursor-pointer disabled:cursor-default",
@@ -146,7 +147,7 @@ export default function PriorityPlanCard() {
                     <ChevronRightIcon width={15} strokeWidth={2.5} />
                   </span>
                 )}
-              </button>
+              </GoalRowShell>
             </li>
           );
         })}

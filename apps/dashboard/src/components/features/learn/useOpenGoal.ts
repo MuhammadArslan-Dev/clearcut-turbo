@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/providers/AuthProvider";
 import { trackMeterActionClicked } from "@/lib/analytics/cutoffMeter";
@@ -27,11 +27,24 @@ export function useOpenGoal(
   const router = useRouter();
   const { user } = useAuth() as { user?: { uuid?: string } | null };
   const [going, setGoing] = useState<string | null>(null);
+  // A new-tab click (or a navigation that never happens) must not leave the goals disabled on this page.
+  useEffect(() => {
+    if (!going) return;
+    const id = setTimeout(() => setGoing(null), 8000);
+    return () => clearTimeout(id);
+  }, [going]);
 
-  const open = useCallback(
-    (g: Goal, index: number, title: string) => {
-      if (going || !ctx.courseId || g.status === "none") return;
-      setGoing(g.key);
+  /** The destination of a goal, or null when there is nothing to open (all done / no course): a Link href. */
+  const hrefFor = useCallback(
+    (g: Goal): string | null => (!ctx.courseId || g.status === "none" ? null : goalHref(g, ctx.courseId, ctx.examName)),
+    [ctx.courseId, ctx.examName],
+  );
+
+  /** The side effects of opening a goal (pending state + analytics), without navigating: a Link navigates itself. */
+  const track = useCallback(
+    (g: Goal, index: number, title: string, samePage = true) => {
+      if (going || !ctx.courseId || g.status === "none") return false;
+      if (samePage) setGoing(g.key);
       if (m) {
         trackMeterActionClicked(
           m,
@@ -53,10 +66,17 @@ export function useOpenGoal(
           index + 1,
         );
       }
-      router.push(goalHref(g, ctx.courseId, ctx.examName));
+      return true;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [going, m, ctx.courseId, ctx.examName, ctx.level, ctx.paper, router, user?.uuid],
+    [going, m, ctx.courseId, ctx.examName, ctx.level, ctx.paper, user?.uuid],
   );
-  return { open, going };
+
+  const open = useCallback(
+    (g: Goal, index: number, title: string) => {
+      if (track(g, index, title) && ctx.courseId) router.push(goalHref(g, ctx.courseId, ctx.examName));
+    },
+    [track, ctx.courseId, ctx.examName, router],
+  );
+  return { open, going, hrefFor, track };
 }

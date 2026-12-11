@@ -5,7 +5,6 @@ import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import MainButton from "@/components/ui/button/main-button";
-import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics/browser";
 import { payPlanLabel } from "@/lib/analytics/paymentFunnel";
 import { getPriceForVariant } from "@/lib/payment/examPriceOverrides";
@@ -56,7 +55,6 @@ export default function PlanTicketCard({
   const t = useTranslations("DashboardHome");
   // The payment page's own "Recommended" plan badge wording (payment.design.recommended), reused.
   const tp = useTranslations("payment.design");
-  const router = useRouter();
   const learn = useLearnCourse();
   const course = courseProp !== undefined ? courseProp : learn.course;
   const courseKey = course?.group_code ? String(course.group_code) : "";
@@ -93,8 +91,12 @@ export default function PlanTicketCard({
   const price = getPriceForVariant(picked, null, exam || undefined);
   const renew = course.status === "expired";
 
+  // Phase 169: the button is a link (MainButton href, same URL as the old router.push); this runs first and keeps the
+  // side effects: remember the plan, fire the event once.
+  const q = new URLSearchParams({ exam_id: String(course.group_code), course_name: exam, source: "my_courses_card_clicked", plan: picked });
+  const payHref = `/payment/initiated?${q.toString()}`;
   const buy = () => {
-    if (going.current) return; // double tap: one event, one navigation
+    if (going.current) return; // double tap: one event
     going.current = true;
     window.setTimeout(() => (going.current = false), 2000); // if the navigation never happens, the button works again
     pick(picked); // remember it also when the default was never tapped
@@ -104,8 +106,6 @@ export default function PlanTicketCard({
       plan: payPlanLabel(picked, price),
       price,
     });
-    const q = new URLSearchParams({ exam_id: String(course.group_code), course_name: exam, source: "my_courses_card_clicked", plan: picked });
-    router.push(`/payment/initiated?${q.toString()}`);
   };
 
   return (
@@ -182,6 +182,7 @@ export default function PlanTicketCard({
             text={t(renew ? "o12RenewCta" : "o12PayCta", { price })}
             rightIcon={<ChevronRightIcon width={16} strokeWidth={3} />}
             onClick={buy}
+            href={payHref}
           />
         </div>
       </TicketTear>

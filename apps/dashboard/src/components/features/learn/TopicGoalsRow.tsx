@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { Check, Lock } from "lucide-react";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import MainButton from "@/components/ui/button/main-button";
-import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
+import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 import { preparationHref } from "@/lib/courseLinks";
 import type { TopicGoalItem } from "@/lib/api/learn";
 import { useMoreTopicGoals, useTopicGoals } from "./useTopicGoals";
@@ -27,7 +28,7 @@ const VISIBLE = 5;
  */
 export default function TopicGoalsRow({ courseId }: { courseId: string }) {
   const t = useTranslations("LearnPlan");
-  const router = useRouter();
+  const linkPrefetch = useLinkPrefetch();
   const { goals } = useTopicGoals(courseId);
   const { more, isPending, isError } = useMoreTopicGoals(courseId);
   const [all, setAll] = useState(false);
@@ -36,9 +37,8 @@ export default function TopicGoalsRow({ courseId }: { courseId: string }) {
 
   const allDone = goals.done === goals.total;
   const items = all ? goals.items : goals.items.slice(0, VISIBLE);
-  const go = (item: TopicGoalItem) => {
-    router.push(preparationHref(courseId, { section: item.section_id, chapter: item.chapter_id }));
-  };
+  // Phase 169: a row is a real link (prefetched, new tab works); a locked chapter still opens (its Unlock sheet is on the target page).
+  const hrefOf = (item: TopicGoalItem) => preparationHref(courseId, { section: item.section_id, chapter: item.chapter_id });
 
   return (
     <section
@@ -82,9 +82,9 @@ export default function TopicGoalsRow({ courseId }: { courseId: string }) {
           <ul className="mt-1 divide-y divide-[var(--color-border-gray-subtle)]" data-testid="topic-goals-list">
             {items.map((item) => (
               <li key={item.chapter_id}>
-                <button
-                  type="button"
-                  onClick={() => go(item)}
+                <Link
+                  href={hrefOf(item)}
+                  prefetch={linkPrefetch}
                   aria-label={t("topics.open", { name: item.name })}
                   data-chapter={item.chapter_id}
                   data-state={item.done ? "done" : item.locked ? "locked" : "open"}
@@ -110,7 +110,7 @@ export default function TopicGoalsRow({ courseId }: { courseId: string }) {
                       {t("topics.new")}
                     </span>
                   )}
-                </button>
+                </Link>
               </li>
             ))}
           </ul>
