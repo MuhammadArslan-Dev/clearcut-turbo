@@ -58,14 +58,25 @@ export default function ContinueFreeButton({
 
   const { buttonPhase } = useButtonArrowAnimation({ data: showShimmer || null });
 
+  // Slow net: /start can take seconds to arrive and nothing on screen used to change after the tap, so show the
+  // button's spinner at once. The page leaves anyway; if the navigation never completes, give the button back.
+  const [going, setGoing] = React.useState(false);
+  React.useEffect(() => {
+    if (!going) return;
+    const id = setTimeout(() => setGoing(false), 10_000);
+    return () => clearTimeout(id);
+  }, [going]);
+
   const buttonClickHandler =
     onClick ||
-    (() =>
+    (() => {
+      setGoing(true);
       goToStart({
         course,
         element_location: event.element_location,
         element_type: event.element_type,
-      }));
+      });
+    });
 
   const arrowIcon = (
     <svg width="12" height="16" viewBox="0 0 12 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -83,7 +94,7 @@ export default function ContinueFreeButton({
       variant={variant}
       color={color}
       disabled={disabled}
-      loading={loading}
+      loading={loading || going}
       fullWidth={fullWidth}
       className={className}
       {...hoverScale}
