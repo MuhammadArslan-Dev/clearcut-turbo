@@ -12,7 +12,6 @@ import ShimmerButton from "@/components/ui/button/shimmer-button";
 import { Button } from "@clearcut/ui/button";
 import { highlightTextUtil } from "@/utils/text/highlightTextUtil";
 import { useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
 import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
 import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
 import { Modal } from "@/components/features/Sheets/Modal";
@@ -40,7 +39,6 @@ export default function PaymentFailedWarningModal() {
   // is a JSON string, so that was NaN or the old list price, bypassing the plan prices) and opened a
   // success modal that is not mounted on payment pages. It now sends the student to the one real
   // checkout page, where plans, prices, autopay and success handling already live.
-  const router = useRouter();
   const { allCourses = [] } = useMyActiveCourses();
 
   /* ---------------------------------- derived values ---------------------------------- */
@@ -50,19 +48,18 @@ export default function PaymentFailedWarningModal() {
   );
 
   /* ---------------------------------- handlers ---------------------------------- */
-  const handleRetryPayment = useCallback(() => {
+  // Phase 169: the CTA is a link (ShimmerButton href): the checkout page, or the dashboard when the course is unknown.
+  // Closing the sheet stays in onClick (it runs before the navigation).
+  const retryHref = useMemo(() => {
     const groupCode = allCourses.find((c) => c?.exam?.id === data?.id)?.group_code;
+    if (!groupCode) return "/dashboard";
+    return `/payment/initiated?exam_id=${groupCode}&course_name=${encodeURIComponent(
+      data?.short_name ?? "",
+    )}&source=payment_failed_warning_clicked`;
+  }, [allCourses, data?.id, data?.short_name]);
+  const handleRetryPayment = useCallback(() => {
     close();
-    if (!groupCode) {
-      router.push("/dashboard");
-      return;
-    }
-    router.push(
-      `/payment/initiated?exam_id=${groupCode}&course_name=${encodeURIComponent(
-        data?.short_name ?? "",
-      )}&source=payment_failed_warning_clicked`,
-    );
-  }, [allCourses, data?.id, data?.short_name, close, router]);
+  }, [close]);
 
   /* ---------------------------------- render ---------------------------------- */
   return (
@@ -129,6 +126,7 @@ export default function PaymentFailedWarningModal() {
                   <div className="w-full max-w-[400px]">
                     <ShimmerButton
                       onClick={handleRetryPayment}
+                      href={retryHref}
                       size="lg"
                       iconPosition="right"
                       icon={

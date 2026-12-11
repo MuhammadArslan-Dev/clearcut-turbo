@@ -18,8 +18,8 @@ import { getPaymentPricing, type PaymentPricing } from "@/lib/payment/payment";
 import { getPriceForVariant } from "@/lib/payment/examPriceOverrides";
 import { useModalStore } from "@/store/modal/useModalStore";
 import { useDrawerBackHandler } from "@/hooks/Global/useDrawerBackHandler";
-import { handleOpenPaywall } from "@/components/features/PayWalls/PaywallFloatingWidget";
-import { useRouter } from "@/i18n/navigation";
+import { paywallHref } from "@/components/features/PayWalls/PaywallFloatingWidget";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
 import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
 import { useAuth } from "@/providers/AuthProvider";
@@ -99,32 +99,23 @@ export default function FailedPage() {
     [courseId, courseName, data?.short_name],
   );
 
-  const handleRetryPayment = useCallback(() => {
-    if (!plan) {
-      if (!course) return;
-      handleOpenPaywall(router, "payment_failed_retry_clicked", course);
-      return;
-    }
-    router.push(retryUrl(plan));
-  }, [router, course, plan, retryUrl]);
-
-  // Autopay (UPI mandate) failures are often the mandate step itself; a
-  // one-time payment skips it (CC-64).
-  const handlePayOnce = useCallback(() => {
-    router.push(retryUrl("1month-onetime"));
-  }, [router, retryUrl]);
+  // Phase 169: the three buttons below only navigate, so they are real links (same URLs as the old pushes):
+  // retry = the retry URL with the failed plan, or (no plan) the generic checkout for this course;
+  // autopay (UPI mandate) failures are often the mandate step itself, a one-time payment skips it (CC-64).
+  const retryHref = plan
+    ? retryUrl(plan)
+    : course
+      ? paywallHref("payment_failed_retry_clicked", course)
+      : undefined;
+  const payOnceHref = retryUrl("1month-onetime");
 
   const handleNeedHelp = useCallback(() => {
     close();
     trackEvent("Support Contacted", { source: "payment_failed", channel: "whatsapp" });
-    window.open(
-      supportWhatsAppUrl(
-        modalT("whatsappMessage", { exam: examTitle, phone: user?.phone ?? "" }),
-      ),
-      "_blank",
-      "noopener",
-    );
-  }, [close, modalT, examTitle, user?.phone]);
+  }, [close]);
+  const helpHref = supportWhatsAppUrl(
+    modalT("whatsappMessage", { exam: examTitle, phone: user?.phone ?? "" }),
+  );
 
   return (
     <div className="bg-[#f1f5fa] min-h-dvh w-full flex justify-center items-center sm:px-4">
@@ -231,7 +222,7 @@ export default function FailedPage() {
             <div className="w-full flex flex-col items-center gap-1">
               <div className="w-full max-w-[400px]">
                 <ShimmerButton
-                  onClick={handleRetryPayment}
+                  href={retryHref}
                   size="lg"
                   // loading={loading}
                   iconPosition="right"
@@ -247,13 +238,13 @@ export default function FailedPage() {
               {failedAutopay && (
                 <div className="w-full max-w-[400px]">
                   <Button
-                    onClick={handlePayOnce}
+                    asChild
                     fullWidth
                     size="md"
                     sx={{ borderRadius: "50px" }}
                     variant="outlined"
                   >
-                    {modalT("payOnceInstead")}
+                    <Link href={payOnceHref}>{modalT("payOnceInstead")}</Link>
                   </Button>
                 </div>
               )}
@@ -275,16 +266,18 @@ export default function FailedPage() {
 
             <div className="w-full max-w-[400px]">
               <Button
-                onClick={handleNeedHelp}
+                asChild
                 fullWidth
                 size="sm"
                 sx={{ borderRadius: "50px" }}
                 color="gray"
                 variant="soft"
               >
-                <div className="flex items-center gap-2">
-                  <span>{modalT("whatsappHelp")}</span>
-                </div>
+                <a href={helpHref} target="_blank" rel="noopener noreferrer" onClick={handleNeedHelp}>
+                  <div className="flex items-center gap-2">
+                    <span>{modalT("whatsappHelp")}</span>
+                  </div>
+                </a>
               </Button>
             </div>
           </div>

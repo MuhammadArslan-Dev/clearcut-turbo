@@ -26,7 +26,8 @@ import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
 import { usePaymentHistory } from "@/hooks/payment/usePaymentHistory";
 import SwitchTabLink from "@/components/features/profile/SwitchTabLink";
 import type { Tab } from "@/app/[locale]/(protected)/(dashboard)/dashboard/profile/page";
-import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
+import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                            */
@@ -558,9 +559,11 @@ function CancelledAccessNote({ row }: { row: PlanRow }) {
   return <p className="mt-1 text-xs text-[var(--color-surface-gray-muted)]">{t("cancelledStillActive")}</p>;
 }
 
-function ViewCourseButton({ row, onView }: { row: PlanRow; onView: (r: PlanRow) => void }) {
+// Phase 169: both buttons only navigate, so they are real links (Renew = the checkout, View course = the course home).
+function ViewCourseButton({ row }: { row: PlanRow }) {
   const t = useTranslations("subscriptionsTab");
-  const router = useRouter();
+  const courseHome = useCourseHome();
+  const linkPrefetch = useLinkPrefetch();
   if (!row.groupCode) return null;
   // Phase 77: an expired plan with no live autopay had no way to renew from here; the only exits
   // were "View course" (a locked course) or going back to My Courses.
@@ -568,20 +571,19 @@ function ViewCourseButton({ row, onView }: { row: PlanRow; onView: (r: PlanRow) 
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       {canRenew && (
-        <Button
-          size="sm"
-          rounded="8px"
-          onClick={() =>
-            router.push(
-              `/payment/initiated?exam_id=${row.groupCode}&course_name=${encodeURIComponent(row.courseName)}&source=subscriptions_tab_renew`,
-            )
-          }
-        >
-          {t("renewPlan")}
+        <Button asChild size="sm" rounded="8px">
+          <Link
+            href={`/payment/initiated?exam_id=${row.groupCode}&course_name=${encodeURIComponent(row.courseName)}&source=subscriptions_tab_renew`}
+            prefetch={linkPrefetch}
+          >
+            {t("renewPlan")}
+          </Link>
         </Button>
       )}
-      <Button size="sm" variant="outlined" rounded="8px" onClick={() => onView(row)}>
-        {t("viewCourse")}
+      <Button asChild size="sm" variant="outlined" rounded="8px">
+        <Link href={courseHome(row.groupCode)} prefetch={linkPrefetch}>
+          {t("viewCourse")}
+        </Link>
       </Button>
     </span>
   );
@@ -592,13 +594,11 @@ function DesktopTable({
   expanded,
   onToggle,
   onAction,
-  onView,
 }: {
   rows: PlanRow[];
   expanded: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onAction: (sub: Subscription, a: ActionType) => void;
-  onView: (row: PlanRow) => void;
 }) {
   const t = useTranslations("subscriptionsTab");
   const fmt = useFormatters();
@@ -661,7 +661,7 @@ function DesktopTable({
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-1">
-                      <ViewCourseButton row={row} onView={onView} />
+                      <ViewCourseButton row={row} />
                       <RowMenu status={row.sub.status} onAction={(a) => onAction(row.sub, a)} />
                     </div>
                   </td>
@@ -691,13 +691,11 @@ function MobileCard({
   isOpen,
   onToggle,
   onAction,
-  onView,
 }: {
   row: PlanRow;
   isOpen: boolean;
   onToggle: (id: string) => void;
   onAction: (a: ActionType) => void;
-  onView: (row: PlanRow) => void;
 }) {
   const t = useTranslations("subscriptionsTab");
   const fmt = useFormatters();
@@ -776,7 +774,7 @@ function MobileCard({
       )}
 
       <div className="pt-1">
-        <ViewCourseButton row={row} onView={onView} />
+        <ViewCourseButton row={row} />
       </div>
     </div>
   );
@@ -840,8 +838,6 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
   const t = useTranslations("subscriptionsTab");
   const fmt = useFormatters();
   const queryClient = useQueryClient();
-  const router = useRouter();
-  const courseHome = useCourseHome();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<PlanFilter>("all");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -1053,13 +1049,6 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
     [filteredRows, page]
   );
 
-  const handleView = useCallback(
-    (row: PlanRow) => {
-      if (row.groupCode) router.push(courseHome(row.groupCode));
-    },
-    [router, courseHome],
-  );
-
   /* ---- Render ---- */
   if (isLoading) return <SubscriptionSkeleton />;
 
@@ -1144,7 +1133,7 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
                   </p>
                 </div>
               )}
-              <ViewCourseButton row={currentPlan} onView={handleView} />
+              <ViewCourseButton row={currentPlan} />
             </div>
           </div>
         )}
@@ -1180,7 +1169,6 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
           expanded={expanded}
           onToggle={toggleExpanded}
           onAction={handleAction}
-          onView={handleView}
         />
 
         {/* Mobile cards */}
@@ -1192,7 +1180,6 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
               isOpen={expanded.has(row.id)}
               onToggle={toggleExpanded}
               onAction={(a) => handleAction(row.sub, a)}
-              onView={handleView}
             />
           ))}
         </div>

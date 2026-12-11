@@ -18,15 +18,14 @@ import {
 } from "@/components/ui/icons";
 import { useDrawerBackHandler } from "@/hooks/Global/useDrawerBackHandler";
 import { isCreditsMode, usePaywallsStore } from "./usePaywallsStore";
-import { handleOpenPaywall } from "./PaywallFloatingWidget";
-import { useRouter } from "@/i18n/navigation";
+import { paywallHref } from "./PaywallFloatingWidget";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { trackEvent } from "@/lib/analytics/browser";
 import { useFreeCredits } from "@/components/features/free-credits/useFreeCredits";
 import { meterGapFromCache } from "@/lib/freeCredits/meterGap";
 import { continueFreePayload } from "@/lib/freeCredits/ui";
 import CreditsFinishedBody from "@/components/features/free-credits/CreditsFinishedBody";
-import { openCreditsCheckout } from "@/components/features/free-credits/openCreditsCheckout";
+import { creditsCheckoutHref } from "@/components/features/free-credits/openCreditsCheckout";
 import { usePaywallRenderedTracking } from "./usePaywallRenderedTracking";
 
 /**
@@ -40,7 +39,6 @@ import { usePaywallRenderedTracking } from "./usePaywallRenderedTracking";
 export default function LockedContentModal() {
   const { isOpen, mode, close, source, course, meta } = usePaywallsStore();
   const isMobile = useIsMobile();
-  const router = useRouter();
   const queryClient = useQueryClient();
   useDrawerBackHandler();
 
@@ -113,15 +111,14 @@ export default function LockedContentModal() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCredits]);
 
-  const openCheckout = () =>
-    openCreditsCheckout({
-      router,
-      groupCode: course?.group_code,
-      examShort,
-      testType,
-      creditsUsed,
-      variant: credits.variant,
-    });
+  // Phase 169: both "Get unlimited" CTAs are links to the checkout page (same URLs the router.push calls built).
+  const checkoutHref = creditsCheckoutHref({
+    groupCode: course?.group_code,
+    examShort,
+    testType,
+    creditsUsed,
+    variant: credits.variant,
+  });
 
   // "daily-test-locked-modal" = result page (no illustration);
   // "daily-tests-locked-modal" = Daily Tests list page (with illustration).
@@ -196,7 +193,7 @@ export default function LockedContentModal() {
                 limit={creditsLimit ?? 0}
                 used={creditsUsed ?? 0}
                 remaining={isInfo ? credits.remaining : 0}
-                onGetUnlimited={openCheckout}
+                getUnlimitedHref={checkoutHref}
                 onContinueFree={() => {
                   // The existing "Continue Free Clicked" event, once per open (a double tap sends one).
                   if (!continueFiredRef.current) {
@@ -289,18 +286,15 @@ export default function LockedContentModal() {
               {/* CTA */}
               <div className="flex flex-col gap-2">
                 <ShimmerButton
-                  onClick={() =>
-                    handleOpenPaywall(
-                      router,
-                      source ??
-                        (isDailyResult
-                          ? "daily_test_result_clicked"
-                          : isDailyList
-                            ? "daily_tests_page_clicked"
-                            : "topic_card_clicked"),
-                      course,
-                    )
-                  }
+                  href={paywallHref(
+                    source ??
+                      (isDailyResult
+                        ? "daily_test_result_clicked"
+                        : isDailyList
+                          ? "daily_tests_page_clicked"
+                          : "topic_card_clicked"),
+                    course,
+                  )}
                   size="lg"
                   iconPosition="right"
                   icon={
