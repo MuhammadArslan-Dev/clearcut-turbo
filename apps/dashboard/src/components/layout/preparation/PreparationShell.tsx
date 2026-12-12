@@ -64,6 +64,14 @@ const contentVariants = {
   exit: { x: "100%" },
 };
 
+// The mobile topbar collapses (height + slide) with the page instead of being unmounted at the end of the animation: its
+// removal used to reflow the screen and the open topic jumped up by the topbar's height (~96px) the moment the slide
+// finished (phase 169 follow-up, user 2026-12-12).
+const topbarVariants = {
+  shown: { x: 0, height: "auto" },
+  hidden: { x: "-100%", height: 0 },
+};
+
 const transition: Transition = {
   duration: 0.35,
   ease: "easeInOut",
@@ -204,18 +212,19 @@ export default function PreparationShell({
   }, [courseCode, urlCourse, practiceGate]);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className="relative flex h-dvh flex-col overflow-hidden">
       {/* ================= TOPBAR ================= */}
       {isMobile ? (
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {!isTopicView && (
             <motion.div
               key="topbar"
-              variants={sidebarVariants}
-              initial="initial"
-              animate="initial"
-              exit="exit"
+              variants={topbarVariants}
+              initial="hidden"
+              animate="shown"
+              exit="hidden"
               transition={transition}
+              className="overflow-hidden"
             >
               <Topbar />
             </motion.div>
@@ -242,17 +251,6 @@ export default function PreparationShell({
               <Sidebar />
             </motion.div>
 
-            {/* Content (always mounted) */}
-            <motion.main
-              key="content"
-              variants={contentVariants}
-              initial="initial"
-              animate={isTopicView ? "animate" : "exit"}
-              transition={transition}
-              className="absolute inset-0 flex-1 overflow-y-auto pb-[10px]"
-            >
-              {children}
-            </motion.main>
           </>
         )}
 
@@ -264,6 +262,21 @@ export default function PreparationShell({
           </div>
         )}
       </div>
+
+      {/* Mobile content (always mounted): a full-screen layer over the whole page, NOT inside the area below the topbar, so
+          the topbar collapsing never moves it. Opaque, so the sidebar sliding away underneath never shows through. */}
+      {isMobile && (
+        <motion.main
+          key="content"
+          variants={contentVariants}
+          initial="initial"
+          animate={isTopicView ? "animate" : "exit"}
+          transition={transition}
+          className="absolute inset-0 overflow-y-auto bg-[var(--color-background-gray-subtle)] pb-[10px]"
+        >
+          {children}
+        </motion.main>
+      )}
 
       {/* ================= MODALS ================= */}
       {isOpen && activeModal === "chapter-index" && <ChapterIndexModal />}
