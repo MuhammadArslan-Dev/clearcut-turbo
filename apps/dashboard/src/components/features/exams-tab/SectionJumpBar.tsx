@@ -73,8 +73,8 @@ export default function SectionJumpBar({ chips, loading }: { chips: JumpChip[]; 
     const build = () => {
       lineIo?.disconnect();
       endIo?.disconnect();
-      const h = root ? root.clientHeight : window.innerHeight;
-      const line = Math.min(h - 1, (isSticky(block) ? block.offsetHeight : 0) + SPY_OFFSET);
+      const h = root ? root.clientHeight : window.innerHeight; if (!(h > 1)) return; // hidden / 0-height (WebView in background): no valid rootMargin, the ResizeObserver rebuilds once it has a height
+      const line = Math.max(0, Math.min(h - 1, (isSticky(block) ? block.offsetHeight : 0) + SPY_OFFSET));
       lineIo = new IntersectionObserver(recompute, { root, rootMargin: `-${line}px 0px -${Math.max(0, h - line - 1)}px 0px` });
       bands().forEach((b) => lineIo!.observe(b));
       if (sentinel) {
