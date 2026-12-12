@@ -37,8 +37,11 @@ export default function TopicGoalsRow({ courseId }: { courseId: string }) {
 
   const allDone = goals.done === goals.total;
   const items = all ? goals.items : goals.items.slice(0, VISIBLE);
-  // Phase 169: a row is a real link (prefetched, new tab works); a locked chapter still opens (its Unlock sheet is on the target page).
-  const hrefOf = (item: TopicGoalItem) => preparationHref(courseId, { section: item.section_id, chapter: item.chapter_id });
+  // Phase 169: a row is a real link (prefetched, new tab works) that opens the TOPIC directly, like "Next topic" (the
+  // backend sends the chapter's first unfinished topic; without one the chapter opens). A locked chapter still opens
+  // (its Unlock sheet is on the target page).
+  const hrefOf = (item: TopicGoalItem) =>
+    preparationHref(courseId, { section: item.section_id, chapter: item.chapter_id, topic: item.topic_id ?? undefined });
 
   return (
     <section

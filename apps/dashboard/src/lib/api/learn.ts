@@ -141,6 +141,8 @@ export async function completeTodaysPlanTask(course: string, task: string): Prom
  */
 export interface TopicGoalItem {
   chapter_id: number;
+  /** The topic the row opens directly (the chapter's first unfinished learnable topic, like "Next topic"); null/absent = open the chapter. */
+  topic_id?: number | null;
   name: string;
   section_id: number;
   section_name: string;
