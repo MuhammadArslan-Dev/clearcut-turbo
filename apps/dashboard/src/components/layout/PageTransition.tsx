@@ -3,7 +3,7 @@
 import { ViewTransition, useLayoutEffect } from "react";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { TYPE_FORWARD, runBackSlide } from "@/lib/pageTransition";
+import { TYPE_FORWARD, runBackSlide, setRenderedPath } from "@/lib/pageTransition";
 
 /**
  * Phase 170: the one boundary behind the mobile page slide.
@@ -18,6 +18,7 @@ import { TYPE_FORWARD, runBackSlide } from "@/lib/pageTransition";
 export default function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   useLayoutEffect(() => {
+    setRenderedPath(pathname ?? "");
     runBackSlide();
   }, [pathname]);
 

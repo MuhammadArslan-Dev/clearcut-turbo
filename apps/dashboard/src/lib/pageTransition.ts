@@ -100,6 +100,53 @@ export function slideKindFor(fromPath: string, toPath: string): "forward" | "bac
   return barePath(toPath) === "/dashboard" && barePath(fromPath) !== "/dashboard" ? "back" : "forward";
 }
 
+/**
+ * Browsers without the Navigation API (iOS before 26.2, older WebViews) only tell us about a Back through popstate. An
+ * in-app back control marks itself here so that, on iOS, we can tell it from the edge swipe (which has its own native
+ * animation and must not be animated twice).
+ */
+let programmaticBackAt = 0;
+export function markProgrammaticBack(): void {
+  programmaticBackAt = Date.now();
+}
+export function wasProgrammaticBack(): boolean {
+  return Date.now() - programmaticBackAt < 1500;
+}
+
+let renderedPath = "";
+/** <PageTransition> reports the route that is on screen (the "from" of the next popstate). */
+export function setRenderedPath(path: string): void {
+  renderedPath = path;
+}
+
+let popstateInstalled = false;
+/**
+ * Fallback for browsers without the Navigation API: snapshot the page on popstate. It must be installed BEFORE Next's own
+ * popstate listener (that one renders the previous page synchronously), so it is called from instrumentation-client.ts,
+ * which runs before hydration; a listener added from a component effect came too late (Suspense hydrates it after the
+ * router). Capture phase, direction unknown (every traversal to another page counts as Back). On iOS the edge swipe animates
+ * itself: only an in-app back control (markProgrammaticBack) is animated there.
+ */
+export function installPopstateSlideFallback(): void {
+  if (typeof window === "undefined" || popstateInstalled) return;
+  if ((window as unknown as { navigation?: unknown }).navigation) return;
+  popstateInstalled = true;
+  renderedPath = window.location.pathname;
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+  window.addEventListener(
+    "popstate",
+    () => {
+      if (isIOS && !wasProgrammaticBack()) {
+        cancelBackSlide();
+        return;
+      }
+      if (pageTransitionTypeFor(renderedPath, window.location.pathname, "back")) prepareBackSlide();
+      else cancelBackSlide();
+    },
+    true,
+  );
+}
+
 /** Call right before a back-style navigation that is not a history traversal (replace / push of the parent page). */
 export function startBackSlide(fromPath: string, toPath: string): void {
   if (pageTransitionTypeFor(fromPath, toPath, "back")) prepareBackSlide();

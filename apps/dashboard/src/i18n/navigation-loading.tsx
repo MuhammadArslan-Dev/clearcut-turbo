@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react";
 import { addTransitionType, startTransition, useCallback, useMemo } from "react";
 import { usePathname as useRawPathname } from "next/navigation";
-import { pageTransitionTypeFor, slideKindFor, startBackSlide } from "@/lib/pageTransition";
+import { markProgrammaticBack, pageTransitionTypeFor, slideKindFor, startBackSlide } from "@/lib/pageTransition";
 import { Link as BaseLink, useRouter as useBaseRouter } from "./navigation-base";
 import { markNavPending, useNavLoadingStore } from "@/store/navigation/useNavLoadingStore";
 
@@ -115,6 +115,7 @@ export function useRouter(): ReturnType<typeof useBaseRouter> & {
     (...args) => {
       if (!document.activeElement?.closest(NO_INDICATOR)) markNavPending(document.activeElement);
       start();
+      markProgrammaticBack();
       return router.back(...args);
     },
     [router, start],

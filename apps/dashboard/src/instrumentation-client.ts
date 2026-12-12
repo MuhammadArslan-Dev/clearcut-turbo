@@ -23,9 +23,12 @@ import {
 import { whenIdleAfterLoad } from "@/lib/sentry/when-idle";
 import { isReplaySampledThisSession } from "@/lib/sentry/replay-sampling";
 import { applyLegacyPolyfills } from "@/lib/legacy-polyfills";
+import { installPopstateSlideFallback } from "@/lib/pageTransition";
 
 // `.at()` for old phones' browsers, before anything else runs (CC-112).
 applyLegacyPolyfills();
+// Phase 170: Back slide on browsers without the Navigation API; must be registered before Next's popstate listener.
+installPopstateSlideFallback();
 
 
 Sentry.init({
