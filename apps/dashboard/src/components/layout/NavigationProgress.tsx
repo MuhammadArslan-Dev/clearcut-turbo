@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { cancelBackSlide, pageTransitionTypeFor, prepareBackSlide } from "@/lib/pageTransition";
 import { usePathname } from "@/i18n/navigation";
 import { usePathname as useRawPathname, useSearchParams } from "next/navigation";
 import { useNavLoadingStore, clearNavPending } from "@/store/navigation/useNavLoadingStore";
@@ -80,8 +81,32 @@ export default function NavigationProgress() {
       if (safety) clearTimeout(safety);
       safety = setTimeout(hideBackBar, 10000);
     };
+    // Phase 170: React starts no view transition for Back (popstate), so the back slide is done by hand (see
+    // lib/pageTransition.ts). The Navigation API's "navigate" event fires before the traversal renders and says the
+    // direction, which is the moment to snapshot the current page. Browsers without it simply do not slide on Back.
+    type NavApi = {
+      currentEntry?: { index: number };
+      addEventListener: (t: "navigate", l: (e: { navigationType: string; destination: { url: string; index: number } }) => void) => void;
+      removeEventListener: (t: "navigate", l: (e: never) => void) => void;
+    };
+    const nav = (window as unknown as { navigation?: NavApi }).navigation;
+    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+    const onNavigate = (e: { navigationType: string; userInitiated?: boolean; destination: { url: string; index: number } }) => {
+      if (e.navigationType !== "traverse") return;
+      // iOS draws its own page-snapshot animation for the edge swipe / back button: do not animate twice.
+      if (e.userInitiated && isIOS) {
+        cancelBackSlide();
+        return;
+      }
+      const kind = e.destination.index < (nav?.currentEntry?.index ?? 0) ? "back" : "forward";
+      const to = new URL(e.destination.url).pathname;
+      if (kind === "back" && pageTransitionTypeFor(renderedPathRef.current ?? "", to, "back")) prepareBackSlide();
+      else cancelBackSlide();
+    };
+    nav?.addEventListener("navigate", onNavigate);
     window.addEventListener("popstate", onPopState);
     return () => {
+      nav?.removeEventListener("navigate", onNavigate as never);
       window.removeEventListener("popstate", onPopState);
       if (safety) clearTimeout(safety);
       hideBackBar();

@@ -22,6 +22,7 @@ import LayoutDebug from "@/components/layout/LayoutDebug";
 import { SoundProvider } from "@/context/SoundContext";
 import DevAgentation from "@/components/thirdparties/DevAgentation";
 import NavigationProgress from "@/components/layout/NavigationProgress";
+import PageTransition from "@/components/layout/PageTransition";
 import OnboardingCelebrationHost from "@/components/features/onboarding/OnboardingCelebrationHost";
 import EnrollCelebrationHost from "@/components/modals/course/buy-sigle-course/EnrollCelebrationHost";
 
@@ -139,7 +140,10 @@ export default async function LocaleLayout({
                   <ThemeProvider>
                     {/* GrowthBook features for the A/B tests (cached 5 min on the server): the first view is already right. See phase 118/119. */}
                     <ExperimentsPayload />
-                    <AnalyticsProvider>{children}</AnalyticsProvider>
+                    <AnalyticsProvider>
+                      {/* Phase 170: phones slide the new page in from the right and the previous one back in from the left. */}
+                      <PageTransition>{children}</PageTransition>
+                    </AnalyticsProvider>
                     {/* Onboarding completion animation: survives the route change to the dashboard. */}
                     <OnboardingCelebrationHost />
                     {/* Exam-enrolment animation: survives the route change to the Preparation page. */}

@@ -293,3 +293,32 @@ body {
     transform: rotate(360deg);
   }
 } 
+/* ---------------------------------------------------------------------------------------------------------------------
+   Phase 170: mobile page transitions. Forward: <PageTransition> (components/layout) gives the page box the view-transition
+   class `page-forward` during a push to a deeper page: the new page slides in from the RIGHT over the old one, which drifts
+   left and dims. Back is animated by hand in lib/pageTransition.ts (React starts no view transition for popstate).
+   Phones only (lib/pageTransition.ts also decides what animates); never with reduced motion.
+   --------------------------------------------------------------------------------------------------------------------- */
+@keyframes page-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes page-out-left {
+  from { transform: translateX(0); filter: brightness(1); }
+  to { transform: translateX(-28%); filter: brightness(0.9); }
+}
+
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.page-forward) {
+    animation: none;
+  }
+  ::view-transition-old(.page-forward),
+  ::view-transition-new(.page-forward) {
+    mix-blend-mode: normal;
+    animation-duration: 0.32s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    animation-fill-mode: both;
+  }
+  ::view-transition-old(.page-forward) { animation-name: page-out-left; z-index: 1; }
+  ::view-transition-new(.page-forward) { animation-name: page-in-right; z-index: 2; }
+}
