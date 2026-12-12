@@ -90,8 +90,14 @@ export default function NavigationProgress() {
       removeEventListener: (t: "navigate", l: (e: never) => void) => void;
     };
     const nav = (window as unknown as { navigation?: NavApi }).navigation;
-    const onNavigate = (e: { navigationType: string; destination: { url: string; index: number } }) => {
+    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+    const onNavigate = (e: { navigationType: string; userInitiated?: boolean; destination: { url: string; index: number } }) => {
       if (e.navigationType !== "traverse") return;
+      // iOS draws its own page-snapshot animation for the edge swipe / back button: do not animate twice.
+      if (e.userInitiated && isIOS) {
+        cancelBackSlide();
+        return;
+      }
       const kind = e.destination.index < (nav?.currentEntry?.index ?? 0) ? "back" : "forward";
       const to = new URL(e.destination.url).pathname;
       if (kind === "back" && pageTransitionTypeFor(renderedPathRef.current ?? "", to, "back")) prepareBackSlide();

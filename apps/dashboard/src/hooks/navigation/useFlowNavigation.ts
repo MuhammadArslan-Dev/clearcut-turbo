@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { startBackSlide } from "@/lib/pageTransition";
 
 /**
  * Origin-aware, history-safe navigation for multi-step flows (Daily Test,
@@ -139,6 +140,7 @@ export function useFlowNavigation() {
       if (from && flowPathOf(from) === flowPathOf(to)) {
         router.back();
       } else {
+        startBackSlide(pathnameRef.current, to); // "back to X" slides like Back even when it has to swap in place
         replace(to);
       }
     },
@@ -199,6 +201,7 @@ export function useFlowNavigation() {
       } else if (window.history.length > 1) {
         router.back();
       } else {
+        startBackSlide(pathnameRef.current, fallback);
         replace(fallback);
       }
     },

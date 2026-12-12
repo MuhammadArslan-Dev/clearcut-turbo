@@ -31,7 +31,7 @@ export default function MobilePageHeader({ title, onBack, backHref, backLabel }:
   const handleBack = () => {
     if (onBack) return onBack();
     if (typeof window !== "undefined" && window.history.length > 1) return router.back();
-    if (backHref) return router.push(backHref);
+    if (backHref) return router.pushBack(backHref);
     router.back();
   };
 

@@ -36,7 +36,7 @@ export default function ReferralLayout({
       <header className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--color-brand-dark)] px-2 py-2 text-white shadow-[0_1px_0_var(--color-brand-dark)] md:hidden">
         <button
           type="button"
-          onClick={() => (window.history.length > 1 ? router.back() : router.push(backHref))}
+          onClick={() => (window.history.length > 1 ? router.back() : router.pushBack(backHref))}
           className="flex h-10 w-10 items-center justify-center rounded-full text-white active:bg-white/15"
           aria-label={t("backLabel")}
         >

@@ -92,6 +92,19 @@ export function runBackSlide(): void {
   );
 }
 
+/**
+ * Is this move a push-style navigation that really means "back"? Going to the dashboard hub from a deeper page (the
+ * header "<" arrows of Preparation / Tests / Downloads are links to /dashboard) must slide like Back, not like going deeper.
+ */
+export function slideKindFor(fromPath: string, toPath: string): "forward" | "back" {
+  return barePath(toPath) === "/dashboard" && barePath(fromPath) !== "/dashboard" ? "back" : "forward";
+}
+
+/** Call right before a back-style navigation that is not a history traversal (replace / push of the parent page). */
+export function startBackSlide(fromPath: string, toPath: string): void {
+  if (pageTransitionTypeFor(fromPath, toPath, "back")) prepareBackSlide();
+}
+
 /** Locale prefix off (`/hi/dashboard` -> `/dashboard`), trailing slash off, query / hash off. */
 export function barePath(href: string): string {
   let p = href.split(/[?#]/)[0] || "/";
