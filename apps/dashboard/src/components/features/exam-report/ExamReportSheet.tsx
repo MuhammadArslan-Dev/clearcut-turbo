@@ -14,7 +14,6 @@ import {
   StarBadge,
 } from "@/components/ui/icons";
 import QuestionExplanation from "./QuestionExplanation";
-import WarningCirleIcon from "@/components/ui/icons/warning-circle-icon";
 
 import { motion } from "framer-motion";
 import Text from "@clearcut/ui/text";
@@ -24,6 +23,7 @@ import SectionSwitchInExamReport from "./SectionSwitchInExamReport";
 import Image from "next/image";
 import clsx from "clsx";
 import { useGetExamReport } from "./hook/useGetExamReport";
+import { useScrollHideBars } from "./hook/useScrollHideBars";
 import { useExamReportStore } from "./store/useExamReportStore";
 import { AttemptQuestion } from "../exam/types/exam";
 import QuestionText from "@/components/ui/cards/QuestionMaterial/Question/QuestionText";
@@ -38,38 +38,13 @@ import OptionCard from "./OptionCard";
 import type { ResultData } from "@clearcut/motion/test/flow";
 import type { TestScoring } from "@/lib/api/scoring";
 
-type QuestionFilter = "all" | "correct" | "incorrect" | "skipped";
-
 export default function ExamReportSheet() {
   const { isOpen, examId, closeModal, stack } = useExamModalStore();
   const [activeTab, setActiveTab] = useState("summary");
   const [language, setLanguage] = useState("hi");
-  const [questionFilter, setQuestionFilter] = useState<QuestionFilter>("all");
-  // Set when a filter with zero questions is tapped; clears itself after a moment.
-  const [emptyFilterNotice, setEmptyFilterNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!emptyFilterNotice) return;
-    const timer = setTimeout(() => setEmptyFilterNotice(null), 4000);
-    return () => clearTimeout(timer);
-  }, [emptyFilterNotice]);
-
   const isMobile = useIsMobile();
   const t = useTranslations("modals.performanceReport");
   const tMotion = useTranslations("modals.examMotion");
-
-  // Why a given filter has nothing to show. Tapping an empty filter keeps
-  // the current list in place and surfaces one of these instead of
-  // blanking the page.
-  const EMPTY_FILTER_MESSAGES: Record<QuestionFilter, string> = useMemo(
-    () => ({
-      all: t("filters.emptyAll"),
-      correct: t("filters.emptyCorrect"),
-      incorrect: t("filters.emptyIncorrect"),
-      skipped: t("filters.emptySkipped"),
-    }),
-    [t],
-  );
 
   const tabNames = useMemo(() => {
     return [
@@ -102,7 +77,7 @@ export default function ExamReportSheet() {
     examId: examId!,
   });
 
-  const { exam, getExamContext } = useExamReportStore();
+  const { exam, getExamContext, currentSection: sectionIndex } = useExamReportStore();
 
   // CC-103: the existing report events — Performance Report Viewed when the
   // report opens (once its data is in), Tab Viewed on every tab change.
@@ -127,20 +102,6 @@ export default function ExamReportSheet() {
   );
 
 
-  const filterCounts = useMemo(() => ({
-    all: questions.length,
-    correct: questions.filter((q: any) => Number(q?.is_correct) === 1).length,
-    incorrect: questions.filter((q: any) => q?.user_option !== null && q?.user_option !== undefined && Number(q?.is_correct) === 0).length,
-    skipped: questions.filter((q: any) => q?.user_option === null || q?.user_option === undefined).length,
-  }), [questions]);
-
-  const filteredQuestions = useMemo(() => {
-    if (questionFilter === "correct") return questions.filter((q: any) => Number(q?.is_correct) === 1);
-    if (questionFilter === "incorrect") return questions.filter((q: any) => q?.user_option !== null && q?.user_option !== undefined && Number(q?.is_correct) === 0);
-    if (questionFilter === "skipped") return questions.filter((q: any) => q?.user_option === null || q?.user_option === undefined);
-    return questions;
-  }, [questions, questionFilter]);
-
   const hasMultipleTranslations = useMemo(
     () => questions.some((q: any) => (q?.question?.translations?.length ?? 0) > 1),
     [questions],
@@ -158,6 +119,10 @@ export default function ExamReportSheet() {
     isOpen: isOpen && active === "exam-report",
     onClose: () => closeModal("exam-report"),
   });
+
+  // The footer slides away with the scroll and comes back by the same amount; the header stays and the tabs are sticky
+  // under it (user request 2026-12-12).
+  const bars = useScrollHideBars(isOpen && active === "exam-report" && !isLoading, `${activeTab}:${sectionIndex}`);
 
   // Data for the Summary tab (ReportSummary, redesign 2026-12-11). Chapter test = the "topic"
   // result, sectional + full = the "full" result (per-section marks). Marks, max marks, cutoff and section marks come
@@ -234,9 +199,9 @@ export default function ExamReportSheet() {
               />
             </div>
           ) : (
-            <div className="bg-white flex h-full flex-col justify-between md:h-auto">
-              {/* Header */}
-              <div className="sticky w-full top-0 z-10 flex px-3 py-4 bg-white justify-between">
+            <div ref={bars.rootRef} className="relative bg-white h-full md:h-auto">
+              {/* Header: a fixed overlay (it does not hide); the body below reserves its height (useScrollHideBars) */}
+              <div ref={bars.headerRef} className="absolute inset-x-0 top-0 z-10 flex px-3 py-4 bg-white justify-between">
                 <div className="w-full">
                   <div className="w-full flex items-center justify-between">
                     <div className="flex gap-5" >
@@ -262,9 +227,20 @@ export default function ExamReportSheet() {
                 </div>
               </div>
 
-              {/* main content  */}
-              <div className="py-3 min-h-0 flex-1 overflow-y-auto md:min-h-[20dvh] md:flex-none md:max-h-[73dvh] flex flex-col gap-2">
-                <div className="flex flex-col">
+              {/* main content: scrolls under the header / footer overlays (padding = their measured height) */}
+              <div
+                ref={bars.bodyRef}
+                onScroll={bars.onScroll}
+                className="h-full overflow-y-auto md:h-auto md:min-h-[20dvh] md:max-h-[calc(73dvh+var(--hdr-h,0px)+var(--ftr-h,0px))] flex flex-col gap-2"
+                style={{
+                  // The header height is reserved by the spacer below (not by padding: a sticky child's `top` is then
+                  // exactly the header height, so the tabs sit right under the header with no gap, scrolled or not).
+                  paddingBottom: "calc(var(--ftr-h, 0px) + 12px)",
+                }}
+              >
+                <div aria-hidden="true" className="shrink-0" style={{ height: "var(--hdr-h, 0px)", marginBottom: "-0.5rem" }} />
+                {/* Summary / Analysis tabs (+ section switch) stay frozen right under the header while the list scrolls. */}
+                <div className="sticky z-[5] flex flex-col bg-white" style={{ top: "var(--hdr-h, 0px)" }}>
                   <div className="px-3 ">
                     <TabSwitchInExamReport
                       list={tabNames!}
@@ -293,76 +269,14 @@ export default function ExamReportSheet() {
 
                   {activeTab === "analysis" && (
                     <div className="w-full flex flex-col gap-3 bg-white">
-                      {/* Filter chips */}
-                      <div className="px-3 pb-1 flex flex-col gap-3">
-                        <Text as="p" variant="body-large" weight="medium" color="gray-subtle">{t("filters.title")}</Text>
-                        <div className="flex flex-wrap gap-2">
-                          {(["all", "correct", "incorrect", "skipped"] as const).map((f) => {
-                            const count = filterCounts[f];
-                            const isEmpty = count === 0;
-                            const isActive = questionFilter === f;
-
-                            return (
-                              <button
-                                key={f}
-                                type="button"
-                                aria-disabled={isEmpty}
-                                // Native tooltip on hover; the inline notice below covers touch.
-                                title={isEmpty ? EMPTY_FILTER_MESSAGES[f] : undefined}
-                                onClick={() => {
-                                  if (isEmpty) {
-                                    setEmptyFilterNotice(EMPTY_FILTER_MESSAGES[f]);
-                                    return;
-                                  }
-                                  setEmptyFilterNotice(null);
-                                  setQuestionFilter(f);
-                                }}
-                                className={clsx(
-                                  "px-3 py-1 cursor-pointer rounded-full body-small !font-bold capitalize transition-colors",
-                                  isEmpty
-                                    ? "text-gray-400 border-2 border-gray-200 bg-gray-50"
-                                    : isActive
-                                      ? "border-2 border-blue-400 text-[var(--color-brand-dark)] bg-blue-100"
-                                      : "text-gray-500 border-2 border-gray-300"
-                                )}
-                              >
-                                {f === "all" ? t("filters.all") : t(`legend.${f}`)} ({count})
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        <AnimatePresence>
-                          {emptyFilterNotice && (
-                            <motion.div
-                              initial={{ opacity: 0, y: -4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -4 }}
-                              transition={{ duration: 0.2 }}
-                              className="flex items-center gap-1.5 rounded-md bg-[#006bd1]/8 px-2.5 py-1.5"
-                            >
-                              <WarningCirleIcon size={16} />
-                              <Text
-                                as="p"
-                                variant="body-small"
-                                weight="normal"
-                                color="gray-muted"
-                              >
-                                {emptyFilterNotice}
-                              </Text>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-
                       {/* Question list */}
                       <div className="flex flex-col gap-2">
-                        {filteredQuestions?.map((q: any, index: number) => (
+                        {questions?.map((q: any, index: number) => (
                           <QuestionItem
                             key={q.id}
                             language={language}
                             index={index}
-                            total={filteredQuestions.length || 0}
+                            total={questions.length || 0}
                             data={q}
                             onStartLearning={() => { }}
                           />
@@ -373,13 +287,15 @@ export default function ExamReportSheet() {
                 </div>
               </div>
 
-              {/* Footer  */}
-              <Footer
-                retakeTest={() => {
-                  closeModal("end-exam");
-                }}
-                close={() => handleClose()}
-              />
+              {/* Footer: an overlay that slides down with the scroll */}
+              <div ref={bars.footerRef} className="absolute inset-x-0 bottom-0 z-10 will-change-transform">
+                <Footer
+                  retakeTest={() => {
+                    closeModal("end-exam");
+                  }}
+                  close={() => handleClose()}
+                />
+              </div>
             </div>
           )}
         </Container>
