@@ -184,9 +184,30 @@ export function useFlowNavigation() {
     [router],
   );
 
+  /**
+   * Back control of a same-page layer (mobile topic view). Three cases:
+   *  - the layer was opened here with `pushQuery` (tag = this page): same as `popQuery`;
+   *  - the page was opened from another page (Learn "Today's goals", a widget, a link: no layer was pushed, so there is
+   *    nothing to pop and `popQuery` only rewrote the URL while the view stayed open): go back to that page;
+   *  - no history to go back to (deep link in a fresh tab): swap this entry for `fallback`.
+   */
+  const closeLayerOrBack = useCallback(
+    (values: QueryValues, fallback: string) => {
+      const from = readOrigin(pathnameRef.current);
+      if (from && flowPathOf(from) === pathnameRef.current) {
+        popQuery(values);
+      } else if (window.history.length > 1) {
+        router.back();
+      } else {
+        replace(fallback);
+      }
+    },
+    [router, popQuery, replace],
+  );
+
   // Stable identity: callers list it in useCallback/useEffect deps.
   return useMemo(
-    () => ({ push, markIntent, replace, goUp, back, origin, pushQuery, popQuery }),
-    [push, markIntent, replace, goUp, back, origin, pushQuery, popQuery],
+    () => ({ push, markIntent, replace, goUp, back, origin, pushQuery, popQuery, closeLayerOrBack }),
+    [push, markIntent, replace, goUp, back, origin, pushQuery, popQuery, closeLayerOrBack],
   );
 }
