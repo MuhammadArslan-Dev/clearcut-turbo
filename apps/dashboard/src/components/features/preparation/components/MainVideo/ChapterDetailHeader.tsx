@@ -58,7 +58,7 @@ export default function ChapterDetailHeader() {
                 height: "36px",
                 width: "36px",
               }}
-              onClick={() => flow.popQuery({ topic: null })}
+              onClick={() => flow.closeLayerOrBack({ topic: null }, "/dashboard")}
             >
               <ChevronIcon variant="left" size={16} color="#192839" />
             </Button>
