@@ -1,7 +1,9 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { useCallback, useMemo } from "react";
+import { addTransitionType, startTransition, useCallback, useMemo } from "react";
+import { usePathname as useRawPathname } from "next/navigation";
+import { pageTransitionTypeFor } from "@/lib/pageTransition";
 import { Link as BaseLink, useRouter as useBaseRouter } from "./navigation-base";
 import { markNavPending, useNavLoadingStore } from "@/store/navigation/useNavLoadingStore";
 
@@ -21,10 +23,15 @@ const NO_INDICATOR = "[data-nav-no-indicator]";
  */
 export function Link({ onClick, ...props }: ComponentProps<typeof BaseLink>) {
   const start = useNavLoadingStore((s) => s.start);
+  // Phase 170: a push to another page on a phone slides the new page in from the right (see lib/pageTransition.ts).
+  const here = useRawPathname();
+  const target = typeof props.href === "string" ? props.href : (props.href as { pathname?: string } | undefined)?.pathname;
+  const slide = !props.replace && target ? pageTransitionTypeFor(here ?? "", target, "forward") : null;
 
   return (
     <BaseLink
       {...props}
+      {...(slide ? { transitionTypes: [slide] } : {})}
       onClick={(e) => {
         // The caller's handler runs first so it can `preventDefault()` (a guard) and be respected below.
         onClick?.(e);
@@ -72,7 +79,15 @@ export function useRouter(): ReturnType<typeof useBaseRouter> {
     (...args) => {
       if (!document.activeElement?.closest(NO_INDICATOR)) markNavPending(document.activeElement);
       start();
-      return router.push(...args);
+      // Phase 170: same forward slide as a Link click, for the imperative pushes.
+      const href = args[0];
+      const target = typeof href === "string" ? href : (href as { pathname?: string })?.pathname;
+      const slide = target ? pageTransitionTypeFor(window.location.pathname, target, "forward") : null;
+      if (!slide) return router.push(...args);
+      startTransition(() => {
+        addTransitionType(slide);
+        router.push(...args);
+      });
     },
     [router, start],
   );

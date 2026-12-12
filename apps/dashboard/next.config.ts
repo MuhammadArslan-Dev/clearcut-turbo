@@ -34,6 +34,8 @@ const config: NextConfig = {
   //   ignoreDuringBuilds: true, // allows build even with lint errors
   // },
   experimental: {
+    // Phase 170: React <ViewTransition> for the mobile page slide (see components/layout/PageTransition.tsx).
+    viewTransition: true,
     // The deploy host is a single 4-vCPU box that also runs ~18 other
     // services (including the production MySQL/Postgres databases) — it is
     // NOT dedicated build hardware. Next's default worker pool for build
