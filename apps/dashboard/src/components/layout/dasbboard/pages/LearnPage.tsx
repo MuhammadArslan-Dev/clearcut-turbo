@@ -22,6 +22,7 @@ import { useRouter } from "@/i18n/navigation";
 import AppDownloadWidget from "@/components/ui/widgets/app-download/app-download-widget";
 import DailyTestWidget from "@/components/ui/widgets/daily-test/DailyTestWidget";
 import ReferralAsk from "@/components/features/referral/ReferralAsk";
+import { useReferralSlot } from "@/components/features/referral/hooks/useReferralSlot";
 import HomeGreeting from "@/components/features/dashboard/HomeGreeting";
 import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
 import SetupFirstGate from "@/components/features/setup-first/SetupFirstGate";
@@ -131,6 +132,11 @@ export default function LearnPage() {
   // the focused course) as soon as the user scrolls back to any course slide.
   // Desktop has no Swiper, so this flag stays false there.
   const hideWidgetsOnMobile = onAddExamSlide ? "hidden md:flex" : "flex";
+  // Client 2026-12-13: the referral banner follows what the learner did today (phones only; desktop keeps its column).
+  // Orders use gaps (10, 20, ...) so it can sit between the course card and Today's test (15) or right under the
+  // test (25); until the daily-test history is known it is held back (no jump).
+  const referralSlot = useReferralSlot();
+  const referralOrder = referralSlot === "top" ? "order-[15]" : "order-[25]";
   // Phase 155 (Option 12): the same rule for each single-card wrapper.
   const widgetVisibility = onAddExamSlide ? "hidden md:block" : "";
 
@@ -176,7 +182,7 @@ export default function LearnPage() {
                    nothing and its wrapper is hidden (`empty:hidden`), so there is never an empty gap. */
                 <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,400px)_minmax(0,1fr)] md:items-start md:gap-5">
                   <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4">
-                    <div className="order-1 min-w-0 md:order-none">
+                    <div className="order-[10] min-w-0 md:order-none">
                       <MyCoursesWrapTwo
                         activeCourse={activeCourse}
                         allCourses={allCourses}
@@ -198,44 +204,44 @@ export default function LearnPage() {
                     </div>
                     {!hideForSetup && (
                       <>
-                        <div className={`order-4 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                        <div className={`order-[40] min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <LearningStreak hideDailyGoal />
                         </div>
-                        <div className={`order-6 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                        <div className={`order-[60] min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           {USE_EXAM_MODE_SWITCHER ? <ExamModeSwitcherCard /> : <ExamModeCard />}
                         </div>
                         {/* Phase 163: referral banner AFTER Today's Free Test and Today's goals on phones (the two daily
                             must-dos, client 2026-12-06). On desktop it sits in the LEFT column under Exam mode: the right
                             column (test, goals, app) is ~340px taller than the left, this brings the two within ~70px.
-                            Phone order (client 2026-12-11): goals 3, streak 4, REFERRAL 5 (right after the streak), exam mode 6,
-                            app 7. The whole banner opens Refer & earn; renders nothing when it may not show. */}
-                        <div className={`order-5 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
-                          <ReferralAsk place="learn" />
+                            Phone order: course 10, test 20, goals 30, streak 40, exam mode 60, app 70; REFERRAL moves with
+                            the learner (client 2026-12-13: 15 once today's test is done, 25 until then). The whole banner opens Refer & earn; renders nothing when it may not show. */}
+                        <div className={`${referralOrder} min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                          <ReferralAsk place="learn" slot={referralSlot} />
                         </div>
                       </>
                     )}
                   </div>
 
                   <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4">
-                    <div className={`order-2 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                    <div className={`order-[20] min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                       <DailyTestWidget priority />
                     </div>
                     {!hideForSetup && (
                       <>
-                        <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                        <div className={`order-[30] min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <PriorityPlanCard />
                         </div>
                         {/* Phase 158 Part 2: "Today's plan" (new card, Today's goals above is unchanged). Renders nothing
                             while the backend flag is off (API 404), loading or empty. */}
-                        <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                        <div className={`order-[30] min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           {SHOW_AAJ_KA_PLAN && <AajKaPlanCard />}
                         </div>
                         {/* Phase 157: "Your preparation" strong/weak card from the per-chapter mastery ratings. Renders
                             nothing until there is data (ratings off / no level / too few answers → hidden or empty-state). */}
-                        <div className={`order-3 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                        <div className={`order-[30] min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           {SHOW_STRENGTHS_CARD && <StrengthsCard />}
                         </div>
-                        <div className={`order-7 min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
+                        <div className={`order-[70] min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
                           <AppDownloadWidget />
                         </div>
                       </>

@@ -185,10 +185,10 @@
   "inviteFriends": "Invite friends",
   "posterNote": "This picture goes with every share, so your message looks good on WhatsApp, Telegram and more.",
   "ask": {
-    "learnSub": "Your friend gets ₹{amount} off any plan · you get {days} days free when they pay",
+    "learnSub": "Your friend gets ₹{amount} off any plan. You get {days} days free when they pay",
     "zoneTitle": "Study with a friend",
     "zoneSub": "You are getting closer. Bring a study partner: they get ₹{amount} off, you get {days} days free.",
-    "paymentSub": "Add another exam free for {days} days — your plan stays as it is. Your friend gets ₹{amount} off.",
+    "paymentSub": "Add another exam free for {days} days. Your plan stays as it is. Your friend gets ₹{amount} off.",
     "howItWorks": "How it works",
     "close": "Close"
   },
@@ -199,9 +199,9 @@
     "shareText": "I'm preparing with Clear Cutoff. Join through my link and get a special price on every plan: {link}",
     "r2": "Your friend gets a special price on their first payment, on every plan — only through your link.",
     "remindText": "Your special price on Clear Cutoff is still waiting for you: {link}",
-    "learnSub": "Your friend gets a special price on every plan · you get {days} days free when they pay",
+    "learnSub": "Your friend gets a special price on every plan. You get {days} days free when they pay",
     "zoneSub": "You are getting closer. Bring a study partner: they get a special price, you get {days} days free.",
-    "paymentSub": "Add another exam free for {days} days — your plan stays as it is. Your friend gets a special price."
+    "paymentSub": "Add another exam free for {days} days. Your plan stays as it is. Your friend gets a special price."
   },
   "posterRow": "Use our poster to invite friends"
 }
