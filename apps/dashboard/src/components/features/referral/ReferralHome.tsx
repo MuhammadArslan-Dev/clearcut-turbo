@@ -147,7 +147,7 @@ function Hero({ summary }: { summary: ReferralSummary }) {
   const t = useTranslations("Referral");
   const offerCopy = useFriendOfferCopy(summary);
   return (
-    <section className="relative overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-5 text-white md:rounded-xl md:p-8">
+    <section className="relative overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-5 text-white md:rounded-lg md:p-8">
       {/* Lighter blue glow behind the picture (same treatment as the Learn banner). */}
       <span
         aria-hidden="true"
