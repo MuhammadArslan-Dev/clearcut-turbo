@@ -79,7 +79,7 @@ export default function ReferralAsk({
         <Link
           href="/dashboard/referral"
           onClick={() => slot && trackEvent("Referral Banner Tapped", { place: bannerPlace, slot, user_type: summary.user_type })}
-          className="group relative flex min-h-[132px] items-stretch gap-2 overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] p-4 pr-2 text-white no-underline md:min-h-[150px] md:p-5 md:pr-4"
+          className="group relative flex min-h-[132px] items-stretch gap-2 overflow-hidden rounded-md bg-[var(--color-brand-dark)] p-4 pr-2 text-white no-underline md:min-h-[150px] md:p-5 md:pr-4"
         >
           {/* Lighter blue glow behind the picture (approved GPT banner design). */}
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_55%,var(--color-brand)_0%,transparent_58%)] opacity-70" />
@@ -118,10 +118,10 @@ export default function ReferralAsk({
   return (
     <section
       aria-label={t("title")}
-      className="relative rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5 md:p-4"
+      className="relative rounded-md border border-[var(--border-gray-subtle)] bg-white p-3.5 md:p-4"
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-brand text-white">
           {variant === "zone" ? <Users size={20} aria-hidden="true" /> : <Gift size={20} aria-hidden="true" />}
         </span>
         <div className="min-w-0">

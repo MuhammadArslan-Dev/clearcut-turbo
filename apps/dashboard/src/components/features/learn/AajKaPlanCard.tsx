@@ -232,7 +232,7 @@ export default function AajKaPlanCard() {
 
       {allDone && (
         <div
-          className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--color-success-bg-soft)] px-3 py-2.5"
+          className="mt-3 flex items-center gap-2 rounded-md bg-[var(--color-success-bg-soft)] px-3 py-2.5"
           data-testid="aaj-ka-plan-all-done"
         >
           <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--color-success)] text-white" aria-hidden="true">
@@ -255,7 +255,7 @@ export default function AajKaPlanCard() {
               data-task={task.key}
               data-done={task.done ? "true" : "false"}
               className={clsx(
-                "rounded-xl border",
+                "rounded-md border",
                 isNext
                   ? "border-[1.5px] border-brand/40 bg-[var(--color-primary-bg-soft)] p-2.5"
                   : "border-transparent px-1 py-1.5",
@@ -283,7 +283,7 @@ export default function AajKaPlanCard() {
                   </span>
                   <span
                     aria-hidden="true"
-                    className={clsx("grid size-9 shrink-0 place-items-center rounded-xl", look.tile, task.done && "opacity-60")}
+                    className={clsx("grid size-9 shrink-0 place-items-center rounded-sm", look.tile, task.done && "opacity-60")}
                   >
                     <TaskIcon size={18} strokeWidth={2.2} />
                   </span>

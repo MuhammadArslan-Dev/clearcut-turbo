@@ -79,7 +79,7 @@ function CutoffMeterPanel({ meter, track }: { meter: CutoffMeterSummary; track: 
             openInfo();
           }
         }}
-        className="flex cursor-pointer flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)]"
+        className="flex cursor-pointer flex-col gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)]"
       >
         <Meter
           ref={ref}
@@ -342,7 +342,7 @@ export default function MyCourseCard({
   if (part === "buy") {
     if (!unlockClick) return null;
     return (
-      <Card className="!rounded-2xl" padding={0}>
+      <Card className="!rounded-md" padding={0}>
         <div className="flex flex-col gap-3 p-4">{buyBlock}</div>
       </Card>
     );
@@ -404,14 +404,14 @@ export default function MyCourseCard({
 
         {/* ── Header (phase 98): logo · "{exam} {level}" · days to exam ── */}
         <div className="flex items-center gap-3">
-          <div className="w-[48px] h-[48px] shrink-0 rounded-xl overflow-hidden">
+          <div className="w-[48px] h-[48px] shrink-0 rounded-md overflow-hidden">
             {logo ? (
               <Image
                 src={logo}
                 alt=""
                 width={48}
                 height={48}
-                className="w-[48px] h-[48px] object-cover rounded-xl"
+                className="w-[48px] h-[48px] object-cover rounded-md"
               />
             ) : (
               <div className="w-full h-full grid place-items-center bg-[var(--color-success-strong)] text-white heading-large !font-bold">

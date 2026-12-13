@@ -101,7 +101,7 @@ export default function PriorityPlanCard() {
                 className={clsx(
                   "flex w-full items-center gap-3 py-3 text-left",
                   none ? "cursor-default" : "cursor-pointer disabled:cursor-default",
-                  isNext && "-mx-2 my-1 w-[calc(100%+1rem)] rounded-xl bg-[var(--color-primary-bg-soft)] px-2",
+                  isNext && "-mx-2 my-1 w-[calc(100%+1rem)] rounded-md bg-[var(--color-primary-bg-soft)] px-2",
                 )}
               >
                 <span

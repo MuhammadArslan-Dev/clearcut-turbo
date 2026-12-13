@@ -68,7 +68,7 @@ function MeterChart({ meter }: { meter: ExamModeMeter }) {
           { label: t("examModeToday"), value: today, cls: "text-surface-gray-normal" },
           { label: t("examModeNeeded"), value: needed, cls: "text-[var(--color-success-strong)]" },
         ].map((x) => (
-          <div key={x.label} className={clsx("rounded-xl p-2 text-center", LEARN_SOFT)}>
+          <div key={x.label} className={clsx("rounded-md p-2 text-center", LEARN_SOFT)}>
             <p className={clsx("heading-large !font-bold tabular-nums", x.cls)}>{x.value}</p>
             <p className="body-xsmall text-surface-gray-muted">{x.label}</p>
           </div>
@@ -144,7 +144,7 @@ function DayStrip({ days, start, now }: { days: number; start: number; now?: Dat
         <div
           key={d.offset}
           className={clsx(
-            "min-w-0 rounded-xl py-1.5 text-center",
+            "min-w-0 rounded-md py-1.5 text-center",
             d.isToday ? "bg-brand text-white" : LEARN_SOFT,
           )}
         >
@@ -193,7 +193,7 @@ function Checklist({ courseKey }: { courseKey: string }) {
 
   return (
     <div
-      className={clsx("mt-3 rounded-xl px-3 py-1", TONE.revise.soft)}
+      className={clsx("mt-3 rounded-md px-3 py-1", TONE.revise.soft)}
       role="group"
       aria-label={t("examModeChecklist")}
       data-testid="exam-mode-checklist"
@@ -278,7 +278,7 @@ export function ExamModeSwitcherView({ days, stage, meter, cta, courseKey, now, 
       <div
         role="tablist"
         aria-label={t("examModeTitle")}
-        className={clsx("mt-3 grid grid-cols-3 gap-1 rounded-xl p-1", LEARN_SOFT)}
+        className={clsx("mt-3 grid grid-cols-3 gap-1 rounded-md p-1", LEARN_SOFT)}
       >
         {STAGES.map((s, i) => {
           const on = s === shown;

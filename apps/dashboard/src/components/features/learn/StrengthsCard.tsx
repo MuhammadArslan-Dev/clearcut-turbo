@@ -69,7 +69,7 @@ export default function StrengthsCard() {
 
       {known.length === 0 ? (
         /* Course has a syllabus but not enough answers yet to score anything. Encourage, don't show a blank card. */
-        <div className="mt-3 rounded-xl bg-[var(--color-background-gray-subtle)] p-4 text-center">
+        <div className="mt-3 rounded-md bg-[var(--color-background-gray-subtle)] p-4 text-center">
           <p className="body-small !font-medium text-surface-gray-muted">{t("empty")}</p>
         </div>
       ) : (
@@ -84,7 +84,7 @@ export default function StrengthsCard() {
                   const tone = TONE[c.label] ?? TONE.weak;
                   const pct = Math.max(0, Math.min(100, Math.round(c.mastery ?? 0)));
                   return (
-                    <li key={c.chapter_id} className="rounded-xl border border-[var(--color-border-gray-subtle)] p-3">
+                    <li key={c.chapter_id} className="rounded-md border border-[var(--color-border-gray-subtle)] p-3">
                       <div className="flex items-center justify-between gap-2">
                         <p className="min-w-0 truncate heading-small !font-bold text-surface-gray-normal">{c.name}</p>
                         <span className={clsx("shrink-0 rounded-full px-2 py-0.5 body-xsmall !font-bold", tone.soft, tone.text)}>
@@ -105,7 +105,7 @@ export default function StrengthsCard() {
             </>
           ) : (
             /* Known chapters, but none weak enough to be a priority — reassure instead of an empty list. */
-            <div className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--color-success-bg-soft)] px-3 py-2.5">
+            <div className="mt-3 flex items-center gap-2 rounded-md bg-[var(--color-success-bg-soft)] px-3 py-2.5">
               <p className="body-small !font-semibold text-[var(--color-success-strong)]">{t("allStrong")}</p>
             </div>
           )}
