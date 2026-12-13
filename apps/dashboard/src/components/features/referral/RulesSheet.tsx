@@ -84,10 +84,10 @@ export default function RulesSheet({ open, onClose, summary }: { open: boolean; 
                   return (
                     <div
                       key={ty.key}
-                      className={`flex items-center gap-3 rounded-xl border-[1.5px] p-3 md:px-4 ${mine ? "border-[var(--color-success)] bg-[var(--color-success-bg-soft)]" : "border-[var(--border-gray-subtle)] bg-white"}`}
+                      className={`flex items-center gap-3 rounded-md border-[1.5px] p-3 md:px-4 ${mine ? "border-[var(--color-success)] bg-[var(--color-success-bg-soft)]" : "border-[var(--border-gray-subtle)] bg-white"}`}
                     >
                       <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${mine ? "bg-[var(--color-success)] text-white" : "bg-[var(--color-primary-bg-soft)] text-brand"}`}
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-sm ${mine ? "bg-[var(--color-success)] text-white" : "bg-[var(--color-primary-bg-soft)] text-brand"}`}
                       >
                         {ty.icon}
                       </span>
