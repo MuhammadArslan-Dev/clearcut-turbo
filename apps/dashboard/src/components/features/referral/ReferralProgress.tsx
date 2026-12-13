@@ -108,7 +108,7 @@ function SummaryCard({ summary }: { summary: ReferralSummary }) {
 
   return (
     // Phone: edge to edge under the header, like the Refer & earn hero (client 2026-12-06); desktop: rounded card.
-    <section className="relative -mx-4 -mt-4 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-4 text-white md:mx-0 md:mt-0 md:rounded-md md:px-6 md:pt-6">
+    <section className="relative -mx-4 -mt-4 overflow-hidden bg-[var(--color-brand-dark)] px-4 py-5 text-white md:mx-0 md:mt-0 md:rounded-md md:p-6">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70 [mask-image:linear-gradient(to_bottom,transparent,black_72px)] md:[mask-image:none]"
@@ -133,11 +133,11 @@ function SummaryCard({ summary }: { summary: ReferralSummary }) {
       </div>
       {/* Desktop: Use spans the card under the picture (approved design); phone: beside the picture. */}
       {ready && (
-        <Link href="/dashboard/referral/redeem" className={`relative mt-4 !hidden md:!flex ${cta("success")}`}>
+        <Link href="/dashboard/referral/redeem" className={`relative mt-4 !hidden md:mt-5 md:!flex ${cta("success")}`}>
           {pt("readyCta")}
         </Link>
       )}
-      <div className="relative mt-4 grid grid-cols-3 border-t border-white/25 pt-3">
+      <div className="relative mt-5 grid grid-cols-3 border-t border-white/25 pt-4">
         <SummaryStat value={s.friends_joined} label={pt("statShort.joined")} />
         <SummaryStat value={s.friends_paid} label={pt("statShort.paid")} divider />
         <SummaryStat value={s.months_earned} label={pt("statShort.earned")} divider />
