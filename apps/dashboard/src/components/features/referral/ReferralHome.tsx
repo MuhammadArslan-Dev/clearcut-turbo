@@ -56,7 +56,7 @@ export default function ReferralHome() {
             {/* Phones: the invite link card sits below the hero. */}
             {summary.is_active && (
               <div className="px-4 md:hidden">
-                <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5">
+                <div className="rounded-md border border-[var(--border-gray-subtle)] bg-white p-3.5">
                   <p className="mb-2.5 body-medium text-surface-gray-muted">{offerCopy("linkLabel")}</p>
                   <InviteLinkRow summary={summary} place="referral_page" large />
                 </div>
@@ -75,7 +75,7 @@ export default function ReferralHome() {
               <button
                 type="button"
                 onClick={() => setRulesOpen(true)}
-                className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-4 py-4 text-left body-large text-surface-gray-muted hover:bg-[var(--background-gray-subtle)]"
+                className="flex w-full cursor-pointer items-center gap-3 rounded-md border border-[var(--border-gray-subtle)] bg-white px-4 py-4 text-left body-large text-surface-gray-muted hover:bg-[var(--background-gray-subtle)]"
               >
                 <Info size={20} className="shrink-0" aria-hidden="true" />
                 <span className="flex-1">{t("rulesButton")}</span>
@@ -87,7 +87,7 @@ export default function ReferralHome() {
           {/* Desktop right column: invite card + progress, sticky. */}
           <aside className="hidden md:sticky md:top-4 md:flex md:flex-col md:gap-5">
             {summary.is_active && (
-              <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-6">
+              <div className="rounded-md border border-[var(--border-gray-subtle)] bg-white p-6">
                 <p className="heading-xlarge !font-extrabold text-surface-gray-normal">{t("inviteFriends")}</p>
                 <p className="mt-1 body-large text-surface-gray-muted">{t(`heroLine.${summary.user_type}`)}</p>
                 <div className="mt-5">
@@ -147,7 +147,7 @@ function Hero({ summary }: { summary: ReferralSummary }) {
   const t = useTranslations("Referral");
   const offerCopy = useFriendOfferCopy(summary);
   return (
-    <section className="relative overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-5 text-white md:rounded-lg md:p-8">
+    <section className="relative overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-5 text-white md:rounded-md md:p-8">
       {/* Lighter blue glow behind the picture (same treatment as the Learn banner). */}
       <span
         aria-hidden="true"
@@ -198,7 +198,7 @@ function Hero({ summary }: { summary: ReferralSummary }) {
 
 function RewardCard({ head, headClass, value, sub }: { head: string; headClass: string; value: string; sub: string }) {
   return (
-    <div className="overflow-hidden rounded-lg bg-white">
+    <div className="overflow-hidden rounded-md bg-white">
       <p className={`${headClass} px-3 py-1.5 body-small !font-bold text-white md:px-4 md:py-2`}>{head}</p>
       <div className="px-3 pt-2 pb-3 md:px-4 md:pt-3 md:pb-4">
         <p className="heading-large !font-extrabold text-surface-gray-normal">{value}</p>
@@ -220,7 +220,7 @@ function Steps({ summary }: { summary: ReferralSummary }) {
     <section>
       {/* Phones: title above the card; desktop: inside it (approved design). */}
       <h2 className="mt-2 mb-3 heading-large !font-bold text-surface-gray-normal md:hidden">{t("howItWorks")}</h2>
-      <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-1 py-5 md:px-6 md:py-6">
+      <div className="rounded-md border border-[var(--border-gray-subtle)] bg-white px-1 py-5 md:px-6 md:py-6">
         <p className="mb-5 hidden heading-large !font-bold text-surface-gray-normal md:block">{t("howItWorks")}</p>
         <ol className="flex items-start">
           {steps.map((s, i) => (
@@ -247,7 +247,7 @@ function ProgressMini({ summary }: { summary: ReferralSummary }) {
   const t = useTranslations("Referral");
   const s = summary.stats;
   return (
-    <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 md:p-6">
+    <div className="rounded-md border border-[var(--border-gray-subtle)] bg-white p-4 md:p-6">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="heading-large !font-bold text-surface-gray-normal">{t("progressTitle")}</p>
