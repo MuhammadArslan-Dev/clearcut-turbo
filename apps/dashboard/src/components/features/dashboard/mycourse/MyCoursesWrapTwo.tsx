@@ -114,7 +114,7 @@ function CourseSlideCard({
   return (
     <MyCourseCard
       {...setup}
-      cardClasses="!rounded-md h-full flex flex-col"
+      cardClasses="!rounded-2xl !md:rounded-xl h-full flex flex-col"
       bgColor="bg-[#0053A2]"
       price={exam.exam.price}
       badge={exam.status}
@@ -498,7 +498,7 @@ export default function MyCoursesWrapTwo({
 
             <SwiperSlide className={slideFooter ? "!h-auto" : "!h-full"}>
               <div>
-                <div className="border flex flex-col items-center justify-between border-white rounded-md pt-6 pb-2 h-[256px]  text-center">
+                <div className="border flex flex-col items-center justify-between border-white rounded-2xl md:rounded-xl pt-6 pb-2 h-[256px]  text-center">
                   <h3 className="text-white heading-xlarge font-semibold">
                     Studying for more than one exam?
                   </h3>
