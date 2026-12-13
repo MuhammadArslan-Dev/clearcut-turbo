@@ -59,9 +59,9 @@ export default function RulesSheet({ open, onClose, summary }: { open: boolean; 
             aria-labelledby={titleId}
             className={isMobile ? "flex max-h-[90dvh] flex-col" : "flex flex-col"}
           >
-            <div className={isMobile ? "shrink-0 px-4 pt-2" : "shrink-0 px-6 pt-6 md:px-8"}>
-              {isMobile && <span aria-hidden="true" className="mx-auto mb-3 block h-1 w-10 rounded-full bg-[var(--border-gray-subtle)]" />}
-              <div className="flex items-start justify-between gap-3">
+            <div className="sticky top-0 z-10 shrink-0 border-b border-[var(--border-gray-subtle)] bg-white px-4 pt-2 pb-3 md:px-8 md:pt-5 md:pb-4">
+              {isMobile && <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-[var(--border-gray-subtle)]" />}
+              <div className="flex items-center justify-between gap-3">
                 <h2 id={titleId} className={`${isMobile ? "heading-large" : "heading-xlarge"} !font-bold text-surface-gray-normal`}>
                   {t("title")}
                 </h2>
@@ -69,14 +69,14 @@ export default function RulesSheet({ open, onClose, summary }: { open: boolean; 
                   type="button"
                   onClick={onClose}
                   aria-label={rt("ask.close")}
-                  className="-mr-1.5 -mt-0.5 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-surface-gray-normal hover:bg-[var(--background-gray-subtle)]"
+                  className="-mr-1.5 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-surface-gray-normal hover:bg-[var(--background-gray-subtle)]"
                 >
                   <X size={isMobile ? 22 : 26} strokeWidth={2.2} aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <div className={isMobile ? "min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-5" : "px-6 pt-3 pb-6 md:px-8 md:pb-8"}>
+            <div className={isMobile ? "min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-5" : "px-6 pt-4 pb-5 md:px-8"}>
               <SectionPill>{t("whatYouGet")}</SectionPill>
               <div className="mt-2.5 flex flex-col gap-2">
                 {types.map((ty) => {
@@ -84,10 +84,10 @@ export default function RulesSheet({ open, onClose, summary }: { open: boolean; 
                   return (
                     <div
                       key={ty.key}
-                      className={`flex items-center gap-3 rounded-xl border-[1.5px] p-3 md:px-4 ${mine ? "border-[var(--color-success)] bg-[var(--color-success-bg-soft)]" : "border-[var(--border-gray-subtle)] bg-white"}`}
+                      className={`flex items-center gap-3 rounded-md border-[1.5px] p-3 md:px-4 ${mine ? "border-[var(--color-success)] bg-[var(--color-success-bg-soft)]" : "border-[var(--border-gray-subtle)] bg-white"}`}
                     >
                       <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${mine ? "bg-[var(--color-success)] text-white" : "bg-[var(--color-primary-bg-soft)] text-brand"}`}
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-sm ${mine ? "bg-[var(--color-success)] text-white" : "bg-[var(--color-primary-bg-soft)] text-brand"}`}
                       >
                         {ty.icon}
                       </span>
@@ -116,8 +116,11 @@ export default function RulesSheet({ open, onClose, summary }: { open: boolean; 
                   </li>
                 ))}
               </ul>
+            </div>
 
-              <button type="button" onClick={onClose} className={`mt-6 ${cta("brand")}`}>
+            {/* Footer: stays at the bottom while the rules scroll (the shells' own pattern, see Modal.tsx / ExamReportSheet). */}
+            <div className="sticky bottom-0 z-10 shrink-0 border-t border-[var(--border-gray-subtle)] bg-white px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:px-8 md:py-4">
+              <button type="button" onClick={onClose} className={cta("brand")}>
                 {t("gotIt")}
               </button>
             </div>

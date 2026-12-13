@@ -110,7 +110,7 @@ export default function PlanTicketCard({
 
   return (
     <section
-      className={clsx("relative rounded-2xl border border-[var(--color-success)]/40 bg-white", className)}
+      className={clsx("relative rounded-md border border-[var(--color-success)]/40 bg-white", className)}
       data-testid="plan-ticket"
       aria-label={t("o12PayTitle", { exam })}
     >
@@ -146,7 +146,7 @@ export default function PlanTicketCard({
                 aria-checked={on}
                 onClick={() => pick(p.variant)}
                 className={clsx(
-                  "relative flex min-h-[64px] cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] px-0.5 pt-3 pb-2 text-center",
+                  "relative flex min-h-[64px] cursor-pointer flex-col items-center justify-center rounded-md border-[1.5px] px-0.5 pt-3 pb-2 text-center",
                   on ? "border-[var(--color-success)] bg-[var(--color-success-bg-soft)]" : "border-[var(--color-border-gray-subtle)] bg-white",
                 )}
               >

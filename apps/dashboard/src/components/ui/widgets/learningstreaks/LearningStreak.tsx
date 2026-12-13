@@ -75,7 +75,7 @@ const LearningStreak: React.FC<{
       {!hideDailyGoal && (
       <div className={clsx("mt-3.5 rounded-[14px] p-3", LEARN_SOFT)}>
         <div className="flex items-center gap-3">
-          <span className="flex size-[34px] shrink-0 items-center justify-center rounded-xl bg-white text-amber-600">
+          <span className="flex size-[34px] shrink-0 items-center justify-center rounded-sm bg-white text-amber-600">
             <Star size={16} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
@@ -152,7 +152,7 @@ const LearningStreak: React.FC<{
       )}
 
       {!goalDone && (
-        <p className="body-small mt-3 rounded-lg bg-[var(--color-primary-bg-soft)] px-3 py-2.5 text-center !font-semibold text-brand">
+        <p className="body-small mt-3 rounded-md bg-[var(--color-primary-bg-soft)] px-3 py-2.5 text-center !font-semibold text-brand">
           {t("sgNudge")} <span aria-hidden="true">🔥</span>
         </p>
       )}

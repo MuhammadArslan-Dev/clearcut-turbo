@@ -93,7 +93,7 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
     <div className="w-full pb-6">
       {/* ===== Identity header: deep blue, edge to edge under the phone app bar ===== */}
       <section
-        className={`relative -mx-3 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 text-white md:mx-0 md:rounded-2xl md:px-6 md:py-5 ${
+        className={`relative -mx-3 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 text-white md:mx-0 md:rounded-md md:px-6 md:py-5 ${
           percent < 100 ? "pb-12" : "pb-5"
         }`}
       >
@@ -135,7 +135,7 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
 
       {/* ===== Completion: overlaps the header bottom on phones ===== */}
       {percent < 100 && (
-        <div className="relative -mt-8 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 shadow-sm md:mt-3 md:shadow-none">
+        <div className="relative -mt-8 rounded-md border border-[var(--border-gray-subtle)] bg-white p-4 shadow-sm md:mt-3 md:shadow-none">
           <p className="heading-medium !font-bold text-surface-gray-normal">
             {profileT.rich("personalDetails.completeTitle", {
               percent,
@@ -168,7 +168,7 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
         </p>
       </div>
 
-      <ul className="mt-3 divide-y divide-[var(--border-gray-subtle)] rounded-2xl border border-[var(--border-gray-subtle)] bg-white">
+      <ul className="mt-3 divide-y divide-[var(--border-gray-subtle)] rounded-md border border-[var(--border-gray-subtle)] bg-white">
         {FIELD_CONFIG.map(({ key, icon: Icon }) => {
           const value = String(saved[key] ?? "").trim();
           const shown = !value
@@ -183,7 +183,7 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
 
           return (
             <li key={key} className="flex items-center gap-3 px-4 py-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-bg-soft)]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[var(--color-primary-bg-soft)]">
                 <Icon size={20} color="var(--color-brand)" />
               </span>
 
@@ -236,9 +236,9 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
       <button
         type="button"
         onClick={() => open("account-delete")}
-        className="mt-4 flex w-full items-center gap-3 rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-4 py-3.5 text-left hover:bg-[var(--color-danger-bg-soft)]"
+        className="mt-4 flex w-full items-center gap-3 rounded-md border border-[var(--border-gray-subtle)] bg-white px-4 py-3.5 text-left hover:bg-[var(--color-danger-bg-soft)]"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-danger-bg-soft)]">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[var(--color-danger-bg-soft)]">
           <TrashIcon size={20} color="var(--color-danger)" />
         </span>
         <span className="min-w-0 flex-1">
@@ -262,21 +262,21 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
 function ProfileCardSkeleton() {
   return (
     <div className="w-full pb-6">
-      <div className="-mx-3 flex items-center gap-4 bg-[var(--color-brand-dark)] px-4 pt-4 pb-12 md:mx-0 md:rounded-2xl md:px-6 md:py-5">
+      <div className="-mx-3 flex items-center gap-4 bg-[var(--color-brand-dark)] px-4 pt-4 pb-12 md:mx-0 md:rounded-md md:px-6 md:py-5">
         <span className="h-[76px] w-[76px] shrink-0 rounded-full bg-white/20 md:h-20 md:w-20" />
         <span className="flex-1 space-y-2">
           <span className="block h-5 w-2/5 rounded bg-white/20" />
           <span className="block h-4 w-1/2 rounded bg-white/20" />
         </span>
       </div>
-      <div className="relative -mt-8 space-y-2 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 md:mt-3">
+      <div className="relative -mt-8 space-y-2 rounded-md border border-[var(--border-gray-subtle)] bg-white p-4 md:mt-3">
         <Skeleton variant="rectangular" width={"45%"} height={18} />
         <Skeleton variant="rectangular" width={"100%"} height={8} />
       </div>
       <div className="mt-5 space-y-2">
         <Skeleton variant="rectangular" width={140} height={24} />
       </div>
-      <div className="mt-3 divide-y divide-[var(--border-gray-subtle)] rounded-2xl border border-[var(--border-gray-subtle)] bg-white">
+      <div className="mt-3 divide-y divide-[var(--border-gray-subtle)] rounded-md border border-[var(--border-gray-subtle)] bg-white">
         {[1, 2, 3, 4, 5].map((i) => (
           <div key={i} className="flex items-center gap-3 px-4 py-3">
             <Skeleton variant="rectangular" width={40} height={40} />

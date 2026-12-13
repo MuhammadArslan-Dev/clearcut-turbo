@@ -97,7 +97,7 @@ export default function ExamModeCard() {
         })}
       </div>
 
-      <div className={clsx("mt-3 flex items-start gap-3 rounded-xl p-3", tone.soft)}>
+      <div className={clsx("mt-3 flex items-start gap-3 rounded-md p-3", tone.soft)}>
         <div className="min-w-0 flex-1">
           <p className={clsx("body-xsmall !font-bold tracking-wide", tone.text)}>{t("examModeDays", { days })}</p>
           <p className="heading-medium !font-bold text-surface-gray-normal">{t(`advice${adviceKey}Title`)}</p>
@@ -114,7 +114,7 @@ export default function ExamModeCard() {
             { label: t("examModeToday"), value: Math.round(detail!.display_meter ?? detail!.meter ?? 0), cls: "text-surface-gray-normal" },
             { label: t("examModeNeeded"), value: Math.round(detail!.pass_mark), cls: "text-[var(--color-success-strong)]" },
           ].map((x) => (
-            <div key={x.label} className={clsx("rounded-xl p-2 text-center", LEARN_SOFT)}>
+            <div key={x.label} className={clsx("rounded-md p-2 text-center", LEARN_SOFT)}>
               <p className={clsx("heading-large !font-bold tabular-nums", x.cls)}>{x.value}</p>
               <p className="body-xsmall text-surface-gray-muted">{x.label}</p>
             </div>

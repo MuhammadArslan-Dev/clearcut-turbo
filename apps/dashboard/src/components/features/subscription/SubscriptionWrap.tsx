@@ -279,7 +279,7 @@ function SubscriptionSkeleton() {
   return (
     <>
       {/* Desktop skeleton */}
-      <div className="hidden md:block w-full bg-white border border-[var(--color-border-gray-subtle)] rounded-xl overflow-hidden animate-pulse">
+      <div className="hidden md:block w-full bg-white border border-[var(--color-border-gray-subtle)] rounded-md overflow-hidden animate-pulse">
         <div className="px-4 py-3 bg-[var(--color-background-gray-subtle)] grid grid-cols-5 gap-4">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="h-4 bg-[var(--color-border-gray-subtle)] rounded" />
@@ -303,7 +303,7 @@ function SubscriptionSkeleton() {
         {Array.from({ length: 3 }).map((_, i) => (
           <div
             key={i}
-            className="bg-white border border-[var(--color-border-gray-subtle)] rounded-xl p-4 space-y-3"
+            className="bg-white border border-[var(--color-border-gray-subtle)] rounded-md p-4 space-y-3"
           >
             <div className="flex justify-between items-start">
               <div className="space-y-1.5">
@@ -530,7 +530,7 @@ function PlanCharges({ charges }: { charges: PaymentHistoryItem[] }) {
 
       <ul className="space-y-2 md:hidden">
         {charges.map((c) => (
-          <li key={c.id} className="rounded-lg bg-white p-3 text-sm ring-1 ring-[var(--color-border-gray-subtle)]">
+          <li key={c.id} className="rounded-md bg-white p-3 text-sm ring-1 ring-[var(--color-border-gray-subtle)]">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-[var(--color-text-gray-normal)]">{fmt.rupees(c.amount)}</span>
               {successChip}
@@ -603,7 +603,7 @@ function DesktopTable({
   const t = useTranslations("subscriptionsTab");
   const fmt = useFormatters();
   return (
-    <div className="hidden md:block w-full bg-white border border-[var(--color-border-gray-subtle)] rounded-xl overflow-visible">
+    <div className="hidden md:block w-full bg-white border border-[var(--color-border-gray-subtle)] rounded-md overflow-visible">
       <table className="w-full text-sm">
         <thead className="bg-[var(--color-background-gray-subtle)] text-[var(--color-surface-gray-muted)] text-xs uppercase tracking-wide">
           <tr>
@@ -711,7 +711,7 @@ function MobileCard({
       : null;
 
   return (
-    <div className="bg-white border border-[var(--color-border-gray-subtle)] rounded-xl p-4 space-y-3">
+    <div className="bg-white border border-[var(--color-border-gray-subtle)] rounded-md p-4 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-[var(--color-text-gray-normal)] text-sm leading-tight">
@@ -1093,9 +1093,9 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
 
         {/* Current plan */}
         {currentPlan && (
-          <div className="flex flex-col gap-4 rounded-xl bg-[var(--color-background-gray-subtle)] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 rounded-md bg-[var(--color-background-gray-subtle)] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-subtle)]">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-sm bg-[var(--color-primary-subtle)]">
                 <TrophyIcon size={26} color="var(--color-brand)" />
               </span>
               <div className="min-w-0">

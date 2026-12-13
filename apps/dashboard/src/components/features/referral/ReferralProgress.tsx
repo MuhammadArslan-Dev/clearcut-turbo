@@ -48,7 +48,7 @@ export default function ReferralProgress() {
   if (summary.stats.friends_joined === 0) {
     return frame(
       <div className="mx-auto w-full max-w-[560px] px-4 pt-8 pb-6 md:px-6">
-        <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-4 py-6 text-center md:px-6">
+        <div className="rounded-md border border-[var(--border-gray-subtle)] bg-white px-4 py-6 text-center md:px-6">
           <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--color-primary-bg-soft)] text-brand">
             <Users size={36} aria-hidden="true" />
           </span>
@@ -78,7 +78,7 @@ export default function ReferralProgress() {
         {capReached && <LimitCard summary={summary} />}
       </div>
 
-      <section className="mt-6 md:mt-0 md:rounded-2xl md:border md:border-[var(--border-gray-subtle)] md:bg-white md:p-5">
+      <section className="mt-6 md:mt-0 md:rounded-md md:border md:border-[var(--border-gray-subtle)] md:bg-white md:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="heading-large !font-bold text-surface-gray-normal">{pt("friendsTitle")}</h2>
@@ -108,7 +108,7 @@ function SummaryCard({ summary }: { summary: ReferralSummary }) {
 
   return (
     // Phone: edge to edge under the header, like the Refer & earn hero (client 2026-12-06); desktop: rounded card.
-    <section className="relative -mx-4 -mt-4 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-4 text-white md:mx-0 md:mt-0 md:rounded-2xl md:px-6 md:pt-6">
+    <section className="relative -mx-4 -mt-4 overflow-hidden bg-[var(--color-brand-dark)] px-4 py-5 text-white md:mx-0 md:mt-0 md:rounded-md md:p-6">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70 [mask-image:linear-gradient(to_bottom,transparent,black_72px)] md:[mask-image:none]"
@@ -133,11 +133,11 @@ function SummaryCard({ summary }: { summary: ReferralSummary }) {
       </div>
       {/* Desktop: Use spans the card under the picture (approved design); phone: beside the picture. */}
       {ready && (
-        <Link href="/dashboard/referral/redeem" className={`relative mt-4 !hidden md:!flex ${cta("success")}`}>
+        <Link href="/dashboard/referral/redeem" className={`relative mt-4 !hidden md:mt-5 md:!flex ${cta("success")}`}>
           {pt("readyCta")}
         </Link>
       )}
-      <div className="relative mt-4 grid grid-cols-3 border-t border-white/25 pt-3">
+      <div className="relative mt-5 grid grid-cols-3 border-t border-white/25 pt-4">
         <SummaryStat value={s.friends_joined} label={pt("statShort.joined")} />
         <SummaryStat value={s.friends_paid} label={pt("statShort.paid")} divider />
         <SummaryStat value={s.months_earned} label={pt("statShort.earned")} divider />
@@ -163,7 +163,7 @@ function OnTheWay({ summary, onDone }: { summary: ReferralSummary; onDone: () =>
   const whyTitle = pt("why48Title", { hours: summary.offer.hold_hours });
 
   return (
-    <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5">
+    <div className="rounded-md border border-[var(--border-gray-subtle)] bg-white p-3.5">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-highlight-yellow-bg)] text-[var(--color-highlight-yellow-text)]">
           <Clock size={21} aria-hidden="true" />
@@ -210,12 +210,12 @@ function LimitCard({ summary }: { summary: ReferralSummary }) {
   const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 100;
 
   return (
-    <div className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-3.5">
+    <div className="rounded-md border border-[var(--border-gray-subtle)] bg-white p-4 md:p-5">
       <span className="inline-flex items-center rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1 body-small !font-bold text-[var(--color-highlight-yellow-text)]">
         {pt("capBadge")}
       </span>
-      <p className="mt-2 body-large !font-bold text-surface-gray-normal">{pt("capTitle", { used, limit })}</p>
-      <div className="mt-2.5 flex items-center gap-3">
+      <p className="mt-2.5 body-large !font-bold text-surface-gray-normal">{pt("capTitle", { used, limit })}</p>
+      <div className="mt-3 flex items-center gap-3">
         <div
           className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--background-gray-subtle)]"
           role="progressbar"
@@ -229,7 +229,7 @@ function LimitCard({ summary }: { summary: ReferralSummary }) {
           {used}/{limit}
         </span>
       </div>
-      <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1.5 body-small !font-bold text-[var(--color-highlight-yellow-text)]">
+      <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1.5 body-small !font-bold text-[var(--color-highlight-yellow-text)]">
         <Save size={15} aria-hidden="true" />
         {pt("capSaved", { count: summary.saved.length })}
       </span>
@@ -262,7 +262,7 @@ function FriendsSection({ summary }: { summary: ReferralSummary }) {
   return (
     <>
       {chips.length > 1 && (
-        <div role="group" aria-label={pt("filterLabel")} className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+        <div role="group" aria-label={pt("filterLabel")} className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
           {chips.map((c) => {
             const on = c.key === filter;
             return (
@@ -291,7 +291,7 @@ function FriendsList({ summary, filter, onCounts }: { summary: ReferralSummary; 
   const pt = useTranslations("Referral.progress");
 
   return (
-    <div className="mt-3 rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-3.5">
+    <div className="mt-4 rounded-md border border-[var(--border-gray-subtle)] bg-white px-3.5 md:rounded-none md:border-0 md:px-0">
       {Array.from({ length: pages }).map((_, i) => (
         <FriendsChunk key={i} page={i + 1} filter={filter} summary={summary} onLastPage={setLastPage} onCounts={i === 0 ? onCounts : undefined} />
       ))}
@@ -406,7 +406,7 @@ function FriendRow({ friend, summary, first }: { friend: ReferralFriend; summary
   }
 
   return (
-    <div className={`flex items-center gap-3 py-3 ${first ? "" : "border-t border-[var(--border-gray-subtle)]"}`}>
+    <div className={`flex items-center gap-3 py-3.5 ${first ? "" : "border-t border-[var(--border-gray-subtle)]"}`}>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-bg-soft)] body-medium !font-bold text-brand">
         {friend.name ? initials : <Phone size={17} aria-hidden="true" />}
       </span>

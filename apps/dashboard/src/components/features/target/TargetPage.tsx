@@ -42,7 +42,7 @@ import {
  * (`@clearcut/motion/meters`); text is ours (en / hi / mr).
  */
 
-const CARD = "rounded-[20px] border border-[var(--color-border-gray-subtle)] bg-white p-4";
+const CARD = "rounded-md border border-[var(--color-border-gray-subtle)] bg-white p-4";
 
 /* ───────────────────────── Meter card ───────────────────────── */
 

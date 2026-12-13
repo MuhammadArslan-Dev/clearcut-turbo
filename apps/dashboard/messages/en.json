@@ -617,7 +617,7 @@
     "breakdownLocked": "Subject-wise marks unlock after your first test.",
     "breakdownCorrect": "{correct} of {attempted} correct · {percent}% accuracy",
     "breakdownNotTested": "Not tested yet",
-    "breakdownNote": "Marks here = your accuracy × the subject’s marks (0 when nothing is correct). Your Cutoff Meter score above also adds a starting estimate — (correct + {correct}) ÷ (answers + {answers}) — for subjects with fewer than {enough} answers, so it can be higher than the total of these.",
+    "breakdownNote": "Marks here = your accuracy × the subject’s marks. It is 0 if nothing is correct. The Cutoff Meter score above adds a starting estimate for subjects with fewer than {enough} answers: (correct + {correct}) ÷ (answers + {answers}). So it can be higher than the total of these.",
     "goals": {
       "title": "Today’s goals",
       "sub": "Your next topic, a sectional test and a full-length test",

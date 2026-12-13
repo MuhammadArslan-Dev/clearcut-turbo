@@ -43,6 +43,7 @@ export default function AppDownloadWidget() {
 
   return (
     <AppDownloadCard
+      className="rounded-md"
       ariaLabel={th("appName")}
       badge={th("appBadge")}
       title={th("appTitle")}

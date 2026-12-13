@@ -102,7 +102,7 @@ export function ProfileQuickTiles({ activeTab, onTabChange, className }: Props &
   return (
     <div
       className={clsx(
-        "grid rounded-lg border border-[var(--border-gray-subtle)] bg-white p-1",
+        "grid rounded-md border border-[var(--border-gray-subtle)] bg-white p-1",
         tiles.length === 3 ? "grid-cols-3" : "grid-cols-2",
         className,
       )}
@@ -118,7 +118,7 @@ export function ProfileQuickTiles({ activeTab, onTabChange, className }: Props &
             onClick={() => handleClick(item)}
             aria-current={isActive ? "page" : undefined}
             className={clsx(
-              "mx-0.5 flex w-[calc(100%-0.25rem)] min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-xl px-0.5 py-1.5 active:opacity-70",
+              "mx-0.5 flex w-[calc(100%-0.25rem)] min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-sm px-0.5 py-1.5 active:opacity-70",
               isActive && "bg-[var(--color-primary-bg-soft)]",
             )}
           >
@@ -151,7 +151,7 @@ export default function SettingsSidebarNav({ activeTab, onTabChange }: Props) {
   return (
     <nav
       data-nav-no-indicator
-      className="overflow-hidden rounded-lg border border-[var(--border-gray-subtle)] bg-white md:rounded-none md:border-0"
+      className="overflow-hidden rounded-md border border-[var(--border-gray-subtle)] bg-white md:rounded-none md:border-0"
     >
       {LIST.map((item, i) => {
         const isActive = activeTab === item.tab;
