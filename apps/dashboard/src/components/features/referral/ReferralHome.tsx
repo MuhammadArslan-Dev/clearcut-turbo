@@ -147,7 +147,7 @@ function Hero({ summary }: { summary: ReferralSummary }) {
   const t = useTranslations("Referral");
   const offerCopy = useFriendOfferCopy(summary);
   return (
-    <section className="relative overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-5 text-white md:rounded-2xl md:p-8">
+    <section className="relative overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-5 pb-5 text-white md:rounded-xl md:p-8">
       {/* Lighter blue glow behind the picture (same treatment as the Learn banner). */}
       <span
         aria-hidden="true"
@@ -198,7 +198,7 @@ function Hero({ summary }: { summary: ReferralSummary }) {
 
 function RewardCard({ head, headClass, value, sub }: { head: string; headClass: string; value: string; sub: string }) {
   return (
-    <div className="overflow-hidden rounded-2xl bg-white">
+    <div className="overflow-hidden rounded-lg bg-white">
       <p className={`${headClass} px-3 py-1.5 body-small !font-bold text-white md:px-4 md:py-2`}>{head}</p>
       <div className="px-3 pt-2 pb-3 md:px-4 md:pt-3 md:pb-4">
         <p className="heading-large !font-extrabold text-surface-gray-normal">{value}</p>
