@@ -19,7 +19,7 @@ import type {
 type TrackCtx = Omit<MeterCtx, "surface" | "userId">;
 type Goal = NextTopicGoal | SectionalGoal | FullLengthGoal;
 
-const CARD = "rounded-[20px] border border-[var(--color-border-gray-subtle)] bg-white p-4";
+const CARD = "rounded-md border border-[var(--color-border-gray-subtle)] bg-white p-4";
 
 /** Same analytics vocabulary as the old plan rows (Cutoff Meter Action Clicked). */
 const ACTION_TYPE: Record<Goal["key"], CutoffMeterActionType> = {
