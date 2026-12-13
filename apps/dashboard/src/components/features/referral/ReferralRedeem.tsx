@@ -323,7 +323,7 @@ export default function ReferralRedeem() {
         <h2 className="mt-4 heading-large !font-extrabold text-surface-gray-normal">
           {rt("successTitle", { count: months })}
         </h2>
-        <div className="mt-4 rounded-2xl border border-[var(--border-gray-subtle)] bg-white px-3.5 text-left">
+        <div className="mt-4 rounded-md border border-[var(--border-gray-subtle)] bg-white px-3.5 text-left">
           {result.allocations.map((a, i) => (
             <div
               key={a.course_id}
@@ -438,7 +438,7 @@ export default function ReferralRedeem() {
     .filter(Boolean) as string[];
 
   const autopayNote = options.hidden.length > 0 && (
-    <p className="flex items-center gap-2 rounded-xl border border-dashed border-[var(--border-gray-subtle)] bg-white px-3 py-2.5 body-small text-surface-gray-muted">
+    <p className="flex items-center gap-2 rounded-md border border-dashed border-[var(--border-gray-subtle)] bg-white px-3 py-2.5 body-small text-surface-gray-muted">
       <Lock size={15} className="shrink-0" aria-hidden="true" />
       {rt("autopayNote", {
         count: hiddenNames.length || 1,
@@ -472,7 +472,7 @@ export default function ReferralRedeem() {
         {rt("title")}
       </h1>
       <div className="md:grid md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:items-start md:gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3 md:sticky md:top-4">
+        <div className="flex flex-col gap-4 md:sticky md:top-4">
           <SummaryCard
             available={available}
             used={used}
@@ -492,11 +492,11 @@ export default function ReferralRedeem() {
           <div className="hidden md:block">{autopayNote}</div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-5 md:mt-0 md:rounded-2xl md:border md:border-[var(--border-gray-subtle)] md:bg-white md:p-5">
+        <div className="mt-5 flex flex-col gap-5 md:mt-0 md:rounded-md md:border md:border-[var(--border-gray-subtle)] md:bg-white md:p-5">
           <section>
             <SectionPill>{rt("yourExams")}</SectionPill>
             {courseRows.length === 0 ? (
-              <div className="mt-2.5 rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4 text-center">
+              <div className="mt-3 rounded-md border border-[var(--border-gray-subtle)] bg-white p-4 text-center">
                 <p className="body-medium text-surface-gray-muted">
                   {rt("noCourses")}
                 </p>
@@ -510,7 +510,7 @@ export default function ReferralRedeem() {
                 )}
               </div>
             ) : (
-              <ul className="mt-2.5 grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
+              <ul className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                 {courseRows.map(card)}
               </ul>
             )}
@@ -519,10 +519,10 @@ export default function ReferralRedeem() {
           {newRows.length > 0 && (
             <section>
               <SectionPill>{rt("newExams")}</SectionPill>
-              <p className="mt-1.5 body-small text-surface-gray-muted">
+              <p className="mt-1 body-small text-surface-gray-muted">
                 {rt("newExamsSub")}
               </p>
-              <ul className="mt-2.5 grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
+              <ul className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                 {shownNew.map(card)}
               </ul>
               {!showAll && shownNew.length < newRows.length && (
@@ -705,7 +705,7 @@ function SummaryCard({
 }) {
   const rt = useTranslations("Referral.redeem");
   return (
-    <section className="relative -mx-4 -mt-4 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 pb-3.5 text-white md:mx-0 md:mt-0 md:rounded-2xl md:px-5 md:pt-5 md:pb-4">
+    <section className="relative -mx-4 -mt-4 overflow-hidden bg-[var(--color-brand-dark)] px-4 py-4 text-white md:mx-0 md:mt-0 md:rounded-md md:p-5">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,var(--color-brand)_0%,transparent_55%)] opacity-70 [mask-image:linear-gradient(to_bottom,transparent,black_72px)] md:[mask-image:none]"
@@ -735,7 +735,7 @@ function SummaryCard({
             {Array.from({ length: available }).map((_, i) => (
               <span
                 key={i}
-                className={`flex h-7 w-7 items-center justify-center rounded-lg border-2 ${i < used ? "border-[var(--color-success)] bg-[var(--color-success)] text-white" : "border-dashed border-white/60"}`}
+                className={`flex h-7 w-7 items-center justify-center rounded-sm border-2 ${i < used ? "border-[var(--color-success)] bg-[var(--color-success)] text-white" : "border-dashed border-white/60"}`}
               >
                 {i < used && <Check size={14} strokeWidth={3} />}
               </span>
@@ -771,16 +771,16 @@ function ChoiceCard({
 }) {
   const rt = useTranslations("Referral.redeem");
   return (
-    <section className="rounded-2xl border border-[var(--border-gray-subtle)] bg-white p-4">
+    <section className="rounded-md border border-[var(--border-gray-subtle)] bg-white p-4 md:p-5">
       <h2 className="heading-medium !font-bold text-surface-gray-normal">
         {rt("yourChoice")}
       </h2>
       {rows.length === 0 ? (
-        <p className="mt-2 rounded-xl bg-[var(--background-gray-subtle)] px-3 py-3 body-small text-surface-gray-muted">
+        <p className="mt-2 rounded-md bg-[var(--background-gray-subtle)] px-3 py-3 body-small text-surface-gray-muted">
           {rt("choiceEmpty")}
         </p>
       ) : (
-        <ul className="mt-2 rounded-xl border border-[var(--border-gray-subtle)] px-3">
+        <ul className="mt-2 rounded-md border border-[var(--border-gray-subtle)] px-3">
           {rows.map((r, i) => (
             <li
               key={r.key}
@@ -803,7 +803,7 @@ function ChoiceCard({
         </ul>
       )}
       {used > 0 && left > 0 && (
-        <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--color-highlight-yellow-bg)] px-3 py-2 body-small !font-bold text-[var(--color-highlight-yellow-text)]">
+        <p className="mt-3 flex items-center gap-2 rounded-md bg-[var(--color-highlight-yellow-bg)] px-3 py-2 body-small !font-bold text-[var(--color-highlight-yellow-text)]">
           <Gift size={15} className="shrink-0" aria-hidden="true" />
           {rt("savedForLater", { count: left })}
         </p>
@@ -838,7 +838,7 @@ function ExamCard({
 }) {
   return (
     <li
-      className={`flex items-center gap-3 rounded-2xl border-[1.5px] p-3 transition-colors ${months ? "border-brand bg-[var(--color-primary-bg-soft)]" : "border-[var(--border-gray-subtle)] bg-white"}`}
+      className={`flex items-center gap-3 rounded-md border-[1.5px] p-3 transition-colors ${months ? "border-brand bg-[var(--color-primary-bg-soft)]" : "border-[var(--border-gray-subtle)] bg-white"}`}
     >
       <ExamLogo src={row.logo} />
       <div className="min-w-0 flex-1">
@@ -1023,8 +1023,8 @@ function PaperChooser({
           ) : loading ? (
             <div className="flex flex-col gap-2 pb-2">
               <Skeleton className="h-5 w-40 rounded" />
-              <Skeleton className="h-12 w-full rounded-lg" />
-              <Skeleton className="h-12 w-full rounded-lg" />
+              <Skeleton className="h-12 w-full rounded-md" />
+              <Skeleton className="h-12 w-full rounded-md" />
             </div>
           ) : (
             groupsToShow(levels, path).map(({ depth, options }) => {
