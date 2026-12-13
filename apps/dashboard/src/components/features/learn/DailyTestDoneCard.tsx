@@ -42,7 +42,7 @@ export default function DailyTestDoneCard({
 
   return (
     <section
-      className="relative flex items-stretch rounded-md border border-[var(--color-border-gray-subtle)] bg-white"
+      className="relative flex items-stretch rounded-2xl border border-[var(--color-border-gray-subtle)] bg-white"
       data-testid="daily-test-done"
       aria-label={th("o12DoneTitle")}
     >

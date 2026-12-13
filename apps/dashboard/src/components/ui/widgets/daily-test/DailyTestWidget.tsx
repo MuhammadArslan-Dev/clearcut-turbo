@@ -112,7 +112,7 @@ export default function DailyTestWidget({ priority = false }: {
   return (
     <section
       className={clsx(
-        "relative rounded-md bg-white",
+        "relative rounded-2xl bg-white",
         priority ? "mt-2 border-[1.5px] border-brand/40" : "border border-[var(--color-border-gray-subtle)]",
       )}
       data-testid="daily-test-ticket"
@@ -142,7 +142,7 @@ export default function DailyTestWidget({ priority = false }: {
           (same as the exam ticket on the Exams tab). */}
       <TicketTear lineClassName="border-brand/20" className="px-4 pt-3 pb-4">
         {setupLocked ? (
-          <div className="flex items-center justify-center gap-2 rounded-md bg-white px-3 py-4 text-center" data-testid="daily-test-setup-locked">
+          <div className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-4 text-center" data-testid="daily-test-setup-locked">
             <Lock size={18} className="shrink-0 text-surface-gray-muted" aria-hidden="true" />
             <p className="body-medium text-surface-gray-muted">{t("widget.setupLocked")}</p>
           </div>
@@ -182,7 +182,7 @@ export default function DailyTestWidget({ priority = false }: {
 
 function Chip({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
-    <span className={`body-xsmall inline-flex items-center gap-1 rounded-md px-2 py-1 !font-semibold text-surface-gray-subtle ${LEARN_SOFT}`}>
+    <span className={`body-xsmall inline-flex items-center gap-1 rounded-lg px-2 py-1 !font-semibold text-surface-gray-subtle ${LEARN_SOFT}`}>
       {icon}
       {text}
     </span>
