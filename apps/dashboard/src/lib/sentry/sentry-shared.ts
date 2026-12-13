@@ -102,6 +102,9 @@ export const IGNORE_ERRORS: (string | RegExp)[] = [
   /webkit\.messageHandlers/,
   "_AutofillCallbackHandler",
   "instantSearchSDKJSBridgeClearHighlight",
+  // The browser skips a view transition (the mobile page slide) when the page goes to the background while it runs, e.g.
+  // the app is switched away right after a tap. The navigation itself has already completed; only the animation is dropped.
+  /Transition was aborted because of invalid state\. Document hidden/,
 ];
 
 /** Third-party scripts we cannot fix and do not want reports from. */
