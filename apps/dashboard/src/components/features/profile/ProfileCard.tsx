@@ -93,7 +93,7 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
     <div className="w-full pb-6">
       {/* ===== Identity header: deep blue, edge to edge under the phone app bar ===== */}
       <section
-        className={`relative -mx-3 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 text-white md:mx-0 md:rounded-2xl md:px-6 md:py-5 ${
+        className={`relative -mx-3 overflow-hidden bg-[var(--color-brand-dark)] px-4 pt-4 text-white md:mx-0 md:rounded-md md:px-6 md:py-5 ${
           percent < 100 ? "pb-12" : "pb-5"
         }`}
       >
@@ -262,7 +262,7 @@ function ProfileCard({ profile, loading = false }: ProfileCardProps) {
 function ProfileCardSkeleton() {
   return (
     <div className="w-full pb-6">
-      <div className="-mx-3 flex items-center gap-4 bg-[var(--color-brand-dark)] px-4 pt-4 pb-12 md:mx-0 md:rounded-2xl md:px-6 md:py-5">
+      <div className="-mx-3 flex items-center gap-4 bg-[var(--color-brand-dark)] px-4 pt-4 pb-12 md:mx-0 md:rounded-md md:px-6 md:py-5">
         <span className="h-[76px] w-[76px] shrink-0 rounded-full bg-white/20 md:h-20 md:w-20" />
         <span className="flex-1 space-y-2">
           <span className="block h-5 w-2/5 rounded bg-white/20" />
