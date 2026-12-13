@@ -13,9 +13,20 @@ export type AccountEventName =
   | 'Saved Images Deleted'
   // Phase 163: referral. No older event fits sharing an invite or using its reward.
   | 'Referral Link Shared'
-  | 'Referral Months Redeemed';
+  | 'Referral Months Redeemed'
+  // Referral banner on Learn: nothing older covers seeing / tapping it (the banner opens Refer & earn, no share button).
+  | 'Referral Banner Viewed'
+  | 'Referral Banner Tapped';
 
 // --- Payloads ---
+
+/** `slot`: where Learn put the banner (top = right under the course card, after_test = right under Today's test). */
+export interface ReferralBannerPayload {
+  place: 'learn_banner' | 'meter_zone';
+  slot: 'top' | 'after_test';
+  user_type: 'sub' | 'one' | 'free';
+  todays_test_done: boolean;
+}
 
 export interface AccountEventPayloads {
   'Referral Link Shared': {
@@ -23,6 +34,9 @@ export interface AccountEventPayloads {
     place: 'referral_page' | 'referral_progress' | 'referral_redeem' | 'learn_banner' | 'payment_success' | 'meter_zone';
     user_type: 'sub' | 'one' | 'free';
   };
+
+  'Referral Banner Viewed': ReferralBannerPayload;
+  'Referral Banner Tapped': ReferralBannerPayload;
 
   'Referral Months Redeemed': {
     months: number;

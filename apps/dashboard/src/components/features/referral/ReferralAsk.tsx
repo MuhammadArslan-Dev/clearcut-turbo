@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronRight, Gift, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -9,6 +9,8 @@ import { claimAsk, markProgramOff, recentZoneUp, type AskPlace } from "@/lib/ref
 import { ShareButtons } from "./InvitePanel";
 import { useReferralSummary } from "./hooks/useReferral";
 import { friendOfferAmount } from "@/lib/payment/referralPrice";
+import { trackEvent } from "@/lib/analytics/browser";
+import type { ReferralSlot } from "./hooks/useReferralSlot";
 
 /**
  * Phase 163 (R9): the referral asks — design 1A (Learn, under Today's Free
@@ -21,7 +23,19 @@ import { friendOfferAmount } from "@/lib/payment/referralPrice";
 /** Banner artwork (client-approved 2026-12-06, ChatGPT illustration, 288px WebP). */
 const BANNER_ART: string | null = "/images/referral/refer-students.webp";
 
-export default function ReferralAsk({ place }: { place: AskPlace }) {
+export default function ReferralAsk({
+  place,
+  slot,
+  testDone = false,
+  hold = false,
+}: {
+  place: AskPlace;
+  /** Learn only: where the page put the banner (analytics) and whether today's test is done. */
+  slot?: ReferralSlot;
+  testDone?: boolean;
+  /** Learn only: render nothing yet (the page is still working out the slot). */
+  hold?: boolean;
+}) {
   const t = useTranslations("Referral");
   const at = useTranslations("Referral.ask");
   const { user } = useAuth();
@@ -42,7 +56,20 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
     if (uid && summary && !summary.is_active) markProgramOff(uid);
   }, [uid, summary]);
 
-  if (!eligible || !summary || !summary.is_active) return null;
+  const shown = !hold && eligible && !!summary && summary.is_active;
+  const viewedSent = useRef(false);
+  useEffect(() => {
+    if (!shown || !summary || place !== "learn" || !slot || viewedSent.current) return;
+    viewedSent.current = true;
+    trackEvent("Referral Banner Viewed", {
+      place: variant === "zone" ? "meter_zone" : "learn_banner",
+      slot,
+      user_type: summary.user_type,
+      todays_test_done: testDone,
+    });
+  }, [shown, summary, place, slot, variant, testDone]);
+
+  if (!shown || !summary) return null;
 
   const { reward_days: days } = summary.offer;
   const offer = friendOfferAmount(summary.offer.friend_offer, summary.offer.friend_discount_rupees);
@@ -59,7 +86,16 @@ export default function ReferralAsk({ place }: { place: AskPlace }) {
       <section aria-label={t("title")} className="relative">
         <Link
           href="/dashboard/referral"
-          className="group relative flex min-h-[132px] items-stretch gap-2 overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] p-4 pr-2 text-white no-underline md:min-h-[150px] md:p-5 md:pr-4"
+          onClick={() => {
+            if (slot)
+              trackEvent("Referral Banner Tapped", {
+                place: analyticsPlace === "meter_zone" ? "meter_zone" : "learn_banner",
+                slot,
+                user_type: summary.user_type,
+                todays_test_done: testDone,
+              });
+          }}
+          className="group relative flex min-h-[132px items-stretch gap-2 overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] p-4 pr-2 text-white no-underline md:min-h-[150px] md:p-5 md:pr-4"
         >
           {/* Lighter blue glow behind the picture (approved GPT banner design). */}
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_55%,var(--color-brand)_0%,transparent_58%)] opacity-70" />
