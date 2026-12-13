@@ -210,12 +210,12 @@ function LimitCard({ summary }: { summary: ReferralSummary }) {
   const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 100;
 
   return (
-    <div className="rounded-md border border-[var(--border-gray-subtle)] bg-white p-3.5">
+    <div className="rounded-md border border-[var(--border-gray-subtle)] bg-white p-4 md:p-5">
       <span className="inline-flex items-center rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1 body-small !font-bold text-[var(--color-highlight-yellow-text)]">
         {pt("capBadge")}
       </span>
-      <p className="mt-2 body-large !font-bold text-surface-gray-normal">{pt("capTitle", { used, limit })}</p>
-      <div className="mt-2.5 flex items-center gap-3">
+      <p className="mt-2.5 body-large !font-bold text-surface-gray-normal">{pt("capTitle", { used, limit })}</p>
+      <div className="mt-3 flex items-center gap-3">
         <div
           className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--background-gray-subtle)]"
           role="progressbar"
@@ -229,7 +229,7 @@ function LimitCard({ summary }: { summary: ReferralSummary }) {
           {used}/{limit}
         </span>
       </div>
-      <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1.5 body-small !font-bold text-[var(--color-highlight-yellow-text)]">
+      <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-yellow-bg)] px-3 py-1.5 body-small !font-bold text-[var(--color-highlight-yellow-text)]">
         <Save size={15} aria-hidden="true" />
         {pt("capSaved", { count: summary.saved.length })}
       </span>

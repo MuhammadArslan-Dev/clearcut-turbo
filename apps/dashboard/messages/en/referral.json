@@ -75,8 +75,8 @@
     "countdown": "{h}h {m}m",
     "why48Title": "Why {hours} hours?",
     "why48Body": "We wait in case your friend cancels. If they keep their plan, 1 free month is added automatically.",
-    "capBadge": "LIMIT REACHED",
-    "capTitle": "{used} of {limit} this month — next ones are saved",
+    "capBadge": "MONTHLY LIMIT REACHED",
+    "capTitle": "{used} of {limit} free months earned this month. New ones are saved for later.",
     "capBody": "Max {limit} free months in a month. Friends who pay now still count — their months are kept for next month.",
     "friendsTitle": "Friends",
     "friendsSub": "{count, plural, one {# joined with your link} other {# joined with your link}}",
@@ -111,7 +111,7 @@
       "paid": "paid",
       "earned": "earned"
     },
-    "capSaved": "{count} saved for next month",
+    "capSaved": "{count} saved for later",
     "filter": {
       "all": "All",
       "not_paid": "Not paid",
