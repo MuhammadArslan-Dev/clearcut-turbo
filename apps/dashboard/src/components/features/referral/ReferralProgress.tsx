@@ -78,7 +78,7 @@ export default function ReferralProgress() {
         {capReached && <LimitCard summary={summary} />}
       </div>
 
-      <section className="mt-6 md:mt-0 md:rounded-md md:border md:border-[var(--border-gray-subtle)] md:bg-white md:p-5">
+      <section className="mt-6 md:mt-0 md:rounded-md md:border md:border-[var(--border-gray-subtle)] md:bg-white md:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="heading-large !font-bold text-surface-gray-normal">{pt("friendsTitle")}</h2>
@@ -262,7 +262,7 @@ function FriendsSection({ summary }: { summary: ReferralSummary }) {
   return (
     <>
       {chips.length > 1 && (
-        <div role="group" aria-label={pt("filterLabel")} className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+        <div role="group" aria-label={pt("filterLabel")} className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
           {chips.map((c) => {
             const on = c.key === filter;
             return (
@@ -291,7 +291,7 @@ function FriendsList({ summary, filter, onCounts }: { summary: ReferralSummary; 
   const pt = useTranslations("Referral.progress");
 
   return (
-    <div className="mt-3 rounded-md border border-[var(--border-gray-subtle)] bg-white px-3.5">
+    <div className="mt-4 rounded-md border border-[var(--border-gray-subtle)] bg-white px-3.5 md:rounded-none md:border-0 md:px-0">
       {Array.from({ length: pages }).map((_, i) => (
         <FriendsChunk key={i} page={i + 1} filter={filter} summary={summary} onLastPage={setLastPage} onCounts={i === 0 ? onCounts : undefined} />
       ))}
@@ -406,7 +406,7 @@ function FriendRow({ friend, summary, first }: { friend: ReferralFriend; summary
   }
 
   return (
-    <div className={`flex items-center gap-3 py-3 ${first ? "" : "border-t border-[var(--border-gray-subtle)]"}`}>
+    <div className={`flex items-center gap-3 py-3.5 ${first ? "" : "border-t border-[var(--border-gray-subtle)]"}`}>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-bg-soft)] body-medium !font-bold text-brand">
         {friend.name ? initials : <Phone size={17} aria-hidden="true" />}
       </span>
