@@ -135,8 +135,8 @@ export default function LearnPage() {
   // Client 2026-12-13: the referral banner follows what the learner did today (phones only; desktop keeps its column).
   // Orders use gaps (10, 20, ...) so it can sit between the course card and Today's test (15) or right under the
   // test (25); until the daily-test history is known it is held back (no jump).
-  const referral = useReferralSlot();
-  const referralOrder = referral.slot === "top" ? "order-[15]" : "order-[25]";
+  const referralSlot = useReferralSlot();
+  const referralOrder = referralSlot === "top" ? "order-[15]" : "order-[25]";
   // Phase 155 (Option 12): the same rule for each single-card wrapper.
   const widgetVisibility = onAddExamSlide ? "hidden md:block" : "";
 
@@ -216,7 +216,7 @@ export default function LearnPage() {
                             Phone order: course 10, test 20, goals 30, streak 40, exam mode 60, app 70; REFERRAL moves with
                             the learner (client 2026-12-13: 15 once today's test is done, 25 until then). The whole banner opens Refer & earn; renders nothing when it may not show. */}
                         <div className={`${referralOrder} min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
-                          <ReferralAsk place="learn" slot={referral.slot} testDone={referral.testDone} hold={!referral.ready} />
+                          <ReferralAsk place="learn" slot={referralSlot} />
                         </div>
                       </>
                     )}

@@ -20,12 +20,11 @@ export type AccountEventName =
 
 // --- Payloads ---
 
-/** `slot`: where Learn put the banner (top = right under the course card, after_test = right under Today's test). */
+/** `slot`: where Learn put the banner (top = under the course card, today's test done; after_test = under Today's test). */
 export interface ReferralBannerPayload {
   place: 'learn_banner' | 'meter_zone';
   slot: 'top' | 'after_test';
   user_type: 'sub' | 'one' | 'free';
-  todays_test_done: boolean;
 }
 
 export interface AccountEventPayloads {

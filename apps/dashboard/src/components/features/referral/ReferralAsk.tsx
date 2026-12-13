@@ -26,15 +26,11 @@ const BANNER_ART: string | null = "/images/referral/refer-students.webp";
 export default function ReferralAsk({
   place,
   slot,
-  testDone = false,
-  hold = false,
 }: {
   place: AskPlace;
-  /** Learn only: where the page put the banner (analytics) and whether today's test is done. */
-  slot?: ReferralSlot;
-  testDone?: boolean;
-  /** Learn only: render nothing yet (the page is still working out the slot). */
-  hold?: boolean;
+  /** Learn only: where the page put the banner (sent with the Viewed / Tapped events). null = the page is still
+   *  working it out, render nothing yet; undefined = not slotted (no events). */
+  slot?: ReferralSlot | null;
 }) {
   const t = useTranslations("Referral");
   const at = useTranslations("Referral.ask");
@@ -56,18 +52,14 @@ export default function ReferralAsk({
     if (uid && summary && !summary.is_active) markProgramOff(uid);
   }, [uid, summary]);
 
-  const shown = !hold && eligible && !!summary && summary.is_active;
+  const bannerPlace = variant === "zone" ? "meter_zone" : "learn_banner";
+  const shown = slot !== null && eligible && !!summary && summary.is_active;
   const viewedSent = useRef(false);
   useEffect(() => {
-    if (!shown || !summary || place !== "learn" || !slot || viewedSent.current) return;
+    if (!shown || !summary || !slot || place !== "learn" || viewedSent.current) return;
     viewedSent.current = true;
-    trackEvent("Referral Banner Viewed", {
-      place: variant === "zone" ? "meter_zone" : "learn_banner",
-      slot,
-      user_type: summary.user_type,
-      todays_test_done: testDone,
-    });
-  }, [shown, summary, place, slot, variant, testDone]);
+    trackEvent("Referral Banner Viewed", { place: bannerPlace, slot, user_type: summary.user_type });
+  }, [shown, summary, slot, place, bannerPlace]);
 
   if (!shown || !summary) return null;
 
@@ -77,7 +69,7 @@ export default function ReferralAsk({
     variant === "zone" ? at("zoneTitle") : variant === "payment" ? t("heroLine.sub") : t(`heroLine.${summary.user_type}`);
   const subKey = variant === "zone" ? "zoneSub" : variant === "payment" ? "paymentSub" : "learnSub";
   const sub = offer.kind === "flat" ? at(subKey, { amount: offer.amount, days }) : t(`special.${subKey}`, { days });
-  const analyticsPlace = variant === "zone" ? "meter_zone" : variant === "payment" ? "payment_success" : "learn_banner";
+  const analyticsPlace = variant === "payment" ? "payment_success" : bannerPlace;
 
   // Learn (client 2026-12-06): a banner, no close button; the whole banner opens Refer & earn.
   // How often it shows is still decided by claimAsk (lib/referral/askState.ts).
@@ -86,16 +78,8 @@ export default function ReferralAsk({
       <section aria-label={t("title")} className="relative">
         <Link
           href="/dashboard/referral"
-          onClick={() => {
-            if (slot)
-              trackEvent("Referral Banner Tapped", {
-                place: analyticsPlace === "meter_zone" ? "meter_zone" : "learn_banner",
-                slot,
-                user_type: summary.user_type,
-                todays_test_done: testDone,
-              });
-          }}
-          className="group relative flex min-h-[132px items-stretch gap-2 overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] p-4 pr-2 text-white no-underline md:min-h-[150px] md:p-5 md:pr-4"
+          onClick={() => slot && trackEvent("Referral Banner Tapped", { place: bannerPlace, slot, user_type: summary.user_type })}
+          className="group relative flex min-h-[132px] items-stretch gap-2 overflow-hidden rounded-2xl bg-[var(--color-brand-dark)] p-4 pr-2 text-white no-underline md:min-h-[150px] md:p-5 md:pr-4"
         >
           {/* Lighter blue glow behind the picture (approved GPT banner design). */}
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_55%,var(--color-brand)_0%,transparent_58%)] opacity-70" />
