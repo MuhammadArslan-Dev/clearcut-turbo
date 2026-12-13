@@ -82,7 +82,7 @@ function PaymentHistoryTable({
   };
 
   return (
-    <div className="w-full bg-white border border-gray-200 rounded-lg overflow-hidden">
+    <div className="w-full bg-white border border-gray-200 rounded-md overflow-hidden">
       {/* ---------------- Desktop ---------------- */}
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm">

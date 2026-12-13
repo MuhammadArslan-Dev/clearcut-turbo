@@ -43,7 +43,7 @@ export default function SettingNav({ activeTab, onTabChange, showIdentity = fals
   }
 
   return (
-    <aside className="space-y-3 rounded-2xl bg-white p-3">
+    <aside className="space-y-3 rounded-md bg-white p-3">
       <ProfileQuickTiles activeTab={activeTab} onTabChange={change} />
       <SettingsSidebarNav activeTab={activeTab} onTabChange={change} />
       <MenuFooter />

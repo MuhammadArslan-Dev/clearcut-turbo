@@ -2,7 +2,7 @@ import React from 'react'
 
 export default function PaymentHistorySkeleton() {
   return (
-    <div className="w-full bg-white border border-gray-200 rounded-lg overflow-hidden animate-pulse">
+    <div className="w-full bg-white border border-gray-200 rounded-md overflow-hidden animate-pulse">
       <div className="px-4 py-3 bg-gray-100 grid grid-cols-6 gap-4">
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="h-4 bg-gray-300 rounded" />

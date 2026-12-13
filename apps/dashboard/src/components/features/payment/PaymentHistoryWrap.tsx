@@ -135,7 +135,7 @@ export default function PaymentHistoryWrap({ onSwitchTab }: { onSwitchTab?: (tab
         {statCards.map(({ key, Icon, value, caption }) => (
           <div
             key={key}
-            className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4"
+            className="flex items-center gap-3 rounded-md border border-gray-200 bg-white p-4"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-subtle)]">
               <Icon size={20} color="var(--color-brand)" />
