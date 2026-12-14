@@ -110,12 +110,12 @@ export default function PlanTicketCard({
 
   return (
     <section
-      className={clsx("relative rounded-md border border-[var(--color-success)]/40 bg-white", className)}
+      className={clsx("relative rounded-[12px] border border-[var(--color-success)]/40 bg-white", className)}
       data-testid="plan-ticket"
       aria-label={t("o12PayTitle", { exam })}
     >
       <div className="flex items-stretch">
-        <div className="-mt-px -ml-px flex w-[76px] shrink-0 flex-col items-center justify-center rounded-tl-2xl bg-gradient-to-br from-[var(--color-success)] to-[var(--color-success-strong)] py-3 text-center text-white">
+        <div className="-mt-px -ml-px flex w-[76px] shrink-0 flex-col items-center justify-center rounded-tl-[11px] bg-gradient-to-br from-[var(--color-success)] to-[var(--color-success-strong)] py-3 text-center text-white">
           <TicketStubLines top={t("o12StubFrom")} value={`₹${monthly}`} bottom={t("o12StubMonth")} valueClassName="heading-xlarge" />
         </div>
         <div className="min-w-0 flex-1 py-3.5 pr-3.5 pl-4">
