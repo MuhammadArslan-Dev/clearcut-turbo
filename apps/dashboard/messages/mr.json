@@ -401,6 +401,8 @@
     "meterCutoff": "कटऑफ {pass}",
     "meterRange": "श्रेणी ±{band}",
     "meterRangeTests": "श्रेणी ±{band} · {tests} टेस्टवर आधारित",
+    "meterGain": "सर्वात जास्त गुण येथून: {sections}",
+    "meterPlan": "अभ्यासाची योजना: {status, select, on_track {वेळेवर} slightly_behind {थोडे मागे} revision {उजळणीची वेळ} other {खूप मागे}}. परीक्षेला {days} दिवस, {chapters} प्रकरणे बाकी.",
     "meterCooled": "{marks} गुण थंडावले · एका टेस्टने परत",
     "meterChange": "मागील टेस्टपासून {change}",
     "examFinalWeek": "{days, plural, =0 {परीक्षा आज} one {परीक्षेला # दिवस} other {परीक्षेला # दिवस}}",

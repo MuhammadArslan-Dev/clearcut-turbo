@@ -4,7 +4,7 @@
 **Repos:** BE (DecisionService, revision, daily test selection) · CM (Learn page card) · RN (same WebView) · n8n (evening reminder)
 **Branch:** BE `phase-158-todays-plan-backend` (Part 1 + Part 2 backend, unpushed) · CM `phase-158-part2-plan-card` (unpushed)
 **Created / start date:** 2026-12-04
-**Status:** In Review (Parts 1 and 2 built, tested locally, NOT merged / pushed / deployed; backend flag `TODAYS_PLAN_ENABLED` is off in production, so learners see nothing). Part 3 (adaptive daily test), the n8n reminder and the revision / mistakes screens are not started.
+**Status:** In Review (Parts 1 and 2 built, tested locally, NOT merged / pushed / deployed; backend flag `TODAYS_PLAN_ENABLED` is off in production, so learners see nothing). Part 3 is split: the adaptive daily test is DONE (phase 167, live for everyone) and the evening reminder is DONE (the daily-task reminder already goes out, 09:00 and 20:30 IST). STILL PENDING: the revision screen and the "yesterday's mistakes" screen (not started).
 
 > Smart Learning plan sections 5, 6 and 8 (Today's plan, the client's addition).
 
@@ -25,8 +25,9 @@ A student opens the app and has to decide what to do. Goal: every morning each u
 - [ ] Budget = median daily minutes of the last 14 days (15 for new users, cap 45); fill tasks in score order until the budget is used; "Bonus: 10 aur sawaal" after all done.
 - [ ] `DecisionService::todaysPlan(user, course)` built nightly, updated on task completion; API `GET /v2/learn/todays-plan`; every decision logged (user, tasks, reasons, version).
 - [ ] Learn page "Aaj ka plan" card: tasks with minutes, tick when done, "kyun" line; reuse `TodayGoalsCard` patterns and `LEARN_CARD`; en/hi/mr.
-- [ ] Adaptive daily test (A/B, GrowthBook `dash_all_adaptive_daily_202612`): 20 / 50 / 30 mix, questions picked so expected correct (Elo) is 0.65-0.75; no repeat within 30 days except revision.
-- [ ] n8n evening reminder at the user's usual hour if 0 tasks done (uses the phase 129 notification row, one row per message).
+- [x] DONE as phase 167 (merged, ON by default for every learner; env kept only as a kill switch): Adaptive daily test (A/B, GrowthBook `dash_all_adaptive_daily_202612`): 20 / 50 / 30 mix, questions picked so expected correct (Elo) is 0.65-0.75; no repeat within 30 days except revision.
+- [x] CLOSED, not built as written (2026-12-14, user): the daily-task reminder already sent by n8n (morning 09:00 IST, "missed" 20:30 IST, HTET only) covers it. No separate plan-based reminder.
+- [ ] **PENDING (not started):** revision screen (Leitner boxes) and "yesterday's mistakes" screen. Until they exist, the `revision`, `review_mistakes` and `bonus` rows stay off (`plan.disabled_tasks`); turn them on when the screens ship.
 
 ## 4. Progress / completed changes
 - 2026-12-04: plan written; draft of Today's plan approved by the user (in the HTML plan, section 8).
@@ -44,8 +45,8 @@ A student opens the app and has to decide what to do. Goal: every morning each u
 | 2026-12-09 | Rows without a real screen (revision, review_mistakes, bonus) | Switched off until the screens exist (me, user approved the direction); config `plan.disabled_tasks` |
 | 2026-12-09 | Free Test row: hand tick or live? | Live from `daily_test_attempts`, no hand tick (me, user approved) |
 | 2026-12-09 | Extra info on the card | Time today vs budget, streak, cutoff gap, weak-chapter mastery (user: "theek hai, banao"); revision due count / yesterday compare / "+marks earned" / tomorrow preview left for later |
-| | 🛑 D2 Daily test: same test for everyone (leaderboard) + an extra adaptive set, or fully personal? | |
-| | 🛑 D3 Evening reminder channel (push only / WhatsApp too) and quiet hours | |
+| 2026-12-14 | D2 Daily test: shared or personal? | Settled by phase 167: personal question list per attempt, shared-list fallback on any failure (user) |
+| 2026-12-14 | D3 Evening reminder channel and quiet hours | Closed: the existing daily-task reminder is used (push, 09:00 and 20:30 IST) (user) |
 
 ## 6. Blockers / risks
 - ⚠️ Daily test is shared and counted in the Cutoff Meter and free credits (CC-196): an adaptive test must keep the credit rules and scoring identical.
@@ -65,7 +66,7 @@ None. One table (`user_question_reviews`), one plan table or cache, GrowthBook f
 ## 9. Next steps
 1. User checks the card locally and approves (nothing is merged or pushed before that).
 2. Then: merge CM, push BE, and before the BE push confirm the production prerequisites (migrations for `user_question_reviews` / `plan_cursors`, `plan:build` in the Coolify scheduler, flag stays OFF until the user says go). Pushing main auto-deploys.
-3. Part 3: revision and "yesterday's mistakes" screens (then re-enable those rows), adaptive daily test (A/B), n8n evening reminder (D2, D3 still open).
+3. Part 3, what is left: revision and "yesterday's mistakes" screens (then re-enable those rows). Adaptive daily test = done (phase 167). Evening reminder = closed, covered by the daily-task reminder (2026-12-14).
 4. Open items: weak-chapter practice is not tracked, so those rows are still hand-ticked; no analytics event for plan taps yet (reuse `Content Started` with `source: todays_plan_card` + `task_key`, per the reuse-existing-events rule); real-device / RN WebView check.
 
 ## 10. Part 2b — client feedback 2026-12-10 (plan, awaiting user go)

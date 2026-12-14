@@ -31,6 +31,7 @@ import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChi
 import { DrawerSheet } from "../Sheets/DrawerSheet";
 import { useBackHandler } from "@/hooks/Global/useBackHandler";
 import ReportSummary from "./ReportSummary";
+import TestHabits from "./TestHabits";
 import { useTranslations } from "next-intl";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
@@ -101,6 +102,9 @@ export default function ExamReportSheet() {
     [currentSection],
   );
 
+
+  // Every section's questions in paper order: the habits look at the whole test, not the section on screen.
+  const allQuestions = useMemo(() => sections.flatMap((s: any) => s.questions ?? []), [sections]);
 
   const hasMultipleTranslations = useMemo(
     () => questions.some((q: any) => (q?.question?.translations?.length ?? 0) > 1),
@@ -259,11 +263,16 @@ export default function ExamReportSheet() {
                 <div>
                   {activeTab === "summary" && (
                     resultData && (
-                      <ReportSummary
-                        data={resultData}
-                        label={tMotion(resultKind)}
-                        totalMinutes={Number(exam?.total_duration_seconds) > 0 ? Number(exam?.total_duration_seconds) / 60 : null}
-                      />
+                      <>
+                        <ReportSummary
+                          data={resultData}
+                          label={tMotion(resultKind)}
+                          totalMinutes={Number(exam?.total_duration_seconds) > 0 ? Number(exam?.total_duration_seconds) / 60 : null}
+                        />
+                        <div className="px-4 pb-4 md:px-6">
+                          <TestHabits questions={allQuestions} />
+                        </div>
+                      </>
                     )
                   )}
 

@@ -92,6 +92,8 @@ export interface DailyTestStartResponse {
 
 export interface DailyTestResultQuestion extends DailyTestQuestion {
   selected_option: number | null;
+  /** Seconds the learner spent on it; null / missing when no time was sent (older app, old attempt). */
+  time_spent?: number | null;
   correct_option: number;
   is_correct: boolean;
   explanation: string | null;
@@ -196,10 +198,12 @@ export async function submitDailyTest(
   answers: Record<number, number>,
   /** Language the questions were shown in — the scorer uses that language's answer key. */
   locale?: string,
+  /** Seconds spent per question {question_id: seconds} (phase 160-3); only for the habits block on the result. */
+  times?: Record<number, number>,
 ): Promise<{ data: DailyTestResult }> {
   return apiFetch<{ data: DailyTestResult }>(
     `${dtTest(courseId, testId)}/attempts/${encodeURIComponent(attemptId)}/submit`,
-    { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ answers, locale }) },
+    { method: "POST", headers: jsonHeaders(), body: JSON.stringify({ answers, locale, times }) },
   );
 }
 

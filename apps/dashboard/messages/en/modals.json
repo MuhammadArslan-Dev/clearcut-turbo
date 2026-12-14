@@ -256,6 +256,13 @@
       "takenOf": "taken of {total} min",
       "sections": "Marks by section"
     },
+    "habits": {
+      "title": "Your test habits",
+      "rushedWrong": "{count, plural, one {# wrong answer} other {# wrong answers}} came in under {sec} seconds. Read every option before you pick.",
+      "slowWrong": "{count, plural, one {# question} other {# questions}} took more than {sec} seconds and still went wrong. Mark them and come back at the end.",
+      "lateSkips": "You left {count} of the last {total} questions blank. Keep a few minutes for the end.",
+      "sameWrongOption": "{count} of your {wrong} wrong answers were option {option}. Check that you are not guessing the same option."
+    },
     "distribution": {
       "title": "Answer Distribution",
       "subtitle": "Breakdown of your correct, incorrect & skipped answers",
