@@ -25,6 +25,8 @@ import { usePaywallsStore } from "@/components/features/PayWalls/usePaywallsStor
 import { parseFreeCreditsLock, type FreeCreditsLock } from "@/lib/api/freeCredits";
 import { useFreeCreditsAbandonBeacon } from "@/components/features/free-credits/useFreeCreditsAbandonBeacon";
 import { useEnrollmentForCourse } from "@/components/features/daily-tests/hooks/useEnrollmentForCourse";
+import { useQuestionTimes } from "@/components/features/daily-tests/hooks/useQuestionTimes";
+import TestHabits from "@/components/features/exam-report/TestHabits";
 import DailyTestReviewRow, { type ReviewStatus } from "@/components/features/daily-tests/DailyTestReviewRow";
 import { getOutcome } from "@clearcut/motion/test/flow";
 import { scoringToResultData } from "@/lib/api/scoring";
@@ -422,6 +424,9 @@ export default function DailyTestAttemptPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeAttemptId, introDone]);
 
+  // Seconds per question for the habits block on the result (counts only while a question is on screen).
+  const questionTimes = useQuestionTimes(currentQuestion?.question_id ?? null, state.phase === "attempting" && introDone && !submitting);
+
   const handleSubmit = useCallback(
     async (finalAnswers?: Record<number, number>, reason: "manual" | "time_up" = "manual") => {
       if (state.phase !== "attempting") return;
@@ -429,7 +434,7 @@ export default function DailyTestAttemptPage() {
       setSubmitDone(false);
       setSubmitPhase("running");
       try {
-        const res = await submitDailyTest(courseId, testId, state.attemptId, finalAnswers ?? answers, activeLocale);
+        const res = await submitDailyTest(courseId, testId, state.attemptId, finalAnswers ?? answers, activeLocale, questionTimes());
         const picked = Object.keys(finalAnswers ?? answers).length;
         trackLiteTestSubmitted(analyticsBase(state.attemptId, state.questions.length, state.sectionName, state.adaptive), {
           correct: res.data.score,
@@ -464,7 +469,7 @@ export default function DailyTestAttemptPage() {
         setSubmitting(false);
       }
     },
-    [state, answers, analyticsBase, activeLocale, invalidateDailyTestExams, invalidateDailyTestHistory, invalidateDailyTestAttempts, setCachedResult, courseId, testId, queryClient, enrollment?.group_code],
+    [state, answers, questionTimes, analyticsBase, activeLocale, invalidateDailyTestExams, invalidateDailyTestHistory, invalidateDailyTestAttempts, setCachedResult, courseId, testId, queryClient, enrollment?.group_code],
   );
 
   const onSubmitAnimationEnd = useCallback(() => {
@@ -1306,6 +1311,11 @@ function DailyTestResultView({
       })),
     [result.questions],
   );
+  // The habits block (phase 160-3) reads the same rows; a question with no time is ignored by its time rules.
+  const habitQuestions = useMemo(
+    () => (result.questions ?? []).map((q) => ({ user_option: q.selected_option, is_correct: q.is_correct, time_spent: q.time_spent })),
+    [result.questions],
+  );
   // The scorer's totals tell skipped from wrong for free users too (no per-question
   // data needed); an older backend without them keeps the old fallback.
   const skipped = scoring ? scoring.unanswered : reviewed.filter((r) => r.status === "skipped").length;
@@ -1597,6 +1607,8 @@ function DailyTestResultView({
               </div>
             </div>
           )}
+
+          {result.is_paid && <TestHabits questions={habitQuestions} />}
 
           {/* Question Review: internals unchanged (heading, filter pills, DailyTestReviewRow list); only the card shell matches the new cards. */}
           {result.is_paid && result.questions && (
