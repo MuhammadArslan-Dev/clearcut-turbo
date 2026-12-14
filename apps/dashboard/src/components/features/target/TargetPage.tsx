@@ -140,6 +140,11 @@ function MeterCard({ m, track }: { m: CutoffMeterDetail; track: TrackCtx }) {
               : tc("meterRange", { band: m.band })}
           </p>
         )}
+        {!locked && !cooling && gap > 0 && !!m.gain_plan?.length && (
+          <p className="mt-0.5 text-[14px] leading-5 text-surface-gray-muted">
+            {tc("meterGain", { sections: m.gain_plan.map((g) => `${g.name} +${g.gain}`).join(", ") })}
+          </p>
+        )}
       </div>
       <div className="mt-3 flex items-center justify-between border-t border-dashed border-[var(--color-border-gray-subtle)] pt-3 text-[13px] text-surface-gray-muted">
         {trend.length > 1 ? (

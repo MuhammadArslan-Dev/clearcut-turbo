@@ -401,6 +401,7 @@
     "meterCutoff": "Cutoff {pass}",
     "meterRange": "Range ±{band}",
     "meterRangeTests": "Range ±{band} · based on {tests, plural, one {# test} other {# tests}}",
+    "meterGain": "Most marks to gain: {sections}",
     "meterCooled": "Cooled by {marks} · one test restores it",
     "meterChange": "{change} since last test",
     "examFinalWeek": "{days, plural, =0 {Exam today} one {Exam in # day} other {Exam in # days}}",

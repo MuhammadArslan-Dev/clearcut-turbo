@@ -136,6 +136,8 @@ export interface CutoffMeterDetail extends CutoffMeterSummary {
   /** Today's first list (IST), so done rows stay ticked. Empty before today's first generation. */
   plan: CutoffMeterAction[];
   band: number | null;
+  /** Sections that would close the gap to the pass mark, biggest first (phase 160); empty when locked or at the pass mark. Absent from an older backend. */
+  gain_plan?: { section_id: number; name: string; gain: number }[];
   /** last saved meter per IST week, oldest first ("Last 5 weeks"). */
   trend?: number[];
   /** Today's goals (phase 111); absent from an older backend. */

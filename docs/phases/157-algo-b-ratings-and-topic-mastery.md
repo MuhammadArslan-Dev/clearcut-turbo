@@ -2,9 +2,9 @@
 
 **Tickets:** (new, from user 2026-12-04)
 **Repos:** BE (signals, ratings, API) · CM (Learn card, result screen) · RN (same WebView)
-**Branch:** not created
+**Branch:** BE `phase-157-ratings-mastery` (merged to BE `main`, `07eb595`) · CM `phase-157-learn-mastery-card` (merged to CM `main`) · cleanup BE `refactor/ratings-cleanup` (2026-12-14, not merged)
 **Created / start date:** 2026-12-04
-**Status:** Not Started — waits for 156 (difficulty numbers seed the question ratings).
+**Status:** Backend + Learn card BUILT and merged to `main`; everything is OFF: BE `RATINGS_ENABLED=false` by default, CM card hidden by `SHOW_STRENGTHS_CARD=false`. STILL OPEN: result-screen "Kahan number gaye" block, GrowthBook flag + Amplitude events for the card, production switch-on (env + Coolify scheduled task `ratings:run`), decisions D1-D3 below.
 
 > Smart Learning plan sections 3 + 4. Builds the `UserSignals` foundation every later phase reads.
 
@@ -30,6 +30,10 @@ Students see a score but not where they lose marks. Goal: for every user, a labe
 
 ## 4. Progress / completed changes
 - 2026-12-04: plan written.
+- **Built differently from the plan above (reworked, same machine as phase 156):** no `question_ratings` table and no hook on any submit path. ONE nightly, cursor-driven `php artisan ratings:run [--full] [--force]` reads new `user_question_answers` rows past a watermark (`rating_cursors`), folds each into `user_chapter_ratings` (PK user_id + exam_id + chapter_id; rating, answers, recency-weighted `w_correct`/`w_total`, `mastery`, `label` strong / theek / weak / abhi_pata_nahi / shuru_nahi_kiya, `last_answered_at`), and relabels "Strong" chapters that went stale. The Elo opponent comes live from `question_stats.difficulty_auto` (easy 1350 / medium 1500 / hard 1650). Idempotent through the cursor, settle window 600 s. Schedule `ratings:run` 03:45 IST in `routes/console.php`; production ALSO needs a Coolify scheduled task (the Laravel scheduler does not run there).
+- Files (BE): `app/Services/Ratings/{RatingService,RatingMath}.php`, `config/ratings.php`, migration `2026_12_07_120000_create_ratings_tables.php`, `tests/Feature/RatingsTest.php`; API `GET /v2/learn/mastery?course=` (`LearnController@mastery`, auth:sanctum, 404 when off or not the caller's course). The adaptive daily test (phase 167) and Today's plan (158) read these ratings.
+- Files (CM): `features/learn/StrengthsCard.tsx` + `useLearnMastery.ts` (en/hi/mr, `LEARN_CARD`, tokens), hidden behind `SHOW_STRENGTHS_CARD=false`.
+- 2026-12-14 cleanup (branch `refactor/ratings-cleanup`, behaviour unchanged): the ~100-line mastery calculation moved out of `LearnController` into `App\Services\Ratings\MasteryMap::forLevel()` so phase 160 (forecast) reads the same section/chapter numbers instead of recomputing; `mastery()` now uses the shared `ownedEnrollment()` like every other endpoint here. `RatingService` left as is (already batched + cursor-driven). RatingsTest + PlanTest: 43 passed, same as before; Pint clean. Not verified: the live endpoint in a browser after the refactor.
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -54,4 +58,7 @@ None. Two tables, one API, one card.
 - [ ] **Not verified:** real phone / RN app.
 
 ## 9. Next steps
-After 156 ships: user reviews this plan, answers D1-D3, build BE first.
+1. Merge `refactor/ratings-cleanup` (user go-ahead).
+2. Result screen "Kahan number gaye" block + GrowthBook flag `dash_all_mastery_card_2026xx` + Amplitude events (reuse existing names).
+3. Production: set `RATINGS_ENABLED=true`, create the Coolify task `php artisan ratings:run`, first `ratings:run --full`, then show the card (`SHOW_STRENGTHS_CARD`).
+4. Answer D1-D3 (the build used the plan's defaults: labels 75 / 50, 10 answers; backfill from the whole answer log via `--full`).
