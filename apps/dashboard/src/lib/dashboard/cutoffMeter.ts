@@ -138,6 +138,12 @@ export interface CutoffMeterDetail extends CutoffMeterSummary {
   band: number | null;
   /** Sections that would close the gap to the pass mark, biggest first (phase 160); empty when locked or at the pass mark. Absent from an older backend. */
   gain_plan?: { section_id: number; name: string; gain: number }[];
+  /** Study plan status (phase 160-2); null when ratings are off, the exam date is unknown or the meter is locked. */
+  study_plan?: {
+    status: "on_track" | "slightly_behind" | "far_behind" | "revision";
+    days_left: number;
+    chapters_left: number;
+  } | null;
   /** last saved meter per IST week, oldest first ("Last 5 weeks"). */
   trend?: number[];
   /** Today's goals (phase 111); absent from an older backend. */

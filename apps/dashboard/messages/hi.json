@@ -402,6 +402,7 @@
     "meterRange": "दायरा ±{band}",
     "meterRangeTests": "दायरा ±{band} · {tests} टेस्ट के आधार पर",
     "meterGain": "सबसे ज़्यादा नंबर यहाँ से: {sections}",
+    "meterPlan": "पढ़ाई की योजना: {status, select, on_track {सही रास्ते पर} slightly_behind {थोड़ा पीछे} revision {रिवीज़न का समय} other {बहुत पीछे}}। परीक्षा में {days} दिन, {chapters} चैप्टर बाकी।",
     "meterCooled": "{marks} अंक ठंडा हुआ · एक टेस्ट से वापस",
     "meterChange": "पिछले टेस्ट से {change}",
     "examFinalWeek": "{days, plural, =0 {परीक्षा आज} one {परीक्षा # दिन में} other {परीक्षा # दिन में}}",

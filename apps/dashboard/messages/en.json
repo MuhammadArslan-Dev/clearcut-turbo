@@ -402,6 +402,7 @@
     "meterRange": "Range ±{band}",
     "meterRangeTests": "Range ±{band} · based on {tests, plural, one {# test} other {# tests}}",
     "meterGain": "Most marks to gain: {sections}",
+    "meterPlan": "Study plan: {status, select, on_track {on track} slightly_behind {a little behind} revision {time to revise} other {far behind}}. {days, plural, one {# day} other {# days}} to the exam, {chapters, plural, one {# chapter} other {# chapters}} left.",
     "meterCooled": "Cooled by {marks} · one test restores it",
     "meterChange": "{change} since last test",
     "examFinalWeek": "{days, plural, =0 {Exam today} one {Exam in # day} other {Exam in # days}}",
