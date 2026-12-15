@@ -115,6 +115,8 @@ declare const messages: {
     "index": "Index",
     "save": "Save",
     "video": "Video",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
     "notes": "Notes",
     "minitest": "Topic Test",
     "edit": "Edit",
