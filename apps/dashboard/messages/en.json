@@ -638,5 +638,20 @@
     },
     "error": "Couldn’t load your Cutoff Meter.",
     "retry": "Retry"
+  },
+  "ExamOutcome": {
+    "title": "How did your {exam} exam go?",
+    "subtitle": "Tell us so we can plan what you do next. It takes a few seconds.",
+    "option": {
+      "pass": "I passed",
+      "fail": "I did not pass",
+      "awaited": "The result is not out yet",
+      "didntTake": "I did not take the exam"
+    },
+    "marksLabel": "Marks you got (optional)",
+    "marksPlaceholder": "For example 96",
+    "save": "Save",
+    "later": "Later",
+    "error": "Could not save. Please try again."
   }
 }

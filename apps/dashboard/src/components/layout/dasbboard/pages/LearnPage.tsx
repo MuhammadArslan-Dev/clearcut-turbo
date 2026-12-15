@@ -22,6 +22,7 @@ import { useRouter } from "@/i18n/navigation";
 import AppDownloadWidget from "@/components/ui/widgets/app-download/app-download-widget";
 import DailyTestWidget from "@/components/ui/widgets/daily-test/DailyTestWidget";
 import ReferralAsk from "@/components/features/referral/ReferralAsk";
+import ExamOutcomeSheet from "@/components/features/exam-outcome/ExamOutcomeSheet";
 import { useReferralSlot } from "@/components/features/referral/hooks/useReferralSlot";
 import HomeGreeting from "@/components/features/dashboard/HomeGreeting";
 import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
@@ -150,6 +151,8 @@ export default function LearnPage() {
 
   return (
     <>
+      {/* Phase 159-1: "How did your exam go?" once an exam the learner joined has taken place (server decides when). */}
+      {!hideForSetup && <ExamOutcomeSheet />}
       {/* Main column */}
       <div className="flex flex-1 flex-col min-h-0 min-w-0">
         {/* Only this part scrolls */}

@@ -16,7 +16,9 @@ export type AccountEventName =
   | 'Referral Months Redeemed'
   // Referral banner on Learn: nothing older covers seeing / tapping it (the banner opens Refer & earn, no share button).
   | 'Referral Banner Viewed'
-  | 'Referral Banner Tapped';
+  | 'Referral Banner Tapped'
+  // Phase 159-1: the learner's own answer to "How did your exam go?" (nothing older covers it).
+  | 'Exam Outcome Reported';
 
 // --- Payloads ---
 
@@ -36,6 +38,12 @@ export interface AccountEventPayloads {
 
   'Referral Banner Viewed': ReferralBannerPayload;
   'Referral Banner Tapped': ReferralBannerPayload;
+
+  'Exam Outcome Reported': {
+    outcome: 'pass' | 'fail' | 'awaited' | 'didnt_take';
+    exam: string;
+    marks_given: boolean;
+  };
 
   'Referral Months Redeemed': {
     months: number;
