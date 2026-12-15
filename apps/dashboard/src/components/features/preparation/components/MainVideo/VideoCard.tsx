@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useMainVideoProgressTrackerStore } from "../../store/useMainVideoProgressTracker";
 import { useVideoPlayerStore } from "../../store/useVideoPlayerStore";
 
@@ -207,9 +208,124 @@ export default function VideoCard({
     }
   };
 
+  /* ---------- Full screen ----------
+   * The YouTube control bar has its own full-screen button, but it is missing in
+   * phone WebViews and some mobile browsers. This button goes through the
+   * browser Fullscreen API on our wrapper; where that is not available (iPhone
+   * Safari only allows it on <video>), it falls back to a fixed full-viewport
+   * layer so the video can still be enlarged. */
+  const t = useTranslations();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [isFull, setIsFull] = useState(false);
+
+  useEffect(() => {
+    const onChange = () => {
+      const d = document as Document & { webkitFullscreenElement?: Element | null };
+      const active = d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
+      if (active === wrapRef.current) setIsFull(true);
+      else if (!active) setIsFull(false);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const el = wrapRef.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => void })
+      | null;
+    const d = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => void;
+    };
+    if (!el) return;
+    const nativeActive = d.fullscreenElement ?? d.webkitFullscreenElement;
+    if (nativeActive) {
+      try {
+        await (d.exitFullscreen?.() ?? d.webkitExitFullscreen?.());
+      } catch {
+        /* already left */
+      }
+      try {
+        (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+      } catch {
+        /* not supported */
+      }
+      return;
+    }
+    if (isFull) {
+      setIsFull(false); // leaving the CSS fallback
+      return;
+    }
+    try {
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else throw new Error("no fullscreen api");
+      try {
+        await (
+          screen.orientation as ScreenOrientation & {
+            lock?: (o: string) => Promise<void>;
+          }
+        )?.lock?.("landscape");
+      } catch {
+        /* orientation lock is optional */
+      }
+    } catch {
+      setIsFull(true); // CSS fallback
+    }
+  };
+
+  // CSS fallback: stop the page behind from scrolling.
+  useEffect(() => {
+    if (!isFull) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isFull]);
+
   return (
-    <div className="relative aspect-video bg-black overflow-hidden">
+    <div
+      ref={wrapRef}
+      className={
+        isFull
+          ? "fixed inset-0 z-[1000] bg-black overflow-hidden"
+          : "relative aspect-video bg-black overflow-hidden"
+      }
+    >
       <div ref={containerRef} className="w-full h-full" />
+
+      {/* Full screen button */}
+      {hasClicked && (
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-label={t(isFull ? "common.exitFullscreen" : "common.fullscreen")}
+          className="absolute top-2 right-2 z-20 w-10 h-10 flex items-center justify-center rounded-full bg-black/50 text-white"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            {isFull ? (
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+            ) : (
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            )}
+          </svg>
+        </button>
+      )}
 
       {/* Loader */}
       {isLoading && hasClicked && (

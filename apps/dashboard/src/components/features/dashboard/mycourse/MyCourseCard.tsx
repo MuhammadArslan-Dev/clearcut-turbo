@@ -380,7 +380,7 @@ export default function MyCourseCard({
             href={statusHref}
             prefetch={linkPrefetch}
             onClick={() => statusClick()}
-            className="absolute z-[1000] -top-[20.5px] right-5 cursor-pointer py-2.5"
+            className="absolute z-10 -top-[20.5px] right-5 cursor-pointer py-2.5"
           >
             <span className="flex items-center rounded-full text-center px-4 h-6 body-small !font-semibold bg-brand text-white">
               {planLabel}
@@ -390,14 +390,14 @@ export default function MyCourseCard({
           <button
             type="button"
             onClick={statusClick}
-            className="absolute z-[1000] -top-[20.5px] right-5 cursor-pointer py-2.5"
+            className="absolute z-10 -top-[20.5px] right-5 cursor-pointer py-2.5"
           >
             <span className="flex items-center rounded-full text-center px-4 h-6 body-small !font-semibold bg-brand text-white">
               {planLabel}
             </span>
           </button>
         ) : (
-          <div className="absolute flex z-[1000] items-center -top-[10.5px] right-5 rounded-full text-center px-4 h-6 body-small !font-semibold bg-brand text-white">
+          <div className="absolute flex z-10 items-center -top-[10.5px] right-5 rounded-full text-center px-4 h-6 body-small !font-semibold bg-brand text-white">
             {planLabel}
           </div>
         )}
