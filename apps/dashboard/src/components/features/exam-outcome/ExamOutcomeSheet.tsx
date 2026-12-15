@@ -3,7 +3,7 @@
 import React, { useId, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { BottomSheet } from "@/components/features/Sheets/BottomSheet";
 import { Modal } from "@/components/features/Sheets/Modal";
 import MainButton from "@/components/ui/button/main-button";
@@ -15,6 +15,7 @@ import { useExamOutcomeAsk, useSubmitExamOutcome } from "./hooks/useExamOutcome"
 
 const OPTIONS: ExamOutcome[] = ["pass", "fail", "awaited", "didnt_take"];
 const OPTION_KEY: Record<ExamOutcome, string> = { pass: "pass", fail: "fail", awaited: "awaited", didnt_take: "didntTake" };
+const OPTION_ICON: Record<ExamOutcome, string> = { pass: "🎉", fail: "😔", awaited: "⏳", didnt_take: "📝" };
 
 /**
  * "How did your exam go?" (phase 159-1): one sheet on Learn once an exam the learner joined has taken place.
@@ -60,13 +61,13 @@ export default function ExamOutcomeSheet() {
   return (
     <AnimatePresence>
       {open && (
-        <Container isOpen={open} onClose={() => setClosed(true)} maxWidth={isMobile ? "max-w-full" : "max-w-[480px]"}>
+        <Container isOpen={open} onClose={() => setClosed(true)} maxWidth={isMobile ? "max-w-full" : "max-w-[420px]"}>
           <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={isMobile ? "flex max-h-[90dvh] flex-col" : "flex flex-col"}>
-            <div className="sticky top-0 z-10 shrink-0 border-b border-[var(--border-gray-subtle)] bg-white px-4 pt-2 pb-3 md:px-6 md:pt-5 md:pb-4">
+            <div className="sticky top-0 z-10 shrink-0 border-b border-[var(--border-gray-subtle)] bg-white px-4 pt-2 pb-3 md:px-5 md:pt-4 md:pb-3">
               {isMobile && <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-[var(--border-gray-subtle)]" />}
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 id={titleId} className={`${isMobile ? "heading-large" : "heading-xlarge"} !font-bold text-surface-gray-normal`}>
+                  <h2 id={titleId} className="heading-large !font-bold text-surface-gray-normal">
                     {t("title", { exam: examName })}
                   </h2>
                   <p className="mt-1 body-small !font-medium text-surface-gray-muted">{t("subtitle")}</p>
@@ -82,7 +83,7 @@ export default function ExamOutcomeSheet() {
               </div>
             </div>
 
-            <div className={isMobile ? "min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-4" : "px-6 pt-4 pb-4"}>
+            <div className={isMobile ? "min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-4" : "px-5 pt-3 pb-4"}>
               <div role="radiogroup" aria-labelledby={titleId} className="flex flex-col gap-2">
                 {OPTIONS.map((o) => {
                   const selected = outcome === o;
@@ -93,13 +94,31 @@ export default function ExamOutcomeSheet() {
                       role="radio"
                       aria-checked={selected}
                       onClick={() => setOutcome(o)}
-                      className={`w-full cursor-pointer rounded-md border-[1.5px] px-4 py-3 text-left body-medium !font-semibold ${
+                      className={`flex w-full cursor-pointer items-center gap-3 rounded-[12px] border-[1.5px] px-3 py-2.5 text-left body-medium !font-semibold transition-colors active:scale-[0.99] ${
                         selected
                           ? "border-[var(--color-brand)] bg-[var(--color-primary-bg-soft)] text-[var(--color-brand-dark)]"
                           : "border-[var(--border-gray-subtle)] bg-white text-surface-gray-normal"
                       }`}
                     >
-                      {t(`option.${OPTION_KEY[o]}`)}
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[18px] ${
+                          selected ? "bg-white" : "bg-[var(--background-gray-subtle)]"
+                        }`}
+                      >
+                        {OPTION_ICON[o]}
+                      </span>
+                      <span className="min-w-0 flex-1">{t(`option.${OPTION_KEY[o]}`)}</span>
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                          selected
+                            ? "border-[var(--color-brand)] bg-[var(--color-brand)] text-white"
+                            : "border-[var(--border-gray-subtle)] bg-white"
+                        }`}
+                      >
+                        {selected && <Check size={12} strokeWidth={3.5} />}
+                      </span>
                     </button>
                   );
                 })}
@@ -118,7 +137,7 @@ export default function ExamOutcomeSheet() {
                     onChange={(e) => setMarks(e.target.value)}
                     placeholder={t("marksPlaceholder")}
                     aria-invalid={!marksValid}
-                    className="mt-1 w-full rounded-md border border-[var(--border-gray-subtle)] bg-white px-3 py-2.5 body-medium text-surface-gray-normal outline-none focus:border-[var(--color-brand)]"
+                    className="mt-1.5 w-full rounded-[12px] border-[1.5px] border-[var(--border-gray-subtle)] bg-white px-4 py-3 body-medium !font-semibold text-surface-gray-normal outline-none focus:border-[var(--color-brand)]"
                   />
                 </label>
               )}
@@ -126,7 +145,7 @@ export default function ExamOutcomeSheet() {
               {save.isError && <p role="alert" className="mt-3 body-small !font-medium text-[var(--color-danger)]">{t("error")}</p>}
             </div>
 
-            <div className="sticky bottom-0 z-10 shrink-0 border-t border-[var(--border-gray-subtle)] bg-white px-4 py-3 md:px-6 md:py-4">
+            <div className="sticky bottom-0 z-10 shrink-0 border-t border-[var(--border-gray-subtle)] bg-white px-4 py-3 md:px-5">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
