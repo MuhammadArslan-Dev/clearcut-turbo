@@ -1,3 +1,4 @@
+import AcademyBanner from "@/components/features/academy/AcademyBanner";
 import TestListPage from "@/components/features/test-series/pages/testListPage";
 import { Metadata } from "next";
 import { Locale } from "next-intl";
@@ -19,6 +20,7 @@ export default async function page({ params }: Props) {
   const { locale, courseId } = await params;
   return (
     <div className="space-y-6">
+      <AcademyBanner />
       <TestListPage courseId={courseId!} />
     </div>
   );

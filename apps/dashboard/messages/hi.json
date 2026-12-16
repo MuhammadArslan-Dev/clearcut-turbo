@@ -409,10 +409,10 @@
     "meterChange": "पिछले टेस्ट से {change}",
     "examFinalWeek": "{days, plural, =0 {परीक्षा आज} one {परीक्षा # दिन में} other {परीक्षा # दिन में}}",
     "meterZone": {
-        "needsWork": "मेहनत ज़रूरी",
-        "almostThere": "बस थोड़ा और",
-        "clearZone": "क्लियर ज़ोन",
-        "locked": "लॉक है",
+      "needsWork": "मेहनत ज़रूरी",
+      "almostThere": "बस थोड़ा और",
+      "clearZone": "क्लियर ज़ोन",
+      "locked": "लॉक है",
       "safeZone": "सेफ़ ज़ोन",
       "earlyEstimate": "शुरुआती अनुमान",
       "cooling": "ठंडा पड़ रहा"
@@ -655,5 +655,9 @@
     "save": "सेव करें",
     "later": "बाद में",
     "error": "सेव नहीं हो पाया। फिर से कोशिश करें।"
+  },
+  "Academy": {
+    "providedBy": "{name} की ओर से",
+    "subtitle": "आपकी अकादमी ने आपको Clear Cutoff के टेस्ट का एक्सेस दिया है।"
   }
 }

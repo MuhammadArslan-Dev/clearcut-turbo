@@ -409,10 +409,10 @@
     "meterChange": "मागील टेस्टपासून {change}",
     "examFinalWeek": "{days, plural, =0 {परीक्षा आज} one {परीक्षेला # दिवस} other {परीक्षेला # दिवस}}",
     "meterZone": {
-        "needsWork": "मेहनत आवश्यक",
-        "almostThere": "थोडंच बाकी",
-        "clearZone": "क्लियर झोन",
-        "locked": "लॉक आहे",
+      "needsWork": "मेहनत आवश्यक",
+      "almostThere": "थोडंच बाकी",
+      "clearZone": "क्लियर झोन",
+      "locked": "लॉक आहे",
       "safeZone": "सेफ झोन",
       "earlyEstimate": "प्राथमिक अंदाज",
       "cooling": "थंडावत आहे"
@@ -655,5 +655,9 @@
     "save": "सेव्ह करा",
     "later": "नंतर",
     "error": "सेव्ह झाले नाही. पुन्हा प्रयत्न करा."
+  },
+  "Academy": {
+    "providedBy": "{name} कडून",
+    "subtitle": "तुमच्या अकॅडमीने तुम्हाला Clear Cutoff च्या टेस्टचा ॲक्सेस दिला आहे."
   }
 }
