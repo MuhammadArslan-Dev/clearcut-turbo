@@ -54,11 +54,16 @@ Backend (after D1):
 
 ## 7. Progress / completed changes
 - 2026-12-16: plan written, code read (files above). Frontend started on branch `feat/test-resume-option`.
+- 2026-12-16: `AttemptHistoryModal.tsx` (In progress badge + Resume, Time over), `messages/{en,hi,mr}/testListContent.json` (resume, inProgress, timeOver). Playwright (390 and 1536 px, en/hi/mr, sectional + chapter): Resume opens the same attempt, no create-exam, double click = one navigation.
+- 2026-12-16: found while testing Resume (existing exam page bugs, also hit by F5): (1) the server stores answers "1".."4", the screen uses "0".."3", so a reloaded attempt showed every answer one option off and Save & Next re-saved the wrong option. `useExamStore.setExam` now converts to 0-based on a copy (the report shares the react-query cache and reads 1-based). (2) The selected option was only synced when the question index changed, so a freshly loaded attempt showed nothing selected. The `mainContent.tsx` effect now also depends on `question?.id`. Playwright (chapter test, desktop 1280): saved D/A/C come back as D/A/C after Resume and after F5, the Q1 re-save sends 4, the report of an older attempt still opens.
 
 ## 8. Blockers / risks
 - Resume without D1 only works inside the original wall-clock window, so do not merge the frontend alone to main without telling the client.
 - Security: the wall-clock check exists so a client cannot stop heartbeating and get unlimited time. Resume weakens this by design (the learner can pause), so D2 caps it.
 - Old `in_progress` rows already in the DB (every learner who ever pressed Back) will suddenly show Resume buttons; D2/D3 decide what the old ones look like. Count them first (SQL for the user to run on production).
+- The test list card (outside the modal) shows an unfinished attempt as completed (green tick, "Score: 0 / N", View Report, section counter +1). Same cause as the client's complaint; not fixed yet, waits for the user's go-ahead.
+- The header timer is seeded once from `total - time_used_seconds`; the 60 s heartbeat result is not applied to the displayed time (existing behaviour).
+- The "Recommended Next" card sends create-exam with chapterId=null and gets a 403 (seen by the tester, not related to this phase).
 - Scoring/report of a resumed attempt that is later ended: same `endExam` path, to verify.
 
 ## 9. Dependencies / packages added
@@ -68,7 +73,7 @@ None so far. Backend (D1 option b): one migration.
 - [ ] Baseline on the old code: modal for a learner with one in-progress attempt (screenshot)
 - [ ] Break-it pass (DEVELOPMENT_RULES §8.1): dead taps, double tap on Resume = one navigation, network failure on the list, en/hi/mr at 390px, another user's uuid, expired attempt
 - [ ] Chapter, sectional and full-length each checked
-- [ ] **Not verified:** real-device back button during a resumed exam; production data volume of old in-progress rows
+- [ ] **Not verified:** real-device back button during a resumed exam; production data volume of old in-progress rows; Resume and F5 at 390px; full-length tests; the "Time over" badge; the report Analysis tab for an attempt with real answers (1-based path)
 
 ## 11. Next steps
 Get answers to D1 to D4, then do the backend part and the end-to-end Playwright run.
