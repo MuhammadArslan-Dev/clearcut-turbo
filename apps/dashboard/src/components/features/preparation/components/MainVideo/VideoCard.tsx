@@ -217,13 +217,38 @@ export default function VideoCard({
   const t = useTranslations();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [isFull, setIsFull] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(false);
+
+  // Landscape lock works only while a native full screen is active (Android
+  // Chrome and most WebViews). It is called from the change event so it also
+  // covers the YouTube player's own full screen button, not just ours.
+  const lockLandscape = () => {
+    const o = screen.orientation as ScreenOrientation & {
+      lock?: (o: string) => Promise<void>;
+    };
+    o?.lock?.("landscape")?.catch(() => {
+      /* orientation lock is optional */
+    });
+  };
+  const unlockOrientation = () => {
+    try {
+      (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+    } catch {
+      /* not supported */
+    }
+  };
 
   useEffect(() => {
     const onChange = () => {
       const d = document as Document & { webkitFullscreenElement?: Element | null };
       const active = d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
-      if (active === wrapRef.current) setIsFull(true);
-      else if (!active) setIsFull(false);
+      if (active) {
+        if (active === wrapRef.current) setIsFull(true);
+        lockLandscape();
+      } else {
+        setIsFull(false);
+        unlockOrientation();
+      }
     };
     document.addEventListener("fullscreenchange", onChange);
     document.addEventListener("webkitfullscreenchange", onChange);
@@ -249,11 +274,7 @@ export default function VideoCard({
       } catch {
         /* already left */
       }
-      try {
-        (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
-      } catch {
-        /* not supported */
-      }
+      unlockOrientation();
       return;
     }
     if (isFull) {
@@ -264,36 +285,42 @@ export default function VideoCard({
       if (el.requestFullscreen) await el.requestFullscreen();
       else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
       else throw new Error("no fullscreen api");
-      try {
-        await (
-          screen.orientation as ScreenOrientation & {
-            lock?: (o: string) => Promise<void>;
-          }
-        )?.lock?.("landscape");
-      } catch {
-        /* orientation lock is optional */
-      }
+      lockLandscape();
     } catch {
       setIsFull(true); // CSS fallback
     }
   };
 
-  // CSS fallback: stop the page behind from scrolling.
+  // CSS fallback: stop the page behind from scrolling, and track the phone
+  // orientation so a portrait phone can be shown the video turned sideways
+  // (iPhone Safari and some WebViews cannot lock the orientation).
   useEffect(() => {
     if (!isFull) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const mq = window.matchMedia("(orientation: portrait)");
+    const sync = () => setIsPortrait(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
     return () => {
       document.body.style.overflow = prev;
+      mq.removeEventListener("change", sync);
     };
   }, [isFull]);
+
+  const nativeFull =
+    typeof document !== "undefined" &&
+    !!(document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement);
+  const turnSideways = isFull && isPortrait && !nativeFull;
 
   return (
     <div
       ref={wrapRef}
       className={
         isFull
-          ? "fixed inset-0 z-[1000] bg-black overflow-hidden"
+          ? turnSideways
+            ? "fixed top-0 left-0 z-[1000] bg-black overflow-hidden origin-top-left rotate-90 translate-x-[100vw] w-[100dvh] h-[100dvw]"
+            : "fixed inset-0 z-[1000] bg-black overflow-hidden"
           : "relative aspect-video bg-black overflow-hidden"
       }
     >
