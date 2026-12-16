@@ -249,7 +249,9 @@ export default function MainContent({ examId }: { examId: string }) {
     elapsedRef.current = saved;
 
     setDraftAnswer(question?.user_option ?? null);
-  }, [ctx.sectionIndex, ctx.questionIndex]);
+    // question?.id: the attempt loads after the first render (a Resume or a refresh opens at Q1 with the
+    // exam still empty), and the position does not change then, so the saved answer was never picked up.
+  }, [ctx.sectionIndex, ctx.questionIndex, question?.id]);
 
   // ===============================
   // TIMER (PRODUCTION SAFE)

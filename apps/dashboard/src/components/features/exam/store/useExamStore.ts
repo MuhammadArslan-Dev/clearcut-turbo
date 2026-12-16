@@ -4,6 +4,26 @@ import { persist } from "zustand/middleware";
 import { Exam, AttemptQuestion } from "../types/exam";
 import { pickTranslationLocale } from "@/utils/text/contentLocale";
 
+/**
+ * The server stores a saved answer as "1".."4" (the exam page sends index + 1), while the exam screen
+ * keeps the chosen option as its 0-based index "0".."3". An attempt loaded from the server (a Resume from
+ * "Your attempts", or a page refresh) must be converted once, or every saved answer shows one option too
+ * far (D appears unselected) and Save & Next on it would store the wrong option. Returns a copy: the
+ * react-query cache is shared with the report, which reads the server's 1-based value.
+ */
+function withLocalOptions(exam: Exam): Exam {
+  return {
+    ...exam,
+    sections: exam.sections.map((s) => ({
+      ...s,
+      questions: s.questions.map((q) => {
+        const n = q.user_option == null || q.user_option === "" ? NaN : Number(q.user_option);
+        return { ...q, user_option: Number.isFinite(n) ? String(n - 1) : null };
+      }),
+    })),
+  };
+}
+
 // ===============================
 // TYPES
 // ===============================
@@ -140,8 +160,9 @@ export const useExamStore = create<ExamStore>()(
       // INIT
       // ===============================
 
-      setExam: (exam) => {
-        if (!exam) return;
+      setExam: (incoming) => {
+        if (!incoming) return;
+        const exam = withLocalOptions(incoming);
 
         const state = get();
         const incomingExamId = exam.id.toString();

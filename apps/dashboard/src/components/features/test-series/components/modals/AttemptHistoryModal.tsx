@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { useTestListDataStore } from "../../store/useTestListDataStore";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
 import { useExamModalStore } from "@/components/features/exam/store/useExamModalStore";
+import { useFlowNavigation } from "@/hooks/navigation/useFlowNavigation";
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ""));
 
@@ -33,6 +34,7 @@ export default function AttemptHistoryModal() {
   const testType = get("testType");
 
   const isMobile = useIsMobile();
+  const flow = useFlowNavigation();
   const { courseId } = useParams();
 
   /* =======================
@@ -75,8 +77,16 @@ export default function AttemptHistoryModal() {
   // Newest attempt first (attempt_number when the API sends it, else the list order).
   const attempts = useMemo(() => {
     const list: any[] = Array.isArray(data) ? data : [];
-    return list
-      .map((a, i) => ({ a, n: Number(a?.attempt_number) || i + 1 }))
+    // Oldest first, so an attempt without a number (one left unfinished never gets `attempt_number`)
+    // continues after the previous one instead of taking its list position and colliding with a real "Attempt 4".
+    const oldestFirst = [...list].sort((x, y) => Number(x?.id ?? 0) - Number(y?.id ?? 0));
+    let last = 0;
+    return oldestFirst
+      .map((a) => {
+        const n = Number(a?.attempt_number) || last + 1;
+        last = Math.max(last, n);
+        return { a, n };
+      })
       .sort((x, y) => y.n - x.n);
   }, [data]);
 
@@ -149,6 +159,11 @@ export default function AttemptHistoryModal() {
                       handleClose();
                       useExamModalStore.getState().open("exam-report", { examId: a.uuid! });
                     }}
+                    onResume={() => {
+                      // Same attempt, same saved answers; no new attempt is created.
+                      handleClose();
+                      flow.push(`/exam/${a.uuid}`);
+                    }}
                   />
                 ))}
               </div>
@@ -191,9 +206,49 @@ const ContentSkeleton = () => (
 /*                               ATTEMPT CARD                                 */
 /* -------------------------------------------------------------------------- */
 
-const AttemptCard = ({ number, attempt, onViewReport }: { number: number; attempt: any; onViewReport: () => void }) => {
+const AttemptCard = ({
+  number,
+  attempt,
+  onViewReport,
+  onResume,
+}: {
+  number: number;
+  attempt: any;
+  onViewReport: () => void;
+  onResume: () => void;
+}) => {
   const t = useTranslations("testListContent");
   const r = attempt?.result ?? {};
+
+  // Left without pressing End: the attempt is still open on the server (phase 171). It has no score yet,
+  // so it gets Resume instead of View Report, as long as it has time left.
+  if (attempt?.status === "in_progress") {
+    const left = Number(attempt?.total_duration_seconds ?? 0) - Number(attempt?.time_used_seconds ?? 0);
+    // The server says whether answers can still be saved (same window as the exam page enforces); time left alone is the fallback.
+    const canResume = typeof attempt?.can_resume === "boolean" ? attempt.can_resume : left > 0;
+    return (
+      <div className="rounded-lg border border-gray-200 bg-white p-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="rounded-md bg-[var(--color-primary-bg-soft)] px-2 py-0.5 body-xsmall !font-semibold text-brand">
+              {t("sectionalTestAttempts.attempt", { number })}
+            </span>
+            <span className="rounded-md bg-[color-mix(in_srgb,var(--icon-notice-subtle)_12%,white)] px-2 py-0.5 body-xsmall !font-semibold text-[var(--icon-notice-normal)]">
+              {canResume ? t("sectionalTestAttempts.inProgress") : t("sectionalTestAttempts.timeOver")}
+            </span>
+          </div>
+          {canResume && (
+            <Button onClick={onResume} size="sm" sx={{ borderRadius: "8px" }}>
+              <span className="flex items-center gap-2">
+                <span>{t("sectionalTestAttempts.resume")}</span>
+                <ChevronsRight size={14} aria-hidden="true" />
+              </span>
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   // Marks when the scorer sent them, else the correct-answer count (attempts from before the scorer).
   const scored = r?.max_marks != null;
@@ -262,19 +317,32 @@ const Footer = ({ retakeTest, close }: { retakeTest: () => void; close: () => vo
   return (
     <div className="shrink-0 border-t border-gray-100 bg-white px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
       {/* Go back is first in the DOM; on a phone the column is reversed so Re-attempt sits on top. */}
+      {/* Side by side the buttons used to get equal halves, which cut "Re-attempt Chapter Test" (the Button
+          never wraps and clips overflow). Go back takes only its own width, Re-attempt takes the rest and
+          may wrap onto two lines for the longer Hindi / Marathi text. */}
       <div className="flex flex-col-reverse gap-2 md:flex-row">
-        <Button variant="soft" color="gray" size="lg" fullWidth onClick={() => close()} sx={{ borderRadius: "10px" }}>
-          <span className="flex items-center gap-2">
-            <ArrowLeft size={18} aria-hidden="true" />
-            <span>{t("goBack")}</span>
-          </span>
-        </Button>
-        <Button size="lg" fullWidth onClick={() => retakeTest()} sx={{ borderRadius: "10px" }}>
-          <span className="flex items-center gap-2">
-            <span>{t("sectionalTestAttempts.reattemptButton", { type: buttonText })}</span>
-            <ChevronsRight size={18} aria-hidden="true" />
-          </span>
-        </Button>
+        <div className="md:w-auto md:shrink-0">
+          <Button variant="soft" color="gray" size="lg" fullWidth onClick={() => close()} sx={{ borderRadius: "10px" }}>
+            <span className="flex items-center gap-2">
+              <ArrowLeft size={18} aria-hidden="true" />
+              <span>{t("goBack")}</span>
+            </span>
+          </Button>
+        </div>
+        <div className="min-w-0 md:flex-1">
+          <Button
+            size="lg"
+            fullWidth
+            onClick={() => retakeTest()}
+            className="!whitespace-normal text-center"
+            sx={{ borderRadius: "10px" }}
+          >
+            <span className="flex items-center justify-center gap-2">
+              <span>{t("sectionalTestAttempts.reattemptButton", { type: buttonText })}</span>
+              <ChevronsRight size={18} aria-hidden="true" />
+            </span>
+          </Button>
+        </div>
       </div>
       <p className="body-xsmall mt-3 flex items-center justify-center gap-1.5 text-center text-surface-gray-muted">
         <Info size={14} className="shrink-0" aria-hidden="true" />

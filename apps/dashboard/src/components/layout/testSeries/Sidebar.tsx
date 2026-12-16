@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 import DiscountBadgeIcon from "@/components/ui/icons/discount-badge-icon";
 import PaywallFloatingWidget from "@/components/features/PayWalls/PaywallFloatingWidget";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
+import { useFlowNavigation } from "@/hooks/navigation/useFlowNavigation";
 
 /* =========================================================
    MAIN COMPONENT
@@ -127,14 +128,22 @@ function RecommendedNextSection({
   const { open } = useTestSeriesModalStore();
   const sidebarT = useTranslations("testListContent");
 
+  const flow = useFlowNavigation();
+  // Unfinished attempt of the recommended test (phase 171): Resume it instead of opening a fresh start.
+  const resumeUuid: string | null = (data?.test as any)?.locked ? null : ((data?.test as any)?.resume_attempt_uuid ?? null);
+
   const startTest = useCallback(() => {
     if (!data?.test) return;
+    if (resumeUuid) {
+      flow.push(`/exam/${resumeUuid}`);
+      return;
+    }
 
     open("pre-test-confirmation", {
       test: data.test,
       sectionId: data.sectionId,
     });
-  }, [open, data]);
+  }, [open, data, resumeUuid, flow]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -195,7 +204,7 @@ function RecommendedNextSection({
             sx={{ borderRadius: "50px" }}
           >
             <div className="flex gap-1 items-center">
-              <p>{sidebarT("startTest")}</p>
+              <p>{resumeUuid ? sidebarT("sectionalTestAttempts.resume") : sidebarT("startTest")}</p>
               <ChevronIcon
                 size={20}
                 type="double"

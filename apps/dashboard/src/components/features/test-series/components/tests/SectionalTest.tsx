@@ -4,6 +4,7 @@ import TestCard from "../cards/TestCard";
 import Text from "@clearcut/ui/text";
 import SectionHeaderCard from "@/components/ui/cards/preparation/chapter-list/SectionHeaderCard";
 import { useTranslations } from "next-intl";
+import { useFlowNavigation } from "@/hooks/navigation/useFlowNavigation";
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
 import { useTestSeriesModalStore } from "../../store/useTestSeriesModalStore";
 import { useTestListDataStore } from "../../store/useTestListDataStore";
@@ -35,6 +36,7 @@ const LOCK_META: PaywallMeta = { testType: "sectional", surface: "test_card" };
 export default React.memo(function SectionalTest({ courseId }: SectionalTestProps) {
   const t = useTranslations();
   const cardT = useTranslations("testListContent");
+  const flow = useFlowNavigation();
 
   const { course: courseData } = useGetCurrentCourseStore();
   // Reward animation nudges free/trial users on tests they can already
@@ -241,6 +243,8 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
     (test: SectionalTestItem, section: SectionalSection) => {
       const isCompleted = test.is_attempted;
       const isLocked = !!test.locked;
+      // Left without End (phase 171): the card offers Resume on that attempt instead of a fresh start.
+      const resumeUuid = !isLocked ? test.resume_attempt_uuid : null;
 
       const isRecommended =
         recommendedTest?.test.id === test.id &&
@@ -253,12 +257,12 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
           key={test.id}
           title={cardT("testCard.sectionalTitle", { number: test.test_number })}
           chip={
-            !isCompleted && (
+            (!isCompleted || resumeUuid) && (
               <StatusChip
                 variant="outline"
                 tone="info"
                 className="h-5 !text-brand !bg-brand/9 body-small !font-normal"
-                label={cardT("testCard.mustAttempt")}
+                label={resumeUuid ? cardT("sectionalTestAttempts.inProgress") : cardT("testCard.mustAttempt")}
               />
             )
           }
@@ -308,9 +312,9 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
               ),
           }}
           startTest={{
-            text: cardT("testCard.startTest"),
+            text: resumeUuid ? cardT("sectionalTestAttempts.resume") : cardT("testCard.startTest"),
             isShow: !isLocked,
-            variant: isRecommended ? "solid" : "outlined",
+            variant: isRecommended || resumeUuid ? "solid" : "outlined",
             onClick: () =>
               isLocked
                 ? openPaywall(
@@ -319,7 +323,9 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
                     "sectional_test_card_clicked",
                     courseData, LOCK_META,
                   )
-                : handleStartTest(test, section),
+                : resumeUuid
+                  ? flow.push(`/exam/${resumeUuid}`)
+                  : handleStartTest(test, section),
           }}
           viewReport={{
             text: cardT("testCard.viewReport"),
