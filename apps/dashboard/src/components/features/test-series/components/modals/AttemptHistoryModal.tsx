@@ -77,8 +77,16 @@ export default function AttemptHistoryModal() {
   // Newest attempt first (attempt_number when the API sends it, else the list order).
   const attempts = useMemo(() => {
     const list: any[] = Array.isArray(data) ? data : [];
-    return list
-      .map((a, i) => ({ a, n: Number(a?.attempt_number) || i + 1 }))
+    // Oldest first, so an attempt without a number (one left unfinished never gets `attempt_number`)
+    // continues after the previous one instead of taking its list position and colliding with a real "Attempt 4".
+    const oldestFirst = [...list].sort((x, y) => Number(x?.id ?? 0) - Number(y?.id ?? 0));
+    let last = 0;
+    return oldestFirst
+      .map((a) => {
+        const n = Number(a?.attempt_number) || last + 1;
+        last = Math.max(last, n);
+        return { a, n };
+      })
       .sort((x, y) => y.n - x.n);
   }, [data]);
 
@@ -216,7 +224,8 @@ const AttemptCard = ({
   // so it gets Resume instead of View Report, as long as it has time left.
   if (attempt?.status === "in_progress") {
     const left = Number(attempt?.total_duration_seconds ?? 0) - Number(attempt?.time_used_seconds ?? 0);
-    const canResume = left > 0;
+    // The server says whether answers can still be saved (same window as the exam page enforces); time left alone is the fallback.
+    const canResume = typeof attempt?.can_resume === "boolean" ? attempt.can_resume : left > 0;
     return (
       <div className="rounded-lg border border-gray-200 bg-white p-3.5">
         <div className="flex items-center justify-between gap-3">
@@ -308,19 +317,32 @@ const Footer = ({ retakeTest, close }: { retakeTest: () => void; close: () => vo
   return (
     <div className="shrink-0 border-t border-gray-100 bg-white px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
       {/* Go back is first in the DOM; on a phone the column is reversed so Re-attempt sits on top. */}
+      {/* Side by side the buttons used to get equal halves, which cut "Re-attempt Chapter Test" (the Button
+          never wraps and clips overflow). Go back takes only its own width, Re-attempt takes the rest and
+          may wrap onto two lines for the longer Hindi / Marathi text. */}
       <div className="flex flex-col-reverse gap-2 md:flex-row">
-        <Button variant="soft" color="gray" size="lg" fullWidth onClick={() => close()} sx={{ borderRadius: "10px" }}>
-          <span className="flex items-center gap-2">
-            <ArrowLeft size={18} aria-hidden="true" />
-            <span>{t("goBack")}</span>
-          </span>
-        </Button>
-        <Button size="lg" fullWidth onClick={() => retakeTest()} sx={{ borderRadius: "10px" }}>
-          <span className="flex items-center gap-2">
-            <span>{t("sectionalTestAttempts.reattemptButton", { type: buttonText })}</span>
-            <ChevronsRight size={18} aria-hidden="true" />
-          </span>
-        </Button>
+        <div className="md:w-auto md:shrink-0">
+          <Button variant="soft" color="gray" size="lg" fullWidth onClick={() => close()} sx={{ borderRadius: "10px" }}>
+            <span className="flex items-center gap-2">
+              <ArrowLeft size={18} aria-hidden="true" />
+              <span>{t("goBack")}</span>
+            </span>
+          </Button>
+        </div>
+        <div className="min-w-0 md:flex-1">
+          <Button
+            size="lg"
+            fullWidth
+            onClick={() => retakeTest()}
+            className="!whitespace-normal text-center"
+            sx={{ borderRadius: "10px" }}
+          >
+            <span className="flex items-center justify-center gap-2">
+              <span>{t("sectionalTestAttempts.reattemptButton", { type: buttonText })}</span>
+              <ChevronsRight size={18} aria-hidden="true" />
+            </span>
+          </Button>
+        </div>
       </div>
       <p className="body-xsmall mt-3 flex items-center justify-center gap-1.5 text-center text-surface-gray-muted">
         <Info size={14} className="shrink-0" aria-hidden="true" />

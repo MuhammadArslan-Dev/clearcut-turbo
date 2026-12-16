@@ -8,6 +8,7 @@ import {
 } from "@/lib/tests/getExam";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useFlowNavigation } from "@/hooks/navigation/useFlowNavigation";
 import React, { useEffect, useMemo, useCallback, useRef } from "react";
 import TestCard from "../cards/TestCard";
 import { Button } from "@clearcut/ui/button";
@@ -44,6 +45,7 @@ const LOCK_META: PaywallMeta = { testType: "full-length", surface: "test_card" }
 export default function FullTest({ courseId }: FullTestProps) {
   const t = useTranslations();
   const cardT = useTranslations("testListContent");
+  const flow = useFlowNavigation();
 
   const { get, set } = useQueryParams();
   const testType = get("testType");
@@ -102,6 +104,9 @@ export default function FullTest({ courseId }: FullTestProps) {
   );
 
   const attempts = useMemo(() => data?.attempts ?? [], [data]);
+
+  // Unfinished attempts that still have time left (phase 171): the card offers Resume on them.
+  const resumeAttempts = useMemo(() => (data as any)?.resume_attempts ?? [], [data]);
 
   const mandatoryTests = useMemo(
     () => tests.filter((t) => t.st_status === "mandatory"),
@@ -188,7 +193,13 @@ export default function FullTest({ courseId }: FullTestProps) {
         title: cardT("testCard.fullLengthTitle", { number: recommendedTest?.index! + 1 }),
         paperId: paper?.id ?? 0,
         courseId: courseId ?? 0,
-        test: recommendedTest?.test ?? null,
+        test: recommendedTest?.test
+          ? ({
+              ...recommendedTest.test,
+              resume_attempt_uuid:
+                resumeAttempts.find((a: any) => a.test_id === recommendedTest.test.id && a.paper_id === paper?.id)?.uuid ?? null,
+            } as any)
+          : null,
         totalQuestions: 150,
       },
       {
@@ -212,6 +223,7 @@ export default function FullTest({ courseId }: FullTestProps) {
     setData,
     testType,
     cardT,
+    resumeAttempts,
   ]);
 
   /* ======================= PAYWALL ======================= */
@@ -236,6 +248,9 @@ export default function FullTest({ courseId }: FullTestProps) {
       const isMandatory = test.st_status === "mandatory";
       const isLocked = !!test.locked;
       const isRecommended = recommendedTest?.test?.id === test.id;
+      const resumeUuid: string | null = isLocked
+        ? null
+        : (resumeAttempts.find((a: any) => a.test_id === test.id && a.paper_id === paper?.id)?.uuid ?? null);
 
       return (
         <TestCard
@@ -244,7 +259,7 @@ export default function FullTest({ courseId }: FullTestProps) {
             number: test.order,
           })}
           chip={
-            !isCompleted && (
+            (!isCompleted || resumeUuid) && (
               <StatusChip
                 variant="outline"
                 tone="info"
@@ -254,7 +269,9 @@ export default function FullTest({ courseId }: FullTestProps) {
                     : "h-5 !bg-[var(--icon-positive-normal)]/9 !text-[var(--icon-positive-normal)] !border-[var(--icon-positive-normal)] body-small !font-normal"
                 }
                 label={
-                  isMandatory
+                  resumeUuid
+                    ? cardT("sectionalTestAttempts.inProgress")
+                    : isMandatory
                     ? cardT("testCard.mustAttempt")
                     : cardT("testCard.extraPractice")
                 }
@@ -303,9 +320,9 @@ export default function FullTest({ courseId }: FullTestProps) {
               ),
           }}
           startTest={{
-            text: cardT("testCard.startTest"),
+            text: resumeUuid ? cardT("sectionalTestAttempts.resume") : cardT("testCard.startTest"),
             isShow: !isLocked,
-            variant: isRecommended ? "solid" : "outlined",
+            variant: isRecommended || resumeUuid ? "solid" : "outlined",
             onClick: () =>
               isLocked
                 ? openPaywall(
@@ -314,7 +331,9 @@ export default function FullTest({ courseId }: FullTestProps) {
                     "full_test_card_clicked",
                     courseData, LOCK_META,
                   )
-                : open("pre-test-confirmation", { test }),
+                : resumeUuid
+                  ? flow.push(`/exam/${resumeUuid}`)
+                  : open("pre-test-confirmation", { test }),
           }}
           viewReport={{
             text: cardT("testCard.viewReport"),

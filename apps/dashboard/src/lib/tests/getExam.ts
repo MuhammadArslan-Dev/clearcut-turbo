@@ -68,6 +68,8 @@ export interface SectionalTestItem {
   };
   is_attempted: boolean;
   attempt: any | null;
+  /** uuid of an unfinished attempt that can still be resumed (phase 171), else null. */
+  resume_attempt_uuid?: string | null;
   locked?: boolean;
 }
 
