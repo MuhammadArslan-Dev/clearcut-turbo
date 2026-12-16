@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { useTestListDataStore } from "../../store/useTestListDataStore";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
 import { useExamModalStore } from "@/components/features/exam/store/useExamModalStore";
+import { useFlowNavigation } from "@/hooks/navigation/useFlowNavigation";
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ""));
 
@@ -33,6 +34,7 @@ export default function AttemptHistoryModal() {
   const testType = get("testType");
 
   const isMobile = useIsMobile();
+  const flow = useFlowNavigation();
   const { courseId } = useParams();
 
   /* =======================
@@ -149,6 +151,11 @@ export default function AttemptHistoryModal() {
                       handleClose();
                       useExamModalStore.getState().open("exam-report", { examId: a.uuid! });
                     }}
+                    onResume={() => {
+                      // Same attempt, same saved answers; no new attempt is created.
+                      handleClose();
+                      flow.push(`/exam/${a.uuid}`);
+                    }}
                   />
                 ))}
               </div>
@@ -191,9 +198,48 @@ const ContentSkeleton = () => (
 /*                               ATTEMPT CARD                                 */
 /* -------------------------------------------------------------------------- */
 
-const AttemptCard = ({ number, attempt, onViewReport }: { number: number; attempt: any; onViewReport: () => void }) => {
+const AttemptCard = ({
+  number,
+  attempt,
+  onViewReport,
+  onResume,
+}: {
+  number: number;
+  attempt: any;
+  onViewReport: () => void;
+  onResume: () => void;
+}) => {
   const t = useTranslations("testListContent");
   const r = attempt?.result ?? {};
+
+  // Left without pressing End: the attempt is still open on the server (phase 171). It has no score yet,
+  // so it gets Resume instead of View Report, as long as it has time left.
+  if (attempt?.status === "in_progress") {
+    const left = Number(attempt?.total_duration_seconds ?? 0) - Number(attempt?.time_used_seconds ?? 0);
+    const canResume = left > 0;
+    return (
+      <div className="rounded-lg border border-gray-200 bg-white p-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="rounded-md bg-[var(--color-primary-bg-soft)] px-2 py-0.5 body-xsmall !font-semibold text-brand">
+              {t("sectionalTestAttempts.attempt", { number })}
+            </span>
+            <span className="rounded-md bg-[color-mix(in_srgb,var(--icon-notice-subtle)_12%,white)] px-2 py-0.5 body-xsmall !font-semibold text-[var(--icon-notice-normal)]">
+              {canResume ? t("sectionalTestAttempts.inProgress") : t("sectionalTestAttempts.timeOver")}
+            </span>
+          </div>
+          {canResume && (
+            <Button onClick={onResume} size="sm" sx={{ borderRadius: "8px" }}>
+              <span className="flex items-center gap-2">
+                <span>{t("sectionalTestAttempts.resume")}</span>
+                <ChevronsRight size={14} aria-hidden="true" />
+              </span>
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   // Marks when the scorer sent them, else the correct-answer count (attempts from before the scorer).
   const scored = r?.max_marks != null;

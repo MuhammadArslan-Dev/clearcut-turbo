@@ -70,6 +70,12 @@
 
     "viewReport": "View Report",
 
+    "resume": "Resume",
+
+    "inProgress": "In progress",
+
+    "timeOver": "Time over",
+
     "reattemptButton": "Re-attempt {type}",
 
     "reattemptNote": "Re-attempt will not affect your previous score",
