@@ -73,7 +73,7 @@ export function metaContentParams(meta: Pick<MetaPurchase, "content_category" | 
 }
 
 /**
- * The Meta event id the BACKEND uses for a payment (App\\Services\\MetaPurchaseService, Conversions API phase 172):
+ * The Meta event id the BACKEND uses for a payment (App\Services\MetaPurchaseService, Conversions API phase 172):
  * `purchase_<order uuid>` for a one-time order, `purchase_sub_<subscription uuid>` for autopay (Subscribe and
  * Purchase share it). The client-side fallbacks (used when the `meta_purchase` call fails) send with these ids, so
  * Meta counts a payment once however many of browser, fallback and server reported it. Keep in sync with the backend.
