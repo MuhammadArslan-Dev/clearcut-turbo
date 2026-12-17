@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useAllowPrefetch } from "@/hooks/useAllowPrefetch";
 import { useProgressCapabilities } from "@/components/features/preparation/hooks/useProgressCapabilities";
+import { useAcademy } from "@/components/features/academy/useAcademy";
 
 type PageTab = "course" | "test-series" | "target";
 
@@ -42,6 +43,8 @@ export default React.memo(function PageSwitchTab({
   // Target tab (phase 99): only while the Cutoff Meter is on; off = the bar is unchanged.
   const { caps } = useProgressCapabilities();
   const showTarget = caps.cutoff_meter;
+  // Academy accounts have no Preparation tab (users.academy).
+  const isAcademy = Boolean(useAcademy());
 
   // 🔹 Sync active tab FROM URL (single source of truth)
   useEffect(() => {
@@ -85,12 +88,16 @@ export default React.memo(function PageSwitchTab({
         ...(showTarget
           ? [{ id: "target", label: t("target"), href: `/target/${courseId}`, match: "target" }]
           : []),
-        {
-          id: "course",
-          label: t("course"),
-          href: `/preparation/${courseId}`,
-          match: "preparation",
-        },
+        ...(isAcademy
+          ? []
+          : [
+              {
+                id: "course",
+                label: t("course"),
+                href: `/preparation/${courseId}`,
+                match: "preparation",
+              },
+            ]),
         {
           id: "test-series",
           label: t("tests"),
