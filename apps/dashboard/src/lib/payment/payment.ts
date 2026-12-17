@@ -80,6 +80,38 @@ export type VerifyPaymentResponse = {
   meta_purchase?: MetaPurchase;
 };
 
+/**
+ * Meta Conversions API (phase 172): the browser's Meta cookies and the checkout page, sent with the order so the
+ * server can match its own Purchase / Subscribe event to the same person and ad click as the Pixel. All optional;
+ * the backend validates every value and drops what it does not recognise.
+ */
+export type MetaBrowserContext = {
+  fbp?: string;
+  fbc?: string;
+  source_url?: string;
+};
+
+function readCookie(name: string): string | undefined {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  if (!match) return undefined;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return undefined;
+  }
+}
+
+export function metaBrowserContext(): MetaBrowserContext {
+  if (typeof document === "undefined") return {};
+  const fbp = readCookie("_fbp");
+  const fbc = readCookie("_fbc");
+  return {
+    ...(fbp ? { fbp } : {}),
+    ...(fbc ? { fbc } : {}),
+    source_url: `${window.location.origin}${window.location.pathname}`,
+  };
+}
+
 export type CreateOrderPayload = {
   payment_type: string;
   course_id: number;
@@ -87,12 +119,12 @@ export type CreateOrderPayload = {
   type: PaymentType; // type
   /** Where this order came from; the backend accepts known values only (CC-168). */
   source?: string;
-};
+} & MetaBrowserContext;
 
 export type CreateSubscriptionPayload = {
   course_id: string;
   plan_id: number;
-};
+} & MetaBrowserContext;
 
 export type CreateSubscriptionResponse = {
   success: boolean;
@@ -179,7 +211,7 @@ export async function createOrder(
       "Content-Type": "application/json",
       Authorization: `Bearer ${token()}`,
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...metaBrowserContext(), ...payload }),
   });
 }
 
@@ -191,7 +223,7 @@ export async function createSubscription(
 ): Promise<CreateSubscriptionResponse> {
   return apiFetch<CreateSubscriptionResponse>("/v2/subscription/create", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...metaBrowserContext(), ...payload }),
   });
 }
 
