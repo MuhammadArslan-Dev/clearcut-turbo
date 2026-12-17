@@ -18,6 +18,7 @@ import {
 import {
   createOrder,
   metaContentParams,
+  metaEventIdForOrder,
   PaymentType,
   pollVerifyPaymentResult,
   type VerifyPollResult,
@@ -527,12 +528,17 @@ export function useRazorpayPayment({
             } else {
               const amountPaid = Number(price);
               const plan = getMetaPurchasePlan(type);
-              trackFacebookEventWithUserData("Purchase", {
+              // Same event id as the backend's (the order uuid), so Meta counts this payment once together with
+              // the server's Conversions API copy (phase 172). Without an id (old backend) it is sent as before.
+              const fallbackParams = {
                 value: computeMetaPurchaseValue(amountPaid, type),
                 currency: "INR",
                 amount_paid: amountPaid,
                 ...(plan ? { plan } : {}),
-              });
+              };
+              const fallbackEventId = metaEventIdForOrder(order.transaction_uuid);
+              if (fallbackEventId) trackFacebookEventOnce("Purchase", fallbackParams, fallbackEventId);
+              else trackFacebookEventWithUserData("Purchase", fallbackParams);
             }
 
             onSuccess();
