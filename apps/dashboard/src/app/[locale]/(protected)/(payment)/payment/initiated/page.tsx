@@ -45,6 +45,7 @@ import {
   getPaymentPricing,
   getSubscriptionMetaPurchase,
   metaContentParams,
+  metaEventIdForSubscription,
   type MetaPurchase,
   PaymentPricing,
   PaymentType,
@@ -934,18 +935,25 @@ export default function InitiatedPage() {
               );
             }
           } else {
+            // The backend's answer did not come (error or 3 s). Send with the backend's own event id
+            // (the subscription uuid) so Meta counts this payment once together with the server's Conversions
+            // API copy and any later browser copy (phase 172). Without an id (an old backend) it is sent as before.
             const subscribeValue = computeMetaPurchaseValue(selectedPrice, "1month");
-            trackFacebookEventWithUserData("Subscribe", {
-              value: subscribeValue,
-              currency: "INR",
-              predicted_ltv: subscribeValue,
-            });
-            trackFacebookEventWithUserData("Purchase", {
+            const fallbackEventId = metaEventIdForSubscription(res.subscription.uuid);
+            const subscribeParams = { value: subscribeValue, currency: "INR", predicted_ltv: subscribeValue };
+            const purchaseParams = {
               value: subscribeValue,
               currency: "INR",
               amount_paid: selectedPrice,
               plan: "monthly_autopay",
-            });
+            };
+            if (fallbackEventId) {
+              trackFacebookEventOnce("Subscribe", subscribeParams, fallbackEventId);
+              trackFacebookEventOnce("Purchase", purchaseParams, fallbackEventId);
+            } else {
+              trackFacebookEventWithUserData("Subscribe", subscribeParams);
+              trackFacebookEventWithUserData("Purchase", purchaseParams);
+            }
           }
           setRedirecting(true);
           // Phase 77: access is granted by the backend's webhook, not by this handler. Wait (bounded)
