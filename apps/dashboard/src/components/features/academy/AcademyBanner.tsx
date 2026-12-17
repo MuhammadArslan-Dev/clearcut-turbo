@@ -12,7 +12,7 @@ export default function AcademyBanner({ className = "" }: { className?: string }
 
   return (
     <div
-      className={`flex items-center gap-3 rounded-xl border border-[var(--border-gray-normal)] bg-white p-3 ${className}`}
+      className={`flex items-center gap-3 rounded-xl min-h-16 border border-[var(--color-border-gray-subtle)] bg-white px-3 py-3 sm:px-4 ${className}`}
       data-testid="academy-banner"
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand/10 text-brand">
@@ -23,8 +23,9 @@ export default function AcademyBanner({ className = "" }: { className?: string }
           <GraduationCap size={20} aria-hidden="true" />
         )}
       </span>
+      <span className="h-8 w-px shrink-0 bg-[var(--color-border-gray-subtle)]" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="body-medium !font-bold truncate">{t("providedBy", { name: academy.name })}</p>
+        <p className="body-medium !font-semibold truncate">{t("providedBy", { name: academy.name })}</p>
         <p className="body-small text-surface-gray-subtle">{t("subtitle")}</p>
       </div>
     </div>
