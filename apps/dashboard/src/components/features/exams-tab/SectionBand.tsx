@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 /** The coloured sections of the Exams tab (phase 154, Option 12). Order = order on the page. */
-export const BAND_KEYS = ["mine", "soon", "later", "tba", "held"] as const;
+export const BAND_KEYS = ["mine", "soon", "next", "later", "tba", "held"] as const;
 export type BandKey = (typeof BAND_KEYS)[number];
 
 /**

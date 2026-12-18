@@ -47,5 +47,11 @@
   "bandSoon": "पहला कदम · ज़रूरी",
   "bandLater": "आने वाली",
   "bandTba": "तारीख जल्द",
-  "bandHeld": "हो चुकी परीक्षाएँ"
+  "bandHeld": "हो चुकी परीक्षाएँ",
+  "chipNext": "आपके लिए",
+  "bandNext": "आपके लिए चुनी गई",
+  "nextTitle": "आपका अगला exam",
+  "nextSub": "जो आप पहले से जानते हैं, उसके आधार पर",
+  "nextReady": "इस exam के लिए आप {percent}% तैयार हैं",
+  "nextOverlap": "{percent}% syllabus पहले से कवर"
 }

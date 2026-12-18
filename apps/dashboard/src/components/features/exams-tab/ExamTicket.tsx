@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Exam } from "@/types/Exam";
 import { decodeJson } from "@/lib/dashboard/courseCardMeta";
@@ -42,10 +43,13 @@ export default function ExamTicket({
   item,
   kind,
   onStart,
+  hint,
 }: {
   item: DatedExam<Exam>;
   kind: TicketKind;
   onStart: (exam: Exam) => void;
+  /** Optional line(s) above the button (phase 159-2: "You are 14% ready"). With it the stats strip gets an 8px radius to match the hint box; without it nothing changes. */
+  hint?: ReactNode;
 }) {
   const t = useTranslations("examType");
   const tAll = useTranslations();
@@ -127,7 +131,7 @@ export default function ExamTicket({
         </div>
 
         {stats.length > 0 && (
-          <div className="mt-3 flex rounded-[10px] bg-[var(--color-background-gray-subtle)] py-1.5">
+          <div className={clsx("mt-3 flex bg-[var(--color-background-gray-subtle)] py-1.5", hint ? "rounded-[8px]" : "rounded-[10px]")}>
             {stats.map((s, i) => (
               <div key={s.label} className={clsx("min-w-0 flex-1 px-1 text-center", i > 0 && "border-l border-gray-200")}>
                 <p className="body-xsmall truncate !font-bold text-surface-gray-normal">{s.value}</p>
@@ -136,6 +140,8 @@ export default function ExamTicket({
             ))}
           </div>
         )}
+
+        {hint && <div className="mt-3">{hint}</div>}
 
         <button
           type="button"

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Info, Plus, Search } from "lucide-react";
+import { Info, Plus, Search, Sparkles } from "lucide-react";
 import Skeleton from "@clearcut/ui/skeleton";
 import Filters from "@/components/ui/widgets/filter/Filters";
 import { FiltersSkeleton } from "@/components/ui/widgets/filter/FiltersSkeleton";
@@ -23,6 +23,8 @@ import { decodeJson } from "@/lib/dashboard/courseCardMeta";
 import { TRIAL_DAYS } from "@/lib/status/trialDaysLeft";
 import ExamSection from "./ExamSection";
 import ExamStories, { type StoryItem } from "./ExamStories";
+import { useNextExams } from "./hooks/useNextExams";
+import type { NextExam } from "@/lib/api/nextExams";
 import ExamTicket, { dateFormatter, type TicketKind } from "./ExamTicket";
 import MyExamCard from "./MyExamCard";
 import SectionBand, { type BandKey } from "./SectionBand";
@@ -75,6 +77,35 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
   const visible = useMemo(() => (q ? filteredExams.filter((e) => searchText(e).includes(q)) : filteredExams), [filteredExams, q]);
   const groups = useMemo(() => groupExams(visible), [visible]);
   const totalGroups = useMemo(() => groupExams(available ?? []), [available]);
+
+  // Phase 159-2 "Picked for you": the server ranks, this only shows the ones that pass the state filter and search
+  // (matched by the public exam code: the Exams tab list has no uuid), in the server's order. A past-date exam is never suggested by the server.
+  const nextQuery = useNextExams(!!data);
+  const suggested = useMemo(() => {
+    const list = nextQuery.data ?? [];
+    if (list.length === 0) return [];
+    const kindOf = new Map<string, { item: DatedExam<Exam>; kind: TicketKind }>();
+    groups.thisMonth.forEach((item) => item.exam.exam_id && kindOf.set(item.exam.exam_id, { item, kind: "soon" }));
+    groups.later.forEach((g) => g.items.forEach((item) => item.exam.exam_id && kindOf.set(item.exam.exam_id, { item, kind: "later" })));
+    groups.tba.forEach((item) => item.exam.exam_id && kindOf.set(item.exam.exam_id, { item, kind: "tba" }));
+    return list.flatMap((n) => {
+      const hit = n.exam.code ? kindOf.get(n.exam.code) : undefined;
+      return hit ? [{ ...hit, next: n }] : [];
+    });
+  }, [nextQuery.data, groups]);
+
+  const suggestedSig = suggested.map((x) => x.next.exam.id).join(",");
+  const suggestedTracked = useRef("");
+  useEffect(() => {
+    if (!suggestedSig || suggestedTracked.current) return; // once per visit
+    suggestedTracked.current = suggestedSig;
+    trackEvent("Next Exam Suggested", {
+      count: suggested.length,
+      exams: suggested.map((x) => x.next.exam.short_name ?? x.next.exam.name).join(","),
+      with_ready_percent: suggested.filter((x) => x.next.ready_percent !== null).length,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestedSig]);
 
   // My exams: the active enrolment first, then the rest (same order as the Learn carousel).
   const mine = useMemo(() => {
@@ -131,12 +162,14 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
   if (mine.length > 0 && !(coursesLoading && !courses)) chips.push({ key: "mine", label: t("chipMine"), count: mine.length });
   if (loaded) {
     if (groups.thisMonth.length > 0) chips.push({ key: "soon", label: t("chipSoon"), count: groups.thisMonth.length });
+    if (suggested.length > 0) chips.push({ key: "next", label: t("chipNext"), count: suggested.length });
     if (laterCount > 0) chips.push({ key: "later", label: t("chipLater"), count: laterCount });
     if (groups.tba.length > 0) chips.push({ key: "tba", label: t("chipTba"), count: groups.tba.length });
     if (groups.held.length > 0) chips.push({ key: "held", label: t("chipHeld"), count: groups.held.length });
   }
   const BAND_LABEL: Record<BandKey, string> = {
     mine: t("bandMine"),
+    next: t("bandNext"),
     soon: t("bandSoon"),
     later: t("bandLater"),
     tba: t("bandTba"),
@@ -282,6 +315,16 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
                 {tickets(groups.thisMonth, "soon")}
               </ExamSection>,
             )}
+          {/* Phase 159-2: exams picked for this learner from what they already know, right after "this month" */}
+          {suggested.length > 0 &&
+            group(
+              "next",
+              <ExamSection id="next-exams" title={t("nextTitle")} subtitle={t("nextSub")} icon="grad" tone="brand" count={suggested.length} itemClass={W_SOON} onBand>
+                {suggested.map(({ item, kind, next }) => (
+                  <ExamTicket key={item.exam.id} item={item} kind={kind} onStart={onStart} hint={<NextHint next={next} />} />
+                ))}
+              </ExamSection>,
+            )}
           {(() => {
             const months = groups.later.map((g) => (
               <ExamSection
@@ -332,6 +375,40 @@ export default function ExamsTab({ data }: { data?: Exam[] }) {
       )}
 
       <BuySigleCourseModal />
+    </div>
+  );
+}
+
+/**
+ * "You are 14% ready" (only when the server had enough data) with a thin bar (exact width), plus how much of the syllabus is
+ * already studied. White card with a green border on the green band; 8px radius (`rounded-lg` is 10px here) (client request, phase 159-2).
+ */
+function NextHint({ next }: { next: NextExam }) {
+  const t = useTranslations("examType");
+  const ready = next.ready_percent;
+  const headline = "body-small flex items-center justify-center gap-1.5 !font-bold text-[var(--color-success-strong)]";
+  return (
+    <div
+      className="rounded-[8px] border border-[var(--color-success)] bg-white px-3 py-2.5 text-center shadow-[0_1px_0_var(--exams-band-next-border)]"
+      data-testid="next-exam-hint"
+    >
+      {ready !== null ? (
+        <>
+          <p className={headline}>
+            <Sparkles size={16} aria-hidden="true" className="shrink-0" />
+            {t("nextReady", { percent: ready })}
+          </p>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--color-success-soft)]" aria-hidden="true">
+            <div className="h-full rounded-full bg-[var(--color-success)]" style={{ width: `${ready}%` }} />
+          </div>
+          <p className="body-xsmall mt-1.5 text-surface-gray-subtle">{t("nextOverlap", { percent: next.overlap_percent })}</p>
+        </>
+      ) : (
+        <p className={headline}>
+          <Sparkles size={16} aria-hidden="true" className="shrink-0" />
+          {t("nextOverlap", { percent: next.overlap_percent })}
+        </p>
+      )}
     </div>
   );
 }

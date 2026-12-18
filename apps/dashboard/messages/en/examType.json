@@ -46,5 +46,11 @@
   "bandSoon": "Step 1 · Urgent",
   "bandLater": "Upcoming",
   "bandTba": "Coming soon",
-  "bandHeld": "Already held"
+  "bandHeld": "Already held",
+  "chipNext": "For you",
+  "bandNext": "Picked for you",
+  "nextTitle": "Your next exam",
+  "nextSub": "Based on what you already know",
+  "nextReady": "You are {percent}% ready for this exam",
+  "nextOverlap": "{percent}% syllabus already covered"
 }

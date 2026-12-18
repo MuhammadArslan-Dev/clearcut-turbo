@@ -18,7 +18,9 @@ export type AccountEventName =
   | 'Referral Banner Viewed'
   | 'Referral Banner Tapped'
   // Phase 159-1: the learner's own answer to "How did your exam go?" (nothing older covers it).
-  | 'Exam Outcome Reported';
+  | 'Exam Outcome Reported'
+  // Phase 159-2: the Exams tab showed "Aapke liye agla exam" (once per visit).
+  | 'Next Exam Suggested';
 
 // --- Payloads ---
 
@@ -38,6 +40,14 @@ export interface AccountEventPayloads {
 
   'Referral Banner Viewed': ReferralBannerPayload;
   'Referral Banner Tapped': ReferralBannerPayload;
+
+  'Next Exam Suggested': {
+    count: number;
+    /** Short names, best first, comma separated. */
+    exams: string;
+    /** How many of them showed a ready % (the rest had too little data). */
+    with_ready_percent: number;
+  };
 
   'Exam Outcome Reported': {
     outcome: 'pass' | 'fail' | 'awaited' | 'didnt_take';
