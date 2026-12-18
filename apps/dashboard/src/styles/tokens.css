@@ -165,6 +165,9 @@
   --exams-band-later-bg: color-mix(in srgb, var(--color-info) 6%, var(--background));
   --exams-band-later-border: color-mix(in srgb, var(--color-info) 20%, var(--background));
   --exams-band-later-edge: var(--color-info);
+  --exams-band-next-bg: color-mix(in srgb, var(--color-success) 11%, var(--background));
+  --exams-band-next-border: color-mix(in srgb, var(--color-success) 32%, var(--background));
+  --exams-band-next-edge: var(--color-success);
   --exams-band-tba-bg: var(--color-background-gray-subtle);
   --exams-band-tba-border: color-mix(in srgb, var(--color-border-gray-subtle) 60%, var(--background));
   --exams-band-tba-edge: var(--color-text-gray-subtle);
