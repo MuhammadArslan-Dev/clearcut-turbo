@@ -2,9 +2,9 @@
 
 **Tickets:** (new, from user 2026-12-04); referral itself is CC-200
 **Repos:** BE · CM (Learn, payment, paywall) · admin panel · n8n
-**Branch:** docs `docs/phase-162-content-health` (this plan). Build for 162-1 (content health): BE `feat/content-health` (not created yet).
+**Branch:** docs `docs/phase-162-referral-moments` (this plan). 162-1 is done (BE `5df0ad9` on main). Build for 162-3: frontend `feat/referral-moments` (not created yet).
 **Created / start date:** 2026-12-04
-**Status:** In Progress: part 162-1 (Content health admin page) plan written 2026-12-19, waits for the user's review (nothing built). Parts 162-2 (value moments), 162-3 (referral moments), 162-4 (new user first week) not started.
+**Status:** In Progress: 162-1 Content health done and live (2026-12-19). 162-3 (referral moments) plan written in 3B, waits for the user's review (nothing built). 162-2 (payment value moments) and 162-4 (new user first week) not started.
 
 > Smart Learning plan sections 13, 16, 18, 19.
 
@@ -20,7 +20,7 @@ Offers and asks appear at fixed places, not at the user's best moment; content p
 ## 3. Implementation plan
 - [ ] Moments as events from `UserSignals` + existing events (Payment Initiated / Outcome, Continue Free Clicked reasons, Cutoff Meter Unlocked / Score Updated).
 - [ ] Payment: decide the card / plan to show at each moment; discount only for users with a price signal ("expensive" reason, repeated visits); every rule behind GrowthBook A/B; no fake timers.
-- [ ] Referral: max 1 ask per user per week; moment logged; measure "Referral Link Shared" by moment.
+- [ ] Referral (plan in 3B): max 1 ask per user per week; moment logged; measure "Referral Link Shared" by moment.
 - [ ] Content: "Content alerts" widget on the admin dashboard + "Content health" page (no email, see 3A).
 - [ ] New users: practice test (phase 57/119) sets first ratings / mastery; 7-day path in "Aaj ka plan" (158).
 
@@ -54,6 +54,43 @@ A "Content alerts" widget on the Laravel admin dashboard (`/admin`) that tells t
 - Real local data check (copy of production): key suspect 55, hard without explanation 2, explanation missing 2,911 (Hindi 2,830), chapters with few questions 296 (195 under 20), chapters under 50 % correct 21, no chapter 12,252. Uncached run 1.5 s, then served from cache for 10 minutes.
 - Found while testing, NOT caused by this part: 6 tests in `AdminPanelTest` (users pages) fail on main too, because their sqlite users table has no `academy` column since the academy work (commit 0cd7320). Fix = add the column to that test schema, in its own change.
 
+## 3B. Part 162-3: Referral moments (ask at a win, not at a fixed place)
+Show the referral ask when the learner has just had a win, and record which moment it was, so we can see which moment gets shared. Builds on phase 163 (referral program, asks R9). Frontend only: every signal below is already in the app, so no backend change, no migration, no new env var.
+
+**What exists today (phase 163 R9, read 2026-12-19):**
+
+| Ask | Where | Rule today |
+|---|---|---|
+| Learn banner | Learn, under Today's Free Test | Shows on every visit while the program is on (client 2026-12-06: no weekly rest, no snooze) |
+| Study with a friend | Learn, within 3 days after a Cutoff Meter zone up | Same banner with the 1C copy |
+| Payment success | After a payment | Always shows (design 1B) |
+| Frequency state | `lib/referral/askState.ts` | Per user in localStorage (per device); nothing on the server |
+| Events | `Referral Banner Viewed`, `Referral Banner Tapped`, `Referral Link Shared` | Already carry a `place` property |
+
+**New moments (data already in the app):**
+
+| Moment | Source | Fires when |
+|---|---|---|
+| Exam passed | Backend scorer field `passed` (phase 103, `lib/api/scoring.ts`); `null` when the exam has no pass mark | `passed === true` on a result screen. No pass mark = no ask |
+| 7-day and 30-day streak | `GET /v2/streak` `current_streak` (`useLearningStreak`) | `current_streak` is exactly 7 or exactly 30, once per milestone per user |
+| Best score | Daily test `best_score` from history (`lib/api/dailyTests.ts`) | Today's score is higher than the best before it, and an earlier best exists |
+
+**Plan:**
+- [ ] Branch `feat/referral-moments` off frontend `main`. Read `DEVELOPMENT_RULES.md` and phase 163 first; reuse `ReferralAsk` (add a moment variant, no second card), `cta.ts`, `InvitePanel` share buttons. No new colours.
+- [ ] `lib/referral/moments.ts` (pure, unit tested): decides the moment from the signals above; milestone ids remembered per user in localStorage (7 and 30 never ask twice); one ask per user per 7 days across the new moments; nothing when the program is off, the summary says inactive, or the user is a friend who has not paid yet (same checks `ReferralAsk` already does).
+- [ ] Copy per moment in `Referral.ask` for en / hi / mr (write-like-human, "Clear Cutoff" with a space, Hindi app copy transliterated in chat only).
+- [ ] Show the card on the result screen (passed, best score) and on Learn (streak), reusing the existing Learn banner slot so a learner never sees two asks at once.
+- [ ] Analytics: no new event names. `Referral Banner Viewed` / `Tapped` and `Referral Link Shared` get new `place` values: `exam_passed`, `streak_7`, `streak_30`, `best_score`. Exposure of the A/B (D6) via the existing GrowthBook helper, once per user.
+- [ ] GrowthBook flag `referral-moments` (control = today's behaviour, no new asks). Kill switch = flag off.
+- [ ] Tests: moment rules (milestone once, week limit, best score needs an earlier best, passed null = nothing, program off = nothing); the card in en / hi / mr at 390 px; events fire once per view; two asks never together.
+- [ ] Phase doc updated, DEVELOPMENT_RULES entry only if a new reusable pattern appears.
+
+**Risks:**
+- Asks can feel pushy: new moments share one ask per 7 days, never shown after a fail, and the existing Learn banner and payment ask stay as they are.
+- The weekly limit lives in localStorage, so it is per device, like the asks today. A server-side limit would need a table; not planned unless the A/B shows a problem.
+- Needs the referral program switched ON in production (admin Settings). Not checked from here.
+- The result screen files are shared with the practice-test A/B (phase 119): the card goes below the result, no change to the test flow.
+
 ## 4. Progress / completed changes
 - 2026-12-04: plan written.
 - 2026-12-19: user chose 162-1 as the next algorithm part ("haan phase doc likho"). Data check on the local DB copy done (table in 3A); plan for Content health written. Nothing built, no backend branch yet.
@@ -66,6 +103,10 @@ A "Content alerts" widget on the Laravel admin dashboard (`/admin`) that tells t
 | | 🛑 D2 Content team owner (who watches the widget) | 📞 client |
 | 2026-12-19 | Which part first? | 162-1 Content health (user) |
 | 2026-12-19 | D3 Weekly email to the content team? | No email. A widget with alerts on the admin dashboard (user) |
+| 2026-12-19 | Which part next? | 162-3 Referral moments (user) |
+| | D5 Weekly limit applies to the NEW moments only; the Learn banner and payment-success ask stay as phase 163 has them (client 2026-12-06). OK? | user |
+| | D6 Run the new moments as a GrowthBook 50/50 A/B (control = today), read by Referral Link Shared per exposed user. OK, or switch on for everyone? | user |
+| | D7 "Exam passed" = the scorer `passed === true` (no pass mark = no ask). OK? | user |
 | | D4 (default used unless the user says otherwise) Thresholds: "few questions" = under 50 per chapter, "most wrong" = at least 30 attempts and 5 questions per chapter. OK? | user |
 
 ## 6. Blockers / risks
@@ -81,4 +122,4 @@ A "Content alerts" widget on the Laravel admin dashboard (`/admin`) that tells t
 - [ ] **Not verified:** revenue effect until the A/B reads out; production numbers for 162-1 (only the local copy was read).
 
 ## 9. Next steps
-162-1: user reviews section 3A (widget + See all page) and confirms D4, then build on BE `feat/content-health`. After that start parts as their data is ready: referral moments with CC-200; payment timing after 160.
+162-1 is built, merged and deployed (2026-12-19). 162-3: user reviews section 3B and answers D5, D6, D7, then build on frontend `feat/referral-moments`. Payment timing (162-2) waits for D1 and 160; new-user first week (162-4) waits for 158 and the practice-test A/B.
