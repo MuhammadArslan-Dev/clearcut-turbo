@@ -24,7 +24,7 @@ import DailyTestWidget from "@/components/ui/widgets/daily-test/DailyTestWidget"
 import ReferralAsk from "@/components/features/referral/ReferralAsk";
 import ExamOutcomeSheet from "@/components/features/exam-outcome/ExamOutcomeSheet";
 import { useReferralSlot } from "@/components/features/referral/hooks/useReferralSlot";
-import AcademyBanner from "@/components/features/academy/AcademyBanner";
+import PoweredByFooter from "@/components/features/academy/PoweredByFooter";
 import HomeGreeting from "@/components/features/dashboard/HomeGreeting";
 import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
 import SetupFirstGate from "@/components/features/setup-first/SetupFirstGate";
@@ -174,7 +174,6 @@ export default function LearnPage() {
           {/* <div className="space-y-6"> */}
           <MainContainer maxWidth="max-w-[1100px]" padding="pb-4 md:pb-0">
             <div className="flex flex-col gap-3 md:gap-4">
-              <AcademyBanner className="mx-3 mt-5 md:mx-0 md:mt-0 md:w-fit md:max-w-full md:pr-6" />
               <HomeGreeting />
               {/* Phase 122: "finish setup" (no level in any enrolment yet). Gate renders nothing; the banner shows once the
                   Select Paper sheet was closed without saving. */}
@@ -291,6 +290,7 @@ export default function LearnPage() {
               )}
             </div>
           </MainContainer>
+          <PoweredByFooter className="md:pb-0" />
         </main>
         <div className="hidden md:block">
           <ResumeBarWrap />
