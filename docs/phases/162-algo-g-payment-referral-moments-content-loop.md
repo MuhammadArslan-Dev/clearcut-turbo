@@ -25,7 +25,7 @@ Offers and asks appear at fixed places, not at the user's best moment; content p
 - [ ] New users: practice test (phase 57/119) sets first ratings / mastery; 7-day path in "Aaj ka plan" (158).
 
 ## 3A. Part 162-1: Content health (admin panel page)
-Read-only page in the Laravel admin panel that tells the content team what to fix first. It only reads existing tables, so learners and the live system are not touched.
+A "Content alerts" widget on the Laravel admin dashboard (`/admin`) that tells the content team what to fix first, plus a "See all" page with the full lists. No email (user, 2026-12-19). It only reads existing tables, so learners and the live system are not touched.
 
 **Data check (local copy of the production dump, 2026-12-19; production numbers will differ):**
 
@@ -40,16 +40,16 @@ Read-only page in the Laravel admin panel that tells the content team what to fi
 
 **Plan (reuse, no new tables):**
 - [ ] Branch `feat/content-health` off BE `main`. Read `QuestionQualityController` + `admin/questions/*` views first and copy their structure (filters, chips, pagination, `throttle:admin-widgets`, admin layout); no second style.
-- [ ] `ContentHealthController` (GET only) + route `admin/content-health` + nav link "Content health"; admin session only, same as the other admin pages.
-- [ ] `ContentHealthService`: five queries, each bounded and read-only, results cached 10 minutes (`Cache::remember`) so opening the page never repeats the heavy ones. No raw user input in SQL (exam filter = integer from the exams list, locale from a fixed list en/hi/mr).
-- [ ] Page: five cards with a count and a "top 20" table each, links to the existing `/admin/questions/{id}` detail page (flagged + hard-no-explanation), exam filter, locale filter for explanation gaps; empty state when a list is empty.
-- [ ] Weekly list for the content team (decision D3: email or only the page): Monday 09:00 IST, top 10 per signal. Sending goes through n8n and the existing automation API key pattern (`routes/Apis/V2/automation.php`), same as the other scheduled messages, so Laravel Mail is not used (`MAIL_MAILER=log` locally). Skipped if D3 says page only.
-- [ ] Tests (DatabaseTransactions only, never RefreshDatabase on local `clearcut`): each signal against fixture rows, exam filter, empty state, hostile query params, page needs an admin session, a learner token gets 401.
+- [ ] `ContentHealthService` (`app/Services/Admin`, next to `DashboardMetricsService`): five bounded, read-only queries, results cached 10 minutes as one blob (`Cache::remember`, same way as the dashboard numbers) so opening `/admin` never repeats the heavy ones. No raw user input in SQL (exam filter = integer from the exams list, locale from a fixed list en/hi/mr).
+- [ ] **Dashboard widget** on `admin/dashboard.blade.php`, reusing its `$panel / $panelHead / $h2 / $lede` classes and no new colours: panel "Content alerts" with one row per signal (count + a short line, "needs a look" colour only when the count is above 0), top 5 questions or chapters under each non-empty signal linking to the existing `/admin/questions/{id}` page, and a "See all" link. Empty state: "Nothing needs fixing." A failed query shows the rest of the dashboard unchanged (widget wrapped so it can never break `/admin`).
+- [ ] **"See all" page** `admin/content-health` (GET only, `ContentHealthController`, nav link "Content health", admin session only): the five lists at top 20 each, exam filter and locale filter for explanation gaps, same structure as `admin/questions` (chips, pagination, `throttle:admin-widgets`).
+- [ ] Tests (DatabaseTransactions only, never RefreshDatabase on local `clearcut`): each signal against fixture rows, widget on `/admin` with data and empty, a broken query leaves the dashboard up, exam filter, hostile query params, both pages need an admin session, a learner token gets 401.
 - [ ] `docs` + backend `CLAUDE.md` short section; phase doc updated.
 
 ## 4. Progress / completed changes
 - 2026-12-04: plan written.
 - 2026-12-19: user chose 162-1 as the next algorithm part ("haan phase doc likho"). Data check on the local DB copy done (table in 3A); plan for Content health written. Nothing built, no backend branch yet.
+- 2026-12-19: user: no email, show the alerts as a widget on the admin dashboard. Plan changed to widget + "See all" page; weekly n8n email dropped.
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -57,15 +57,15 @@ Read-only page in the Laravel admin panel that tells the content team what to fi
 | | 🛑 D1 Which offers are allowed at which moment (and their limits)? | 📞 client |
 | | 🛑 D2 Content team owner + weekly report format | 📞 client |
 | 2026-12-19 | Which part first? | 162-1 Content health (user) |
-| | 🛑 D3 Weekly list: email via n8n to the content team, or only the admin page? Who gets it? | user / client |
-| | 🛑 D4 Thresholds: "few questions" = under 50 per chapter, "most wrong" = at least 30 attempts and 5 questions per chapter. OK? | user |
+| 2026-12-19 | D3 Weekly email to the content team? | No email. A widget with alerts on the admin dashboard (user) |
+| | D4 (default used unless the user says otherwise) Thresholds: "few questions" = under 50 per chapter, "most wrong" = at least 30 attempts and 5 questions per chapter. OK? | user |
 
 ## 6. Blockers / risks
 - ⚠️ Payment changes touch revenue: A/B only, kill switch, read in Amplitude before rollout (same as phase 140).
 - ⚠️ The practice-test A/B (phase 119, skip vs no-skip) is still running: don't change the practice test until it ends.
 
 ## 7. Dependencies / packages added
-162-1: none (no migration, no new env var, no package). The weekly list, if wanted, is one n8n workflow.
+162-1: none (no migration, no new env var, no package, no n8n).
 
 ## 8. Tests and verification
 - [ ] Per part: unit rules, en/hi/mr screens, A/B exposure once per user, events captured.
@@ -73,4 +73,4 @@ Read-only page in the Laravel admin panel that tells the content team what to fi
 - [ ] **Not verified:** revenue effect until the A/B reads out; production numbers for 162-1 (only the local copy was read).
 
 ## 9. Next steps
-162-1: user reviews section 3A and answers D3 and D4, then build on BE `feat/content-health`. After that start parts as their data is ready: referral moments with CC-200; payment timing after 160.
+162-1: user reviews section 3A (widget + See all page) and confirms D4, then build on BE `feat/content-health`. After that start parts as their data is ready: referral moments with CC-200; payment timing after 160.
