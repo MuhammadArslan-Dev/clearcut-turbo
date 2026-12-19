@@ -21,7 +21,7 @@ Offers and asks appear at fixed places, not at the user's best moment; content p
 - [ ] Moments as events from `UserSignals` + existing events (Payment Initiated / Outcome, Continue Free Clicked reasons, Cutoff Meter Unlocked / Score Updated).
 - [ ] Payment: decide the card / plan to show at each moment; discount only for users with a price signal ("expensive" reason, repeated visits); every rule behind GrowthBook A/B; no fake timers.
 - [ ] Referral: max 1 ask per user per week; moment logged; measure "Referral Link Shared" by moment.
-- [ ] Content: admin panel "Content health" page + weekly email to the content team.
+- [ ] Content: "Content alerts" widget on the admin dashboard + "Content health" page (no email, see 3A).
 - [ ] New users: practice test (phase 57/119) sets first ratings / mastery; 7-day path in "Aaj ka plan" (158).
 
 ## 3A. Part 162-1: Content health (admin panel page)
@@ -55,7 +55,7 @@ A "Content alerts" widget on the Laravel admin dashboard (`/admin`) that tells t
 | Date | Question | Answer (who) |
 |---|---|---|
 | | 🛑 D1 Which offers are allowed at which moment (and their limits)? | 📞 client |
-| | 🛑 D2 Content team owner + weekly report format | 📞 client |
+| | 🛑 D2 Content team owner (who watches the widget) | 📞 client |
 | 2026-12-19 | Which part first? | 162-1 Content health (user) |
 | 2026-12-19 | D3 Weekly email to the content team? | No email. A widget with alerts on the admin dashboard (user) |
 | | D4 (default used unless the user says otherwise) Thresholds: "few questions" = under 50 per chapter, "most wrong" = at least 30 attempts and 5 questions per chapter. OK? | user |
