@@ -113,6 +113,7 @@ The two surfaces that exist (both look-checked by the user in the preview on 202
 
 - 2026-12-19: 162-3 built on `feat/referral-moments`, committed, merged to `main` (`fae3de9`), pushed. Dashboard vitest on main: 234 passed. GrowthBook flag created (OFF); experiment draft not possible via API.
 - 2026-12-19: user asked for a static preview to check the look locally. Dev-only page `/referral-moments-preview` (en, hi, mr) built on `feat/referral-moments-preview`. User: look is fine, keep the preview page, do not merge or push yet.
+- 2026-12-19: 162-1 follow-up on BE branch `feat/content-health-export` (uncommitted, not merged): Content health page redesigned (a count tile per signal, one card per list) and every list got a "Download Excel" button. File = heading on top (what the report is for, exam / language, total, time), then only Question ID, Question text, Exam name (the two chapter lists carry chapter columns instead). Whole list, not the top 20, max 20000 rows, read fresh. Own small xlsx writer, no new package. Tests 10 passed (sqlite memory); real-data file (2,911 rows) opened in real Excel without repair. Not verified: the page in a browser at 390 and 1280 px, the download on production data size.
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
