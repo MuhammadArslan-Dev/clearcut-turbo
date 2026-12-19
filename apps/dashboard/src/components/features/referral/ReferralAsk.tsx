@@ -108,7 +108,7 @@ function MomentVariant(props: CardProps & { moment: Moment }) {
   return <AskCard {...props} />;
 }
 
-function AskCard({ place, slot, summary, variant, uid, moment }: CardProps & { moment: Moment | null }) {
+export function AskCard({ place, slot, summary, variant, uid, moment }: CardProps & { moment: Moment | null }) {
   const t = useTranslations("Referral");
   const at = useTranslations("Referral.ask");
 

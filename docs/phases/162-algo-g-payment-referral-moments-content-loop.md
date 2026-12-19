@@ -85,7 +85,20 @@ Show the referral ask when the learner has just had a win, and record which mome
 - [x] Tests: moment rules (milestone once, week limit, best score needs an earlier best, passed null = nothing, program off = nothing); the card in en / hi / mr at 390 px; events fire once per view; two asks never together.
 - [x] Phase doc updated, DEVELOPMENT_RULES entry only if a new reusable pattern appears.
 
-**Built 2026-12-19 on frontend `feat/referral-moments` (uncommitted, not merged, not deployed).** Files: `lib/referral/{moments,momentsValue,momentState}.ts` (+ tests, 13), `ReferralAsk.tsx` (moment variant; control path unchanged), `ReferralResultAsk.tsx`, Learn banner wording on a 7 / 30 day streak, a card under the daily test result, copy in en / hi / mr (`Referral.ask.moment*`), `place` values added to `Referral Banner Viewed` and `Referral Link Shared` (`slot` is optional now). Flag key `dash_all_referral_moments_202612`, values `control` / `moments`; the flag is NOT created in GrowthBook yet (the user starts it, see DEVELOPMENT_RULES 10A.8). Differences from the plan: the card is on the daily test result only (full-length exam report not touched); a test below the cutoff asks nothing even with a new best; if localStorage is blocked no moment is shown; the exposure is read only when the ask is really about to show.
+**Status of 162-3 (updated 2026-12-19, read this first):**
+
+| Item | State |
+|---|---|
+| Code (moments rules, state, both cards, copy en/hi/mr, analytics place values) | Merged to frontend `main` (commit `8a9dcae`, merge `fae3de9`), pushed, so the dashboard deploy was triggered. Deploy result not checked. |
+| GrowthBook flag `dash_all_referral_moments_202612` | Created, production OFF, no rules. Nobody sees the new cards while it is off. |
+| GrowthBook experiment (50/50, `user_id`, `control` / `moments`) | NOT created. The API needs a data source (none exists), so it has to be made in the GrowthBook UI as an unpublished draft. |
+| Experiment started / flag switched on | NO. The user starts it (DEVELOPMENT_RULES 10A.8). |
+| Local static preview page `/referral-moments-preview` | Built on branch `feat/referral-moments-preview`, committed there only. Not merged to `main`, not pushed. Dev only (404 in production). Shows 5 cards: Learn banner today (control), streak 7, streak 30, result card passed, result card new best. Uses the real `AskCard` with sample data, so it ignores the flag. |
+| Referral program switched ON in production | Not checked. Without it no card shows even in the `moments` group. |
+
+The two surfaces that exist (both look-checked by the user in the preview on 2026-12-19, "theek ha"): (1) **Learn banner**: same banner as today, only the wording changes on exactly a 7 or 30 day streak. (2) **Result card** under the daily test result: when the learner passed, or beat their earlier best score. Nothing on the admin side in this phase.
+
+**Built 2026-12-19 on frontend `feat/referral-moments`, now merged to `main` (see table).** Files: `lib/referral/{moments,momentsValue,momentState}.ts` (+ tests, 13), `ReferralAsk.tsx` (moment variant; control path unchanged), `ReferralResultAsk.tsx`, Learn banner wording on a 7 / 30 day streak, a card under the daily test result, copy in en / hi / mr (`Referral.ask.moment*`), `place` values added to `Referral Banner Viewed` and `Referral Link Shared` (`slot` is optional now). Flag key `dash_all_referral_moments_202612`, values `control` / `moments`; the flag was created later the same day (production OFF), the user starts the experiment (see DEVELOPMENT_RULES 10A.8). Differences from the plan: the card is on the daily test result only (full-length exam report not touched); a test below the cutoff asks nothing even with a new best; if localStorage is blocked no moment is shown; the exposure is read only when the ask is really about to show.
 
 **Risks:**
 - Asks can feel pushy: new moments share one ask per 7 days, never shown after a fail, and the existing Learn banner and payment ask stay as they are.
@@ -98,6 +111,9 @@ Show the referral ask when the learner has just had a win, and record which mome
 - 2026-12-19: user chose 162-1 as the next algorithm part ("haan phase doc likho"). Data check on the local DB copy done (table in 3A); plan for Content health written. Nothing built, no backend branch yet.
 - 2026-12-19: user: no email, show the alerts as a widget on the admin dashboard. Plan changed to widget + "See all" page; weekly n8n email dropped.
 
+- 2026-12-19: 162-3 built on `feat/referral-moments`, committed, merged to `main` (`fae3de9`), pushed. Dashboard vitest on main: 234 passed. GrowthBook flag created (OFF); experiment draft not possible via API.
+- 2026-12-19: user asked for a static preview to check the look locally. Dev-only page `/referral-moments-preview` (en, hi, mr) built on `feat/referral-moments-preview`. User: look is fine, keep the preview page, do not merge or push yet.
+
 ## 5. Decision log
 | Date | Question | Answer (who) |
 |---|---|---|
@@ -109,6 +125,7 @@ Show the referral ask when the learner has just had a win, and record which mome
 | | D5 Weekly limit applies to the NEW moments only; the Learn banner and payment-success ask stay as phase 163 has them (client 2026-12-06). OK? | Yes, default (user, 2026-12-19) |
 | | D6 Run the new moments as a GrowthBook 50/50 A/B (control = today), read by Referral Link Shared per exposed user. OK, or switch on for everyone? | Yes, default: 50/50 A/B (user, 2026-12-19) |
 | | D7 "Exam passed" = the scorer `passed === true` (no pass mark = no ask). OK? | Yes, default (user, 2026-12-19) |
+| 2026-12-19 | Look of the cards (preview page) OK? Keep the preview page? | Fine. Keep the preview page, merge and push not now (user) |
 | | D4 (default used unless the user says otherwise) Thresholds: "few questions" = under 50 per chapter, "most wrong" = at least 30 attempts and 5 questions per chapter. OK? | user |
 
 ## 6. Blockers / risks
@@ -121,7 +138,8 @@ Show the referral ask when the learner has just had a win, and record which mome
 ## 8. Tests and verification
 - [ ] Per part: unit rules, en/hi/mr screens, A/B exposure once per user, events captured.
 - [ ] 162-1: tests above; browser check of the page at 390 and 1280 px; query count and time on the local copy (the page must not slow the admin panel, no query over a full answers table); numbers on the page checked against SQL.
-- [ ] **Not verified:** revenue effect until the A/B reads out; production numbers for 162-1 (only the local copy was read).
+- [x] 162-3: `npx vitest run src/lib/referral` 13 tests pass; full dashboard vitest 234 pass on `main`; `tsc` clean for touched files; eslint 0 errors; `pnpm check:colors` no new colours; en/hi/mr JSON parse OK.
+- [ ] **Not verified:** revenue effect until the A/B reads out; production numbers for 162-1 (only the local copy was read). 162-3: the cards in a real browser at 390 px in hi/mr (the user looked at the preview page locally; hi/mr wording quality not reviewed by a native reader); real flag exposure and Amplitude events (flag is off); referral program ON in production; dashboard Coolify deploy of `fae3de9`; a new browser or phone opening an old result counts it as fresh (pass card may show, best-score card cannot).
 
 ## 9. Next steps
-162-1 is built, merged and deployed (2026-12-19). 162-3: plan approved, build on frontend `feat/referral-moments`. Payment timing (162-2) waits for D1 and 160; new-user first week (162-4) waits for 158 and the practice-test A/B.
+162-1 is built, merged and deployed (2026-12-19). 162-3 is built and on `main` behind a flag that is OFF. Left for 162-3: (1) create the GrowthBook experiment draft in the UI (50/50, `user_id`, `control` / `moments`, unpublished); (2) check the dashboard deploy of `fae3de9`; (3) confirm the referral program is ON in production admin Settings; (4) decide whether the preview page `feat/referral-moments-preview` goes to `main` (needs a push go-ahead); (5) the user starts the experiment and reads `Referral Link Shared` by `place` per exposed user. Payment timing (162-2) waits for D1 and 160; new-user first week (162-4) waits for 158 and the practice-test A/B.
