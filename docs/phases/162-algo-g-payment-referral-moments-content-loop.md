@@ -4,7 +4,7 @@
 **Repos:** BE · CM (Learn, payment, paywall) · admin panel · n8n
 **Branch:** docs `docs/phase-162-referral-moments` (this plan). 162-1 is done (BE `5df0ad9` on main). Build for 162-3: frontend `feat/referral-moments` (not created yet).
 **Created / start date:** 2026-12-04
-**Status:** In Progress: 162-1 Content health done and live (2026-12-19). 162-3 (referral moments) plan written in 3B, waits for the user's review (nothing built). 162-2 (payment value moments) and 162-4 (new user first week) not started.
+**Status:** In Progress: 162-1 Content health done and live (2026-12-19). 162-3 (referral moments) plan in 3B approved 2026-12-19 (D5-D7 defaults), build started on frontend `feat/referral-moments`. 162-2 (payment value moments) and 162-4 (new user first week) not started.
 
 > Smart Learning plan sections 13, 16, 18, 19.
 
@@ -104,9 +104,9 @@ Show the referral ask when the learner has just had a win, and record which mome
 | 2026-12-19 | Which part first? | 162-1 Content health (user) |
 | 2026-12-19 | D3 Weekly email to the content team? | No email. A widget with alerts on the admin dashboard (user) |
 | 2026-12-19 | Which part next? | 162-3 Referral moments (user) |
-| | D5 Weekly limit applies to the NEW moments only; the Learn banner and payment-success ask stay as phase 163 has them (client 2026-12-06). OK? | user |
-| | D6 Run the new moments as a GrowthBook 50/50 A/B (control = today), read by Referral Link Shared per exposed user. OK, or switch on for everyone? | user |
-| | D7 "Exam passed" = the scorer `passed === true` (no pass mark = no ask). OK? | user |
+| | D5 Weekly limit applies to the NEW moments only; the Learn banner and payment-success ask stay as phase 163 has them (client 2026-12-06). OK? | Yes, default (user, 2026-12-19) |
+| | D6 Run the new moments as a GrowthBook 50/50 A/B (control = today), read by Referral Link Shared per exposed user. OK, or switch on for everyone? | Yes, default: 50/50 A/B (user, 2026-12-19) |
+| | D7 "Exam passed" = the scorer `passed === true` (no pass mark = no ask). OK? | Yes, default (user, 2026-12-19) |
 | | D4 (default used unless the user says otherwise) Thresholds: "few questions" = under 50 per chapter, "most wrong" = at least 30 attempts and 5 questions per chapter. OK? | user |
 
 ## 6. Blockers / risks
@@ -122,4 +122,4 @@ Show the referral ask when the learner has just had a win, and record which mome
 - [ ] **Not verified:** revenue effect until the A/B reads out; production numbers for 162-1 (only the local copy was read).
 
 ## 9. Next steps
-162-1 is built, merged and deployed (2026-12-19). 162-3: user reviews section 3B and answers D5, D6, D7, then build on frontend `feat/referral-moments`. Payment timing (162-2) waits for D1 and 160; new-user first week (162-4) waits for 158 and the practice-test A/B.
+162-1 is built, merged and deployed (2026-12-19). 162-3: plan approved, build on frontend `feat/referral-moments`. Payment timing (162-2) waits for D1 and 160; new-user first week (162-4) waits for 158 and the practice-test A/B.
