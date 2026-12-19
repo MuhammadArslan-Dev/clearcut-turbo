@@ -30,6 +30,7 @@ import TestHabits from "@/components/features/exam-report/TestHabits";
 import DailyTestReviewRow, { type ReviewStatus } from "@/components/features/daily-tests/DailyTestReviewRow";
 import { getOutcome } from "@clearcut/motion/test/flow";
 import { scoringToResultData } from "@/lib/api/scoring";
+import ReferralResultAsk from "@/components/features/referral/ReferralResultAsk";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateCutoffMeterQueries } from "@/components/features/preparation/hooks/useProgressCapabilities";
 import { SubmitOverlay } from "@/components/features/test-motion/SubmitOverlay";
@@ -1607,6 +1608,14 @@ function DailyTestResultView({
               </div>
             </div>
           )}
+
+          {/* Phase 162-3: after a win (passed / new best score) a referral card, for the GrowthBook variant only. */}
+          <ReferralResultAsk
+            courseId={courseId}
+            attemptId={result.attempt_id}
+            passed={scoring?.passed}
+            percent={scoring ? scoring.percentage : total > 0 ? (correct / total) * 100 : null}
+          />
 
           {result.is_paid && <TestHabits questions={habitQuestions} />}
 

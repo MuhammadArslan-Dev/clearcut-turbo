@@ -24,17 +24,20 @@ export type AccountEventName =
 
 // --- Payloads ---
 
-/** `slot`: where Learn put the banner (top = under the course card, today's test done; after_test = under Today's test). */
+/** Phase 162-3: the win that triggered a referral ask (a `place` value of the events below). */
+export type ReferralMomentPlace = 'exam_passed' | 'best_score' | 'streak_7' | 'streak_30';
+
+/** `slot`: where Learn put the banner (top = under the course card, today's test done; after_test = under Today's test). Not sent for a moment card on a result screen. */
 export interface ReferralBannerPayload {
-  place: 'learn_banner' | 'meter_zone';
-  slot: 'top' | 'after_test';
+  place: 'learn_banner' | 'meter_zone' | ReferralMomentPlace;
+  slot?: 'top' | 'after_test';
   user_type: 'sub' | 'one' | 'free';
 }
 
 export interface AccountEventPayloads {
   'Referral Link Shared': {
     share_method: 'whatsapp' | 'share_sheet' | 'copy' | 'remind';
-    place: 'referral_page' | 'referral_progress' | 'referral_redeem' | 'learn_banner' | 'payment_success' | 'meter_zone';
+    place: 'referral_page' | 'referral_progress' | 'referral_redeem' | 'learn_banner' | 'payment_success' | 'meter_zone' | ReferralMomentPlace;
     user_type: 'sub' | 'one' | 'free';
   };
 

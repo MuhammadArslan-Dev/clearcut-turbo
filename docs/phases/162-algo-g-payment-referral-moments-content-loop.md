@@ -76,14 +76,16 @@ Show the referral ask when the learner has just had a win, and record which mome
 | Best score | Daily test `best_score` from history (`lib/api/dailyTests.ts`) | Today's score is higher than the best before it, and an earlier best exists |
 
 **Plan:**
-- [ ] Branch `feat/referral-moments` off frontend `main`. Read `DEVELOPMENT_RULES.md` and phase 163 first; reuse `ReferralAsk` (add a moment variant, no second card), `cta.ts`, `InvitePanel` share buttons. No new colours.
-- [ ] `lib/referral/moments.ts` (pure, unit tested): decides the moment from the signals above; milestone ids remembered per user in localStorage (7 and 30 never ask twice); one ask per user per 7 days across the new moments; nothing when the program is off, the summary says inactive, or the user is a friend who has not paid yet (same checks `ReferralAsk` already does).
-- [ ] Copy per moment in `Referral.ask` for en / hi / mr (write-like-human, "Clear Cutoff" with a space, Hindi app copy transliterated in chat only).
-- [ ] Show the card on the result screen (passed, best score) and on Learn (streak), reusing the existing Learn banner slot so a learner never sees two asks at once.
-- [ ] Analytics: no new event names. `Referral Banner Viewed` / `Tapped` and `Referral Link Shared` get new `place` values: `exam_passed`, `streak_7`, `streak_30`, `best_score`. Exposure of the A/B (D6) via the existing GrowthBook helper, once per user.
-- [ ] GrowthBook flag `referral-moments` (control = today's behaviour, no new asks). Kill switch = flag off.
-- [ ] Tests: moment rules (milestone once, week limit, best score needs an earlier best, passed null = nothing, program off = nothing); the card in en / hi / mr at 390 px; events fire once per view; two asks never together.
-- [ ] Phase doc updated, DEVELOPMENT_RULES entry only if a new reusable pattern appears.
+- [x] Branch `feat/referral-moments` off frontend `main`. Read `DEVELOPMENT_RULES.md` and phase 163 first; reuse `ReferralAsk` (add a moment variant, no second card), `cta.ts`, `InvitePanel` share buttons. No new colours.
+- [x] `lib/referral/moments.ts` (pure, unit tested): decides the moment from the signals above; milestone ids remembered per user in localStorage (7 and 30 never ask twice); one ask per user per 7 days across the new moments; nothing when the program is off, the summary says inactive, or the user is a friend who has not paid yet (same checks `ReferralAsk` already does).
+- [x] Copy per moment in `Referral.ask` for en / hi / mr (write-like-human, "Clear Cutoff" with a space, Hindi app copy transliterated in chat only).
+- [x] Show the card on the result screen (passed, best score) and on Learn (streak), reusing the existing Learn banner slot so a learner never sees two asks at once.
+- [x] Analytics: no new event names. `Referral Banner Viewed` / `Tapped` and `Referral Link Shared` get new `place` values: `exam_passed`, `streak_7`, `streak_30`, `best_score`. Exposure of the A/B (D6) via the existing GrowthBook helper, once per user.
+- [x] GrowthBook flag `referral-moments` (control = today's behaviour, no new asks). Kill switch = flag off.
+- [x] Tests: moment rules (milestone once, week limit, best score needs an earlier best, passed null = nothing, program off = nothing); the card in en / hi / mr at 390 px; events fire once per view; two asks never together.
+- [x] Phase doc updated, DEVELOPMENT_RULES entry only if a new reusable pattern appears.
+
+**Built 2026-12-19 on frontend `feat/referral-moments` (uncommitted, not merged, not deployed).** Files: `lib/referral/{moments,momentsValue,momentState}.ts` (+ tests, 13), `ReferralAsk.tsx` (moment variant; control path unchanged), `ReferralResultAsk.tsx`, Learn banner wording on a 7 / 30 day streak, a card under the daily test result, copy in en / hi / mr (`Referral.ask.moment*`), `place` values added to `Referral Banner Viewed` and `Referral Link Shared` (`slot` is optional now). Flag key `dash_all_referral_moments_202612`, values `control` / `moments`; the flag is NOT created in GrowthBook yet (the user starts it, see DEVELOPMENT_RULES 10A.8). Differences from the plan: the card is on the daily test result only (full-length exam report not touched); a test below the cutoff asks nothing even with a new best; if localStorage is blocked no moment is shown; the exposure is read only when the ask is really about to show.
 
 **Risks:**
 - Asks can feel pushy: new moments share one ask per 7 days, never shown after a fail, and the existing Learn banner and payment ask stay as they are.

@@ -24,6 +24,8 @@ import DailyTestWidget from "@/components/ui/widgets/daily-test/DailyTestWidget"
 import ReferralAsk from "@/components/features/referral/ReferralAsk";
 import ExamOutcomeSheet from "@/components/features/exam-outcome/ExamOutcomeSheet";
 import { useReferralSlot } from "@/components/features/referral/hooks/useReferralSlot";
+import { useLearningStreak } from "@/hooks/course/useLearningStreak";
+import { streakMoment } from "@/lib/referral/moments";
 import PoweredByFooter from "@/components/features/academy/PoweredByFooter";
 import HomeGreeting from "@/components/features/dashboard/HomeGreeting";
 import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
@@ -138,6 +140,8 @@ export default function LearnPage() {
   // Orders use gaps (10, 20, ...) so it can sit between the course card and Today's test (15) or right under the
   // test (25); until the daily-test history is known it is held back (no jump).
   const referralSlot = useReferralSlot();
+  // Phase 162-3: a 7 or 30 day streak changes the banner wording (GrowthBook variant only; the streak query is already cached here).
+  const { data: streak } = useLearningStreak();
   const referralOrder = referralSlot === "top" ? "order-[15]" : "order-[25]";
   // Phase 155 (Option 12): the same rule for each single-card wrapper.
   const widgetVisibility = onAddExamSlide ? "hidden md:block" : "";
@@ -220,7 +224,7 @@ export default function LearnPage() {
                             Phone order: course 10, test 20, goals 30, streak 40, exam mode 60, app 70; REFERRAL moves with
                             the learner (client 2026-12-13: 15 once today's test is done, 25 until then). The whole banner opens Refer & earn; renders nothing when it may not show. */}
                         <div className={`${referralOrder} min-w-0 px-3 empty:hidden md:order-none md:px-0 ${widgetVisibility}`}>
-                          <ReferralAsk place="learn" slot={referralSlot} />
+                          <ReferralAsk place="learn" slot={referralSlot} moment={streakMoment(streak?.current_streak)} />
                         </div>
                       </>
                     )}

@@ -190,7 +190,11 @@
     "zoneSub": "You are getting closer. Bring a study partner: they get ₹{amount} off, you get {days} days free.",
     "paymentSub": "Add another exam free for {days} days. Your plan stays as it is. Your friend gets ₹{amount} off.",
     "howItWorks": "How it works",
-    "close": "Close"
+    "close": "Close",
+    "momentExamPassed": "You cleared the cutoff. Share the win with a friend.",
+    "momentBestScore": "New best score. Bring a friend and beat it together.",
+    "momentStreak7": "7 days in a row. Study with a friend.",
+    "momentStreak30": "30 days in a row. That is a real habit. Invite a friend."
   },
   "special": {
     "friendGetsValue": "Special price",
