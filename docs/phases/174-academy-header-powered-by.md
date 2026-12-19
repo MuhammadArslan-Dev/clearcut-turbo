@@ -49,3 +49,7 @@ None. No migration (existing `users.metadata` column).
 - [ ] Playwright, 390px and desktop: Exams, Learn, Profile; header text and pin; strip above the tabs; no overlap at the bottom.
 - [ ] Break-it pass (§8.1): very long name and place (truncate), name only, place only, no profile (slug written out), hostile text, normal learner sees nothing new, hi/mr at 390px.
 - Not verified: the real course card with an academy header (no exams locally), the admin Edit page in a browser (feature tests only), production data.
+
+### Follow-up 2026-12-19: name in the academy column
+
+The client wants the academy name in the `users.academy` column itself ("Vidya Path Academy"), not a slug. Admin Edit page: the Academy box is now the name (letters, numbers, spaces and . , & ' ( ) - up to 64), plus the Place box. The name is also copied to `users.metadata.academy_profile.name` next to the place. The dashboard reads the name from `user.academy` and the place from `metadata.academy_profile.location`; old rows holding a slug are still written out ("abc-academy" -> "Abc Academy"). No migration (the column is a 64-char string already).
