@@ -658,6 +658,7 @@
   },
   "Academy": {
     "providedBy": "Provided by {name}",
+    "poweredBy": "Powered by",
     "subtitle": "Your academy has given you access to tests on Clear Cutoff."
   }
 }

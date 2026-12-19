@@ -1,21 +1,29 @@
 /**
- * Academy accounts (demo): `users.academy` holds a slug, NULL for a normal learner. Names and logos live here
- * for now; once the real academy details are in, they move to a table. A slug that is not listed still works:
- * its name is the slug written out ("abc-academy" -> "Abc Academy").
+ * Academy accounts: `users.academy` holds a slug, NULL for a normal learner. The name and place shown on the
+ * Learn page come from the admin user Edit page and live in the existing `users.metadata.academy_profile`
+ * ({ name, location }). Without a saved name the slug is written out ("abc-academy" -> "Abc Academy").
  */
-type AcademyInfo = { name: string; logo?: string };
+export type AcademyProfile = { name?: string | null; location?: string | null };
+export type AcademyInfo = { slug: string; name: string; location: string | null; initials: string; logo?: string };
 
-const ACADEMIES: Record<string, AcademyInfo> = {};
+function clean(value: unknown): string {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+}
 
-export function getAcademyInfo(slug: string | null | undefined): (AcademyInfo & { slug: string }) | null {
-  const clean = slug?.trim();
-  if (!clean) return null;
-  const known = ACADEMIES[clean.toLowerCase()];
-  if (known) return { slug: clean, ...known };
-  const name = clean
+function initialsOf(name: string): string {
+  const words = name.split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0].charAt(0) + words[1].charAt(0) : name.slice(0, 2);
+  return letters.toUpperCase();
+}
+
+export function getAcademyInfo(slug: string | null | undefined, profile?: AcademyProfile | null): AcademyInfo | null {
+  const cleanSlug = slug?.trim();
+  if (!cleanSlug) return null;
+  const written = cleanSlug
     .split(/[-_\s]+/)
     .filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
-  return { slug: clean, name };
+  const name = clean(profile?.name) || written;
+  return { slug: cleanSlug, name, location: clean(profile?.location) || null, initials: initialsOf(name) };
 }

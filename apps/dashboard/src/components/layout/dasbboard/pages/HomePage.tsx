@@ -1,3 +1,4 @@
+import PoweredByFooter from "@/components/features/academy/PoweredByFooter";
 import CoursesWrap from "@/components/features/dashboard/courses/CoursesWrap";
 
 // Exams tab (/dashboard/my-courses). Phase 145: the page header is now the blue band inside ExamsTab (Option 11),
@@ -10,6 +11,7 @@ export default function HomePage() {
         {/* Only this part scrolls */}
         <main className="flex-1 overflow-y-auto md:px-3 md:pt-3 transition-opacity duration-900">
           <CoursesWrap />
+          <PoweredByFooter className="pb-20 md:pb-5" />
         </main>
       </div>
     </>

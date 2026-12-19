@@ -1,5 +1,6 @@
 "use client";
 
+import PoweredByFooter from "@/components/features/academy/PoweredByFooter";
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Check, LogOut } from "lucide-react";
@@ -128,6 +129,7 @@ function MenuFooter() {
       <p className="text-center body-xsmall text-surface-gray-muted">
         {profileMenu("version", { version: APP_VERSION })}
       </p>
+      <PoweredByFooter className="!py-2" />
     </div>
   );
 }

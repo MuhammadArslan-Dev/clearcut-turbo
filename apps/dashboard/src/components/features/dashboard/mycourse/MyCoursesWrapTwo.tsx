@@ -12,6 +12,7 @@ import { useSwiperCourseStore } from "@/store/dashboard/useSwiperCourseStore";
 
 import "swiper/css";
 import "swiper/css/pagination";
+import AcademyHeader from "@/components/features/academy/AcademyHeader";
 
 import { useCourseStore } from "@/store/course/useCourseStore";
 import {
@@ -413,6 +414,7 @@ export default function MyCoursesWrapTwo({
   return (
     <section className="space-y-3">
       <div className="bg-[#0053A2] px-5 h-full pb-1 pt-4 md:p-4 md:rounded-md flex flex-col md:gap-3">
+        <AcademyHeader className="mb-3 md:mb-0" />
         {!hideTitle && (
           <div className="heading-large !font-semibold text-white">
             {t("myCourses.title")}

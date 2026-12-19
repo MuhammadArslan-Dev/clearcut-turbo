@@ -2,11 +2,15 @@
 
 import { useMemo } from "react";
 import { useAuth } from "@/providers/AuthProvider";
-import { getAcademyInfo } from "@/lib/academy";
+import { getAcademyInfo, type AcademyProfile } from "@/lib/academy";
 
-/** The signed-in learner's academy (users.academy), or null for a normal learner. */
+/** The signed-in learner's academy (users.academy + users.metadata.academy_profile), or null for a normal learner. */
 export function useAcademy() {
   const { user } = useAuth();
   const slug = user?.academy ?? null;
-  return useMemo(() => getAcademyInfo(slug), [slug]);
+  const raw = (user?.metadata as { academy_profile?: unknown } | null | undefined)?.academy_profile;
+  const profile = raw && typeof raw === "object" ? (raw as AcademyProfile) : null;
+  const name = profile?.name ?? null;
+  const location = profile?.location ?? null;
+  return useMemo(() => getAcademyInfo(slug, { name, location }), [slug, name, location]);
 }
