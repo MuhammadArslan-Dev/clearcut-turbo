@@ -6,6 +6,11 @@ import { ChevronRight, Gift, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/providers/AuthProvider";
 import { claimAsk, markProgramOff, recentZoneUp, type AskPlace } from "@/lib/referral/askState";
+import { canShowMoment, claimMoment } from "@/lib/referral/momentState";
+import type { Moment } from "@/lib/referral/moments";
+import { momentsOnFromValue, REFERRAL_MOMENTS_CONTROL, REFERRAL_MOMENTS_FLAG } from "@/lib/referral/momentsValue";
+import { useExperimentValue } from "@/lib/experiments";
+import type { ReferralSummary } from "@/lib/api/referral";
 import { ShareButtons } from "./InvitePanel";
 import { useReferralSummary } from "./hooks/useReferral";
 import { friendOfferAmount } from "@/lib/payment/referralPrice";
@@ -19,57 +24,123 @@ import type { ReferralSlot } from "./hooks/useReferralSlot";
  * colours (D9: no violet). Frequency rules in lib/referral/askState.ts; the
  * summary is only fetched once the ask may show, and never while the program
  * is off (24 h).
+ *
+ * Phase 162-3: a `moment` (a win: exam passed, new best score, 7 / 30 day streak) changes the Learn banner's wording, or
+ * (place "result") shows a card under a finished test. Only for learners in the GrowthBook variant: the flag is read
+ * in MomentVariant, which mounts only when the ask is really about to show, so the exposure counts those learners and
+ * nobody else. Control = exactly the asks that existed before. Rules: lib/referral/moments.ts.
  */
 /** Banner artwork (client-approved 2026-12-06, ChatGPT illustration, 288px WebP). */
 const BANNER_ART: string | null = "/images/referral/refer-students.webp";
 
+const MOMENT_COPY: Record<Moment, "momentExamPassed" | "momentBestScore" | "momentStreak7" | "momentStreak30"> = {
+  exam_passed: "momentExamPassed",
+  best_score: "momentBestScore",
+  streak_7: "momentStreak7",
+  streak_30: "momentStreak30",
+};
+
+type Variant = "learn" | "zone" | "payment";
+
 export default function ReferralAsk({
   place,
   slot,
+  moment,
 }: {
   place: AskPlace;
   /** Learn only: where the page put the banner (sent with the Viewed / Tapped events). null = the page is still
    *  working it out, render nothing yet; undefined = not slotted (no events). */
   slot?: ReferralSlot | null;
+  /** The win this ask is about (Learn: streak; result: passed / best score). Needs the GrowthBook variant to show. */
+  moment?: Moment | null;
 }) {
-  const t = useTranslations("Referral");
-  const at = useTranslations("Referral.ask");
   const { user } = useAuth();
   const uid = user?.uuid ? String(user.uuid) : null;
+  const isResult = place === "result";
 
   // Decided on the client after mount (localStorage), so server and first client render agree.
   const [eligible, setEligible] = useState(false);
-  const [variant, setVariant] = useState<"learn" | "zone" | "payment">(place === "payment" ? "payment" : "learn");
+  const [variant, setVariant] = useState<Variant>(place === "payment" ? "payment" : "learn");
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || place === "result") return;
     setEligible(claimAsk(uid, place));
     if (place === "learn" && recentZoneUp()) setVariant("zone");
   }, [uid, place]);
 
-  const { data: summary } = useReferralSummary({ enabled: eligible });
+  // Moment asks: allowed by the weekly rest / milestone memory. Decided once per (learner, moment): claiming it later
+  // does not flip this back, so the wording cannot change under the learner's eyes.
+  const [momentOk, setMomentOk] = useState(false);
+  useEffect(() => {
+    setMomentOk(!!uid && !!moment && canShowMoment(uid, moment));
+  }, [uid, moment]);
+
+  const mayShow = isResult ? momentOk : eligible;
+  const { data: summary } = useReferralSummary({ enabled: mayShow });
 
   useEffect(() => {
     if (uid && summary && !summary.is_active) markProgramOff(uid);
   }, [uid, summary]);
 
-  const bannerPlace = variant === "zone" ? "meter_zone" : "learn_banner";
-  const shown = slot !== null && eligible && !!summary && summary.is_active;
+  const shown = slot !== null && mayShow && !!summary && summary.is_active;
+  if (!shown || !summary) return null;
+
+  const props = { place, slot, summary, variant, uid };
+  if (moment && momentOk) return <MomentVariant {...props} moment={moment} />;
+  return <AskCard {...props} moment={null} />;
+}
+
+type CardProps = {
+  place: AskPlace;
+  slot?: ReferralSlot | null;
+  summary: ReferralSummary;
+  variant: Variant;
+  uid: string | null;
+};
+
+/** Reads the GrowthBook flag. Control: today's Learn banner, nothing on a result screen. */
+function MomentVariant(props: CardProps & { moment: Moment }) {
+  const { value, ready } = useExperimentValue<string>(REFERRAL_MOMENTS_FLAG, REFERRAL_MOMENTS_CONTROL);
+  if (!ready) {
+    // Keep the banner's space while GrowthBook answers (milliseconds), so nothing jumps afterwards.
+    return props.place === "learn" ? <div aria-hidden="true" className="invisible min-h-[132px] md:min-h-[150px]" /> : null;
+  }
+  if (!momentsOnFromValue(value)) return props.place === "result" ? null : <AskCard {...props} moment={null} />;
+  return <AskCard {...props} />;
+}
+
+function AskCard({ place, slot, summary, variant, uid, moment }: CardProps & { moment: Moment | null }) {
+  const t = useTranslations("Referral");
+  const at = useTranslations("Referral.ask");
+
+  const bannerPlace = moment ?? (variant === "zone" ? "meter_zone" : "learn_banner");
   const viewedSent = useRef(false);
   useEffect(() => {
-    if (!shown || !summary || !slot || place !== "learn" || viewedSent.current) return;
+    if (viewedSent.current) return;
+    if (place === "payment" || (place === "learn" && !slot)) return;
     viewedSent.current = true;
-    trackEvent("Referral Banner Viewed", { place: bannerPlace, slot, user_type: summary.user_type });
-  }, [shown, summary, slot, place, bannerPlace]);
+    trackEvent("Referral Banner Viewed", { place: bannerPlace, ...(slot ? { slot } : {}), user_type: summary.user_type });
+  }, [slot, place, bannerPlace, summary.user_type]);
 
-  if (!shown || !summary) return null;
+  // The moment counts as asked once it was really shown (this also starts the weekly rest).
+  const claimed = useRef(false);
+  useEffect(() => {
+    if (!moment || !uid || claimed.current) return;
+    claimed.current = true;
+    claimMoment(uid, moment);
+  }, [moment, uid]);
 
   const { reward_days: days } = summary.offer;
   const offer = friendOfferAmount(summary.offer.friend_offer, summary.offer.friend_discount_rupees);
-  const title =
-    variant === "zone" ? at("zoneTitle") : variant === "payment" ? t("heroLine.sub") : t(`heroLine.${summary.user_type}`);
-  const subKey = variant === "zone" ? "zoneSub" : variant === "payment" ? "paymentSub" : "learnSub";
+  const title = moment
+    ? at(MOMENT_COPY[moment])
+    : variant === "zone"
+      ? at("zoneTitle")
+      : variant === "payment"
+        ? t("heroLine.sub")
+        : t(`heroLine.${summary.user_type}`);
+  const subKey = moment ? "learnSub" : variant === "zone" ? "zoneSub" : variant === "payment" ? "paymentSub" : "learnSub";
   const sub = offer.kind === "flat" ? at(subKey, { amount: offer.amount, days }) : t(`special.${subKey}`, { days });
-  const analyticsPlace = variant === "payment" ? "payment_success" : bannerPlace;
+  const analyticsPlace = variant === "payment" && !moment ? "payment_success" : bannerPlace;
 
   // Learn (client 2026-12-06): a banner, no close button; the whole banner opens Refer & earn.
   // How often it shows is still decided by claimAsk (lib/referral/askState.ts).

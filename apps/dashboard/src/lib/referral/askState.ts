@@ -38,7 +38,7 @@ function write(uid: string, s: AskState): void {
   }
 }
 
-export type AskPlace = "learn" | "payment";
+export type AskPlace = "learn" | "payment" | "result";
 
 /** Whether this place may show an ask now. Records the showing (call once per mount). */
 export function claimAsk(uid: string, place: AskPlace, now = Date.now()): boolean {
@@ -79,4 +79,10 @@ export function recentZoneUp(now = Date.now()): boolean {
   } catch {
     return false;
   }
+}
+
+/** Phase 162-3: is the program marked off for this user right now (the 1 h recheck window of markProgramOff)? */
+export function programOffNow(uid: string, now = Date.now()): boolean {
+  const s = read(uid);
+  return !!s.offUntil && now < s.offUntil;
 }

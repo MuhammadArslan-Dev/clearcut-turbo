@@ -9,7 +9,17 @@ import type { ReferralSummary } from "@/lib/api/referral";
 import { friendOfferAmount } from "@/lib/payment/referralPrice";
 import { copyText, loadInvitePoster, shareInvite, whatsappShareUrl } from "@/lib/referral/share";
 
-type Place = "referral_page" | "referral_progress" | "referral_redeem" | "learn_banner" | "payment_success" | "meter_zone";
+type Place =
+  | "referral_page"
+  | "referral_progress"
+  | "referral_redeem"
+  | "learn_banner"
+  | "payment_success"
+  | "meter_zone"
+  | "exam_passed"
+  | "best_score"
+  | "streak_7"
+  | "streak_30";
 
 /** The invite message for this user (same text for WhatsApp and the share sheet). */
 export function useInviteText(summary: ReferralSummary | undefined) {
