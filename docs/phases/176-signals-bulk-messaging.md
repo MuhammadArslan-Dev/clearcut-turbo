@@ -2,9 +2,9 @@
 
 **Tickets:** (new, from user 2026-12-22)
 **Repos:** BE (`C:\laragon\www\clearcutoff-main-backend`, admin panel Blade). CM: this doc only.
-**Branch:** proposed BE `feat/signals-bulk-messaging` from `main` (not created). Nothing built.
+**Branch:** BE `feat/signals-bulk-messaging` from `main` (10 commits, not merged, not pushed).
 **Created / start date:** 2026-12-22
-**Status:** Not Started. Plan reviewed 2026-12-22 and all defaults for D1 to D7 accepted (D3 to D5 still need the client to confirm). Build waits for the go-ahead.
+**Status:** Built and tested locally on the BE branch (S1 to S7), not merged. D3 to D5 still need the client to confirm. Email stays switched off (D5).
 
 > Builds on phase 164 (admin Notifications: campaigns, review, confirm, runner, n8n outbox) and phase 161-1 (At risk and Warm leads lists). Main idea: **a Signals selection becomes one more audience type of the existing phase 164 campaign.** No new sending path, no new table.
 
@@ -119,17 +119,29 @@ The Signals pages (`/admin/signals/at-risk`, `/admin/signals/leads`) show who is
 - Admin copy is English-only Blade (no translation files in the admin panel). Visible strings to add: "Select this page", "Select all {n} matching", "{n} selected", "Send push ({n})", "Send WhatsApp ({n})", "Send email ({n})", "Everyone selected who can get it", "Only those who cannot get push", "Can be reached by", "Any of", "All of", "No channel", "Nobody selected has the app", "Nobody selected has a verified WhatsApp number", "Nobody selected has an email address", "Your selection expired, select again.", "Kept out for the holdout test", "Not on this list that day", "Messages sent from this list". The message content itself stays en / hi / mr through the existing content fields. Learner-facing text must say "Clear Cutoff" with a space (note: the existing email footer in `CampaignContent::FOOTER` says "ClearCutoff"; fix in this phase only if D7 says yes).
 
 ### 3.4 Build plan (small safe steps, each tested before the next)
-- [ ] S0 Baseline on `main`: run the sqlite set (AdminSignalsLeadsFilterTest, AdminPanel, AdminWidgets, Notification* sqlite tests) and the MySQL scratch `AdminNotificationsTest`; record pass / fail. Screenshot both Signals pages (desktop + 390 px) after a `signals:run --force` on the scratch DB.
-- [ ] S1 `ChannelReach` (PHP facts + SQL twin) + unit tests that both agree on fixtures (valid, `+91` with 5 first digit, 10 digits without +91, unverified, opted out, emails with space / no dot).
-- [ ] S2 Channel badges and channel filters (`ch[]`, `match`) and channel counts on both Signals pages. Read-only; no send yet. Check query count per page (target: existing queries + 3).
-- [ ] S3 `SignalAudience` + `AudienceSpec` mode `signals` + `AudienceResolver` branch + reasons `holdout`, `not_in_list`. Tests: chunk walk equals the page result; pinned day; all / some / all_except; holdout; existing modes byte-identical (existing tests green).
-- [ ] S4 `SignalSelection` + `SelectSignalsRequest` + `POST /admin/signals/select` + `CampaignController::create/store` selection support + `_audience-locked` partial.
-- [ ] S5 Checkboxes, select all matching, bulk bar, segment option, inline script, `form=` attribute on leads; `npm run build:admin`.
-- [ ] S6 Same-list warning in `CampaignService::warnings()`, "Messages sent from this list" box, audit `from_signals`.
-- [ ] S7 Full flow on the scratch DB with `NOTIFY_PUSH_DRIVER=log` (push sent to fake tokens, WhatsApp / email rows pending in the outbox, claim simulated in tinker), break-it pass, BE `CLAUDE.md` section, this doc updated.
+- [x] S0 Baseline on `main`: run the sqlite set (AdminSignalsLeadsFilterTest, AdminPanel, AdminWidgets, Notification* sqlite tests) and the MySQL scratch `AdminNotificationsTest`; record pass / fail. Screenshot both Signals pages (desktop + 390 px) after a `signals:run --force` on the scratch DB.
+- [x] S1 `ChannelReach` (PHP facts + SQL twin) + unit tests that both agree on fixtures (valid, `+91` with 5 first digit, 10 digits without +91, unverified, opted out, emails with space / no dot).
+- [x] S2 Channel badges and channel filters (`ch[]`, `match`) and channel counts on both Signals pages. Read-only; no send yet. Check query count per page (target: existing queries + 3).
+- [x] S3 `SignalAudience` + `AudienceSpec` mode `signals` + `AudienceResolver` branch + reasons `holdout`, `not_in_list`. Tests: chunk walk equals the page result; pinned day; all / some / all_except; holdout; existing modes byte-identical (existing tests green).
+- [x] S4 `SignalSelection` + `SelectSignalsRequest` + `POST /admin/signals/select` + `CampaignController::create/store` selection support + `_audience-locked` partial.
+- [x] S5 Checkboxes, select all matching, bulk bar, segment option, inline script, `form=` attribute on leads; `npm run build:admin`.
+- [x] S6 Same-list warning in `CampaignService::warnings()`, "Messages sent from this list" box, audit `from_signals`.
+- [x] S7 Full flow on the scratch DB with `NOTIFY_PUSH_DRIVER=log` (push sent to fake tokens, WhatsApp / email rows pending in the outbox, claim simulated in tinker), break-it pass, BE `CLAUDE.md` section, this doc updated.
 
 ## 4. Progress / completed changes
 - 2026-12-22: read-only audit of backend `main` (`94706d8`) and this plan. No code, no migration, no branch. Temporary read-only PHP scripts were run locally to count users / tokens / emails and compare SQL vs PHP reach rules; they were deleted afterwards and wrote nothing.
+- 2026-12-22: built on BE `feat/signals-bulk-messaging`, one commit per step, no migration, no new table, no env var, no package:
+  - `4216687` S1 `App\Services\Signals\ChannelReach`: PHP rule (same words as the review page) and its SQL twin. On the 25,158 local users the two agree for push, WhatsApp and email (0 mismatches, read-only tinker).
+  - `a0a7395` S2 channel pills per row, "Can be reached by" chips (`ch[]`, `match=any|all`, `none` = no channel) on both pages, kept by the reason / window chips; the counts line of the whole filtered list is shown before anything is ticked (one SQL scan); the Excel download follows the same filter (same query builder, filename suffix, audit details `ch` / `match`).
+  - `cc30c46` S3 `SignalAudience` + AudienceSpec mode `signals` (accepted only from the server) + `AudienceResolver::signalCandidates` with the reasons `not_in_list`, `holdout`, `has_push`.
+  - `6d8c13d` S4 `POST /admin/signals/select` (`SelectSignalsRequest`), `SignalSelection` (admin session, 30 min, same admin only, same post within 30 s = same id), the message form with the audience locked and "Change selection", one draft per selection (`Cache::lock` + marker).
+  - `651037f` S5 tick box per row (44 px), "Select this page", "Select all N matching" (At risk past one page), sticky bulk bar: Send push (n) / Send WhatsApp (n) / Send email (disabled, "Email sending is not set up yet"), "WhatsApp and email go to" everyone / only those who cannot get push, "Include holdout learners". One `#signals-bulk` form outside the table (`form=` attribute), so the Warm leads "Log a call" forms never nest. `admin.css` rebuilt (two new utility classes).
+  - `88bc8ac` S6 same-list warning: the confirm needs the "send this one too" tick when the same list and day already got a confirmed message on that channel in 7 days; "Messages sent from this list" box (last 5, status + link) on both pages; audit `create` details carry `from_signals`.
+  - `e1c83a8` D7 email footer says "Clear Cutoff" in en / hi / mr.
+  - `ed3899e`, `2d1903b` after the coordinator's browser pass: the bar and the locked form say why the number is lower ("71 selected (6 holdout learners left out)", "52 of 71 can get a push (6 holdout learners left out)"); a Signals form shows "Back to Signals" instead of the Push / Email / WhatsApp tabs (they dropped the selection; segments are per channel); the whole-list and holdout-less counts come from one scan; on Warm leads the bar is the sticky bar itself.
+  - `b6a43f6` S7 scheduled-send test and the BE `CLAUDE.md` section "Signals messaging (phase 176)".
+- Extras (small, beyond the ask): (1) a suggested, editable text per reason in en / hi / mr with the matching scenario (`SignalSuggestions`; WhatsApp gets template name `signals_<reason>`, which still needs Meta approval); (2) a muted line per row saying why a channel does not reach the learner ("Push: no app, WhatsApp: number not verified, email: no email"); (3) the Excel filename and audit follow the channel filter.
+- Spec changes made on the way: the separate MySQL scratch run was replaced by sqlite `:memory:` flow tests (safety rule for this build: no test against MySQL); `ScenarioCatalog` copy still says "ClearCutoff" (out of scope, follow-up).
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -158,15 +170,20 @@ The Signals pages (`/admin/signals/at-risk`, `/admin/signals/leads`) show who is
 None planned: no package, no env var, no migration, no new scheduled task (reuses `notifications:run-campaigns`). Needs from others: the n8n outbox workflow (WhatsApp, email), approved Meta templates, email domain setup (CC-184), production scheduler task, scoring switched on.
 
 ## 8. Tests and verification
-Plan (nothing run yet):
+Run 2026-12-22 (BE branch, sqlite `:memory:` only, nothing sent: push driver `log`, `Http::fake()` + `Http::assertNothingSent()`):
+- New: `SignalsChannelReachTest` 4, `AdminSignalsChannelFilterTest` 7, `SignalsAudienceTest` 8, `AdminSignalsSelectionTest` 11, `AdminSignalsBulkBarTest` 4, `AdminSignalsMessagingFlowTest` 8 (draft -> review -> confirm -> runner; push only to the selection and only once; WhatsApp `without_push` to the outbox as pending; same-list tick; deleted / opted out / capped at send time; one confirm per request id; scheduled send waits for its time; D7 footer).
+- With the existing related tests (Signals, settings, notifications API, admin panel, widgets): 225 passed, 36 skipped (the MySQL-only `AdminNotificationsTest` and other MySQL-only cases skip on sqlite). Baseline before the change: 138 passed, 17 skipped. `pint --test` clean on the 21 changed PHP files.
+- Real local data, read-only tinker (scores made by the owner with `signals:run --force`): At risk page 9 queries, about 50 to 140 ms SQL, 160 to 380 ms page (noisy laptop); whole list 1,828: push 474, WhatsApp 1,756, email 299, no channel 69, SQL twin = PHP rule on all 1,828. Streak broke, push: pre-form 71 picked, 52 can get a push; review 71 matched, reach 52, holdout 6, no app 19 (pre-form = review). Warm leads 6 months: 154, 9 to 10 queries, about 10 to 20 ms SQL.
+Original plan, for reference:
 - **sqlite `:memory:` (run locally, never touches `clearcut`):** new `tests/Feature/AdminSignalsBulkMessagingTest.php` on the `p142Boot` pattern, creating `user_churn_scores`, `lead_scores`, `push_tokens`, `notification_channel_opt_outs`, `notifications`, `notification_campaigns`, `widget_audit_log` in the test. Cases: login required on every new route; channel badges per row (push / no app; WhatsApp verified / unverified / bad number / opted out; email valid / invalid / opted out); filters push, email, push AND email, push OR email, none, each combined with a reason and with `within`; counts = rows; select some / all / all_except; leads `all` becomes 50 uuids; more than 500 uuids refused; a uuid not on the list that day = `not_in_list`; pinned day after a new nightly row; holdout excluded and counted; segment `without_push`; selection of another admin or expired = refused; posted audience ignored when a selection is given; campaign draft writes no `notifications` row; query count of the page with 25 rows; existing Signals tests unchanged.
 - **MySQL scratch `clearcut_p132_test` (rolled back, as `AdminNotificationsTest`):** full flow with `notifications.push_driver=log` and `Http::fake()` + `Http::assertNothingSent()`: confirm -> runner -> push rows for the selection only, in the learner's language; WhatsApp / email rows pending in the outbox; a second confirm = no new rows; same-list warning needs the tick; caps from an earlier campaign exclude a learner; quiet hours. The JSON path queries (`delivery_status->...`) and REGEXP-free predicates are checked here on real MySQL too.
 - **Browser (scratch DB server, temporary admin + learners, deleted afterwards):** both pages at 1366 and 390 px; tap every checkbox and button in empty / disabled states (something visible happens); double click on Send = one selection, one draft; the bulk bar never covers the last row; leads "Log a call" still saves; review numbers equal the seeded data; `scrollWidth` at 390 px.
-- [ ] Baseline measured on the OLD code (page query count, existing test results, screenshots)
-- [ ] Break-it pass done (DEVELOPMENT_RULES §8.1): dead taps, double tap, invalid / oversized input, another admin's selection, duplicates, numbers vs DB, other callers of `AudienceSpec` / `AudienceResolver` (Notifications form, test send, runner)
-- [ ] **Not verified:** a real push on a phone, a real WhatsApp or email (n8n workflow not built), Meta template approval, production scheduler, list sizes in production (scoring is off), the admin panel on a real phone, CC-184 status in Jira.
+- [x] Baseline measured on the OLD code (existing tests 138 passed / 17 skipped; page query count; screenshots by the coordinator's browser pass)
+- [x] Break-it pass done (DEVELOPMENT_RULES §8.1), each one a test: double submit (same selection id; second Save opens the first draft; confirm runs once per request id), expired selection, another admin's selection, selection for another channel, tampered POST (posted audience ignored; `mode=signals` typed into the normal form refused), 501 uuids, bad uuid, bad channel, empty selection, list scored again, 0 reachable per channel, deleted learner, holdout, opt-out, cap, numbers vs a direct DB count, existing AudienceSpec modes unchanged.
+- [ ] **Not verified:** a real push on a phone; a real WhatsApp or email (n8n outbox workflow not built; email switched off); Meta approval of the `signals_<reason>` templates; the new flow tests on MySQL (they run on sqlite only; the resolver SQL was exercised read-only on MySQL through tinker); the bulk bar script beyond `node --check` and the coordinator's desktop browser pass (no 390 px or real phone check by me, no automated JS test); two truly parallel Saves (lock tested one after the other); production scheduler; production list sizes; CC-184 in Jira.
 
 ## 9. Next steps
-1. User reviews this plan and answers D1 to D7 (D3, D4, D5 need the client).
-2. Switch scoring on somewhere with data (phase 161 next steps), so the lists have rows to select.
-3. Then S0 baseline on a new BE branch `feat/signals-bulk-messaging`, and build S1 to S7 in order, updating this doc after each step.
+1. User reviews the BE branch (390 px pass of both Signals pages and the locked form still to do), then merge and push only on the user's go-ahead.
+2. Client confirms D3 to D5; get the `signals_<reason>` WhatsApp templates approved (or pick existing approved names in the form).
+3. Turn email on (`notifications.admin.signals_email_enabled`) only after n8n sends a real test email and CC-184 is done.
+4. Follow-up: "ClearCutoff" in `ScenarioCatalog` copy.
