@@ -2,9 +2,9 @@
 
 **Tickets:** CC-200 (referral feature; phase 162 "referral moments" builds on it)
 **Repos:** BE · CM (apps/dashboard, apps/landing) · admin panel
-**Branch:** `referral-system` in BE (from `main` @ 5347060) and CM (from `docs/algorithm-phases` @ cb5e55a) — not committed, not pushed
+**Branch:** `referral-system` in BE and CM, merged into `main` in both repos (BE on `origin/main`, CM on `main`).
 **Created / start date:** 2026-12-05
-**Status:** In Progress — plan approved 2026-12-05; R1 + R2 committed + pushed (branch only); R1–R10 built and pushed (branch only, flag OFF); next: launch prep; Razorpay test-mode check for R4 still open
+**Status:** Live (checked 2026-12-22). R1 to R10 are merged and the program is ON in production (`referral.is_active` = true since 2026-12-06; the tester list is empty, so it is open to everyone). Still open: the Razorpay check for R4 (real payment with the upfront amount on UPI and card) was not verified here, and the Hindi poster font decision. The steps below under "Next steps" are the launch plan from 2026-12-05 and are kept for history.
 
 > Reference design: `clearcutoff-referral (1).html` (user's Downloads; 25 screens 1A–7A). The full approved design (audit, architecture, schema, API, abuse cases) is **Appendix A** below — it is the source of truth; §3 is the work list.
 
