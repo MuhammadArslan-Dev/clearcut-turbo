@@ -4,7 +4,7 @@
 **Repos:** BE (scores, jobs, API for n8n) · n8n (sending) · admin panel (lists) · CM (none or small)
 **Branch:** BE `main` has 161-1 (commit `d6ddd68`, 2026-12-19). 161-2 not started.
 **Created / start date:** 2026-12-04
-**Status:** In Progress. 161-1 (scores and the two admin lists, read-only) is built and merged on backend `main`, but scoring is OFF (switch in /admin/settings, seeded OFF). 161-2 (sending messages) is not started and waits for D1 to D3.
+**Status:** In Progress. 161-1 (scores and the two admin lists, read-only) is built, merged and LIVE: scoring is ON in production (`churn.scoring_enabled` = true, set 2026-12-21; the Coolify task `signals-run` is enabled, `45 23 * * *` UTC). 161-2 (automatic sending) is not started and waits for D1 to D3. Manual sending to selected learners exists since phase 176 (Signals bulk messaging, 176b filters, 176c message history).
 
 > Smart Learning plan sections 14, 15, 17.
 
@@ -66,6 +66,6 @@ None. n8n workflow(s).
 - [ ] **Not verified:** the migration on production, the new settings section in a browser, real scores in production (scoring is OFF), whether the Coolify scheduled task exists, a browser check of the two admin lists, real delivery and open rates.
 
 ## 9. Next steps
-1. Switch scoring on (admin settings plus Coolify scheduled task) and watch the two lists for 3 to 4 days with sales.
+1. Scoring is on (2026-12-21). Watch the two lists with sales and use the manual sending of phase 176 meanwhile.
 2. Get the client's answers to D1 to D3 in the meantime.
 3. Then write the 161-2 plan in this doc, get it approved, and only then build sending.
