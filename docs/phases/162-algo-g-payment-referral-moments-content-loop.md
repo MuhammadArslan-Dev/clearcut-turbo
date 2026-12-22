@@ -4,7 +4,7 @@
 **Repos:** BE · CM (Learn, payment, paywall) · admin panel · n8n
 **Branch:** docs `docs/phase-162-referral-moments` (this plan). 162-1 is done (BE `5df0ad9` on main). Build for 162-3: frontend `feat/referral-moments` (not created yet).
 **Created / start date:** 2026-12-04
-**Status:** In Progress: 162-1 Content health done and live (2026-12-19). 162-3 (referral moments) plan in 3B approved 2026-12-19 (D5-D7 defaults), build started on frontend `feat/referral-moments`. 162-2 (payment value moments) and 162-4 (new user first week) not started.
+**Status:** In Progress: 162-1 Content health done and live (2026-12-19). 162-3 (referral moments) plan in 3B approved 2026-12-19 (D5-D7 defaults), build started on frontend `feat/referral-moments`. 162-2 (payment value moments) and 162-4 (new user first week): plans written 2026-12-22 (3C, 3D), nothing built; both wait for decisions below.
 
 > Smart Learning plan sections 13, 16, 18, 19.
 
@@ -106,7 +106,98 @@ The two surfaces that exist (both look-checked by the user in the preview on 202
 - Needs the referral program switched ON in production (admin Settings). Not checked from here.
 - The result screen files are shared with the practice-test A/B (phase 119): the card goes below the result, no change to the test flow.
 
+## 3C. Part 162-2: Payment value moments (plan only, nothing built, written 2026-12-22)
+Show the plan or paywall at the moment a learner has just seen value, instead of only at fixed places. This part touches revenue, so every rule is an A/B behind a GrowthBook flag with a kill switch, and v1 changes timing only (no new price, no discount).
+
+**What exists today (read in the code and prod DB, 2026-12-22):**
+
+| Piece | Where | Note |
+|---|---|---|
+| Paywall modal | `PayWalls/LockedContentModal`, opened through `usePaywallsStore.open(modalKey, exam, source, course)` | "Unlock Now" goes to `/payment/initiated`. Fires `Payment Paywall Rendered` with `property_source` once per open |
+| Payment page | `/payment/initiated`, `PlanCard`, `ContinueFreeSheet`, autopay fallback, referral strip | Phase 140 design A/B (current vs score-card design) is live 50/50 since 2026-12-01 |
+| Free credits | `lib/api/freeCredits.ts`, error code `free_credits_exhausted` (CC-196) | HTET experiment only |
+| Rs 99 autopay offer | phase 66 | Amplitude flag exists, disabled |
+| Signals | Cutoff Meter reading (`lib/dashboard/meterReading.ts`, table `meter_history`), `user_streaks`, `user_exam_outcomes`, `user_churn_scores` | Meter jump and streak can be read; no server table counts payment-page visits |
+| Events | `Payment Paywall Rendered`, `Checkout Opened`, `Continue Free Clicked`, `Payment Initiated`, `Payment Outcome` | Reuse these, add properties, no new event names |
+| `user_payment_reminders` | 7,710 rows, every row `active`, `reminder_step` 0, oldest 2026-04-23 | Seen, not investigated. Rows never move past step 0 |
+
+**Prod numbers (read-only, last 30 days to 2026-12-22):**
+
+| Number | Value |
+|---|---|
+| Paying users | 572 |
+| Payment attempts / failed or cancelled | 826 / 199 (24 %) |
+| New signups | 3,156; 334 of them have paid at some point |
+| Of those 334 new payers, paid within 1 day of signup | 265 (79 %) |
+| Cohort signed up 37 to 7 days ago | 2,928 users; 284 (9.7 %) paid within 7 days |
+
+What this means: most buyers decide on day 0. A moment-based ask mostly helps the other learners, who are not ready on day 0 but see a win later. It also means a failed payment (1 in 4 attempts) is a bigger leak than a missing moment, and the autopay fallback (CC-168) already works on that.
+
+**Moments (each is one GrowthBook arm, off until the user starts it):**
+
+| Moment | Signal | What is shown | State of the signal |
+|---|---|---|---|
+| Big Cutoff Meter jump | `meterReading` before / after, `meter_history` | The existing plan card with the learner's own gain ("12 marks up") | Readable today |
+| Free credits used up | `free_credits_exhausted` | The plan card on the locked test (already the paywall) | Exists for HTET only |
+| Payment page opened 2 or more times without paying | `Checkout Opened` count | Same page, with the "Continue free" reason sheet kept as is | No server count. v1 counts per device in localStorage (like the referral ask) |
+| "Too expensive" reason | Reason chosen in `ContinueFreeSheet` | Cheapest plan first; a discount only if D1 allows it | Reason list must be read before building |
+| Trial last 2 days | Trial end date | Rs 99 autopay card | Not checked whether a learner has a trial end date; blocked until that is clear |
+
+**Rules for every moment:** at most one offer per learner per 3 days; never for a paid learner; never within 24 hours of a failed payment (the autopay fallback owns that); no countdown or timer that is not real; discount only with a price signal (the "expensive" reason or repeated visits) and only after D1; every card goes in en / hi / mr with existing components (`PlanCard`, `LockedContentModal`), no new colours.
+
+**Measure:** Amplitude, per exposed learner, `Payment Initiated` and `Payment Outcome` (success) by `moment` property. Sample size (rule of thumb 16 x p(1-p) / delta squared): on a base of about 10 % paid, seeing a 15 % relative lift needs about 6,500 exposed learners per arm. New signups alone give about 3,100 a month, so a new-user-only test would take around 4 months; exposing all active free learners shortens that. This is an estimate, not a measured power calculation.
+
+**Plan (nothing started):**
+- [ ] Read `ContinueFreeSheet` reasons and the trial / enrolment fields to confirm which signals exist (read only).
+- [ ] D1 answered by the client (which offer at which moment). Without D1 only the timing arm (same card, new moment) can be built.
+- [ ] Branch `feat/payment-moments` off frontend `main`; `lib/payment/moments.ts` (pure, unit tested, same style as `lib/referral/moments.ts`); flag `dash_all_payment_moments_<yyyymm>`; properties `moment` on the existing events.
+- [ ] Tests: each rule, once-per-3-days, paid learner gets nothing, en / hi / mr at 390 px, events once per view.
+- [ ] GrowthBook flag created OFF, experiment drafted, user starts it (DEVELOPMENT_RULES 10A.8).
+
+**Risks:** revenue (kill switch = flag off); a second ask beside the phase 140 design test and the referral asks, so the 3-day limit must be shared with them; the 24 % failed-payment share is a separate problem that moments will not fix.
+
+## 3D. Part 162-4: New user first week (plan only, nothing built, written 2026-12-22)
+Give a new learner a short first-week path from what they showed in the practice test, and an early win.
+
+**Prod numbers (read-only, cohort signed up 37 to 7 days ago, 2,928 users, checked 2026-12-22):**
+
+| Number | Value |
+|---|---|
+| Completed a daily test in the first day | 244 (8.3 %) |
+| Completed a daily test in the first 7 days | 335 (11.4 %) |
+| Completed a daily test on day 2 to 7 | 146 (5.0 %) |
+| Answered any question on day 2 to 7 | 256 (8.7 %) |
+| Have chapter ratings | 1,912 (65 %) |
+
+What this means: about 9 in 10 new learners do nothing after the first day. The first week is where most of the loss is, so this part matters. Caveats: `user_question_answers` may not hold every test type, so treat the day 2 to 7 numbers as approximate. The 65 % with chapter ratings is higher than the share who study, so the ratings probably come from onboarding or the practice test; where they come from is not checked yet. I also could not read the first-enrolment practice test results: `practice_test_attempts` is the old public table (0 rows for this cohort), the real source still has to be found.
+
+**What can be reused:** first-enrolment practice test (phase 57, 119), chapter ratings (156 / 157), "Aaj ka plan" card (158), daily test (167), reminders (phase 124 and the Signals messaging in 176).
+
+**Proposed first week (for the client to react to):**
+
+| Day | What the learner gets | Source |
+|---|---|---|
+| 0 | Practice test result with strongest and weakest topic, then the first daily test (this is the early win) | Practice test, ratings |
+| 1 | 10 questions from the weakest chapter | Plan card |
+| 2 | Daily test, streak starts | Daily test |
+| 3 | Revision of yesterday's mistakes | Phase 158 revision (not built) |
+| 4 | Mini test on the weak chapter | Mini test |
+| 5 | Cutoff Meter reading ("where you stand") | Meter |
+| 6 to 7 | Weekly summary, then the payment and referral moments (162-2, 162-3) | Moments |
+
+**Blocked by:**
+- Phase 119 A/B (skip vs no skip on the practice test) is still running: the practice test must not change until it ends.
+- Phase 158 (Today's plan) is built but not merged; flag `TODAYS_PLAN_ENABLED` is off in production, and the revision screen is not built.
+- Practice test result source not found yet.
+
+**Plan (nothing started):**
+- [ ] Find where the first-enrolment practice test result and its ratings are stored (read only).
+- [ ] Wait for the 119 read-out and for 158 to be merged and switched on.
+- [ ] Then: a 7-day path as a rule list in `lib/learn/firstWeek.ts` (pure, tested), shown inside the 158 plan card, behind a GrowthBook flag (control = today).
+- [ ] Measure: return on day 2 to 7 (answers or daily test) and paid within 7 days. Baselines above: 8.7 % return, 9.7 % paid.
+
 ## 4. Progress / completed changes
+- 2026-12-22: client asked to start work on 162, "one by one". Checked 162-3 leftovers (below), then wrote plans 3C (162-2) and 3D (162-4) on docs branch `docs/phase-162-payment-first-week`. No code, no flag change, nothing pushed. 162-3 facts read on 2026-12-22: referral program is ON in production (`referral.is_active` true since 2026-12-06, tester list empty = everyone); GrowthBook flag `dash_all_referral_moments_202612` is OFF with no rules; the experiment draft still has to be made in the GrowthBook UI; the dashboard deploy of `fae3de9` could not be confirmed from the live home page chunks (the Learn page is behind login), so it stays "not verified".
 - 2026-12-04: plan written.
 - 2026-12-19: user chose 162-1 as the next algorithm part ("haan phase doc likho"). Data check on the local DB copy done (table in 3A); plan for Content health written. Nothing built, no backend branch yet.
 - 2026-12-19: user: no email, show the alerts as a widget on the admin dashboard. Plan changed to widget + "See all" page; weekly n8n email dropped.
@@ -127,6 +218,11 @@ The two surfaces that exist (both look-checked by the user in the preview on 202
 | | D6 Run the new moments as a GrowthBook 50/50 A/B (control = today), read by Referral Link Shared per exposed user. OK, or switch on for everyone? | Yes, default: 50/50 A/B (user, 2026-12-19) |
 | | D7 "Exam passed" = the scorer `passed === true` (no pass mark = no ask). OK? | Yes, default (user, 2026-12-19) |
 | 2026-12-19 | Look of the cards (preview page) OK? Keep the preview page? | Fine. Keep the preview page, merge and push not now (user) |
+| | 🛑 D8 (162-2) v1 = timing only: the same plan card at a new moment, no discount, no new price. Discount only after D1. OK? | 📞 client / user |
+| | 🛑 D9 (162-2) Rule "at most 1 offer per learner per 3 days, shared with the phase 140 design test and the referral asks". OK? | 📞 client / user |
+| | 🛑 D10 (162-2) New-user-only test takes about 4 months to read (about 6,500 per arm). Expose all active free learners instead? | 📞 client / user |
+| | 🛑 D11 (162-4) The "early win" = the first daily test completed on day 0 after the practice test. OK, or a different win? | 📞 client |
+| | 🛑 D12 (162-4) Build the 7-day path only after the phase 119 A/B ends and phase 158 is merged and on. OK? | 📞 user |
 | | D4 (default used unless the user says otherwise) Thresholds: "few questions" = under 50 per chapter, "most wrong" = at least 30 attempts and 5 questions per chapter. OK? | user |
 
 ## 6. Blockers / risks
@@ -143,4 +239,4 @@ The two surfaces that exist (both look-checked by the user in the preview on 202
 - [ ] **Not verified:** revenue effect until the A/B reads out; production numbers for 162-1 (only the local copy was read). 162-3: the cards in a real browser at 390 px in hi/mr (the user looked at the preview page locally; hi/mr wording quality not reviewed by a native reader); real flag exposure and Amplitude events (flag is off); referral program ON in production; dashboard Coolify deploy of `fae3de9`; a new browser or phone opening an old result counts it as fresh (pass card may show, best-score card cannot).
 
 ## 9. Next steps
-162-1 is built, merged and deployed (2026-12-19). 162-3 is built and on `main` behind a flag that is OFF. Left for 162-3: (1) create the GrowthBook experiment draft in the UI (50/50, `user_id`, `control` / `moments`, unpublished); (2) check the dashboard deploy of `fae3de9`; (3) confirm the referral program is ON in production admin Settings; (4) decide whether the preview page `feat/referral-moments-preview` goes to `main` (needs a push go-ahead); (5) the user starts the experiment and reads `Referral Link Shared` by `place` per exposed user. Payment timing (162-2) waits for D1 and 160; new-user first week (162-4) waits for 158 and the practice-test A/B.
+162-1 is built, merged and deployed (2026-12-19). 162-3 is built and on `main` behind a flag that is OFF. Left for 162-3: (1) create the GrowthBook experiment draft in the UI (50/50, `user_id`, `control` / `moments`, unpublished); (2) check the dashboard deploy of `fae3de9`; (3) confirm the referral program is ON in production admin Settings; (4) decide whether the preview page `feat/referral-moments-preview` goes to `main` (needs a push go-ahead); (5) the user starts the experiment and reads `Referral Link Shared` by `place` per exposed user. Payment timing (162-2) waits for D1 and D8 to D10 (plan in 3C); new-user first week (162-4) waits for D11, D12, phase 158 and the practice-test A/B (plan in 3D). Open items that are not about code: (a) the 24 % failed or cancelled payment attempts and the 7,710 `user_payment_reminders` rows that never leave step 0 deserve their own look, not part of this phase; (b) both new plans use prod numbers read on 2026-12-22 and should be re-read before the client meeting.
