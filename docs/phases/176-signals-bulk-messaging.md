@@ -234,3 +234,130 @@ The added queries are the exam list (once per request) and the exam chip counts.
   - whether `user_streaks` is written for every kind of study (it is what Signals already treats as an app day)
   - exam dates for exams other than HTET (empty locally)
   - how the filters feel to use at production list sizes
+
+## 11. 176c message history (2026-12-22)
+
+Backend branch `feat/signals-message-history` (from main 2e142ba). Not merged, not pushed. Commits: `0d63d49` (index migration), `bdf00cf` (history, filter, Excel), `25ade84` (backend CLAUDE.md note).
+
+**Question from the owner:** does Signals know who was already messaged, and when? Before 176c it did not show it. The data was already there, so no new table was made.
+
+### Where the data comes from
+
+The existing `notifications` table already holds one row per learner per message (rule 129b, see the `CampaignDelivery` docblock). It is written by admin campaigns and by the automatic messages (daily task reminder, continue learning, and so on). Fields used: `receiver_id`, `type`, `channels` (JSON list), `delivery_status` (per channel status), `title`, `created_at`, `deleted_at`, `dedupe_key`. Locally it has about 10,000 rows, and nearly all of them are `["push", "web"]`.
+
+### What counts as "messaged" (decision)
+
+- Counted: a row whose `channels` has push, whatsapp or email. It does not matter who sent it, so automatic reminders count too. The learner got them, and the campaign caps count them as well.
+- Not counted:
+  - in-app only rows (`["web"]` and nothing else)
+  - test sends (type `test`, or a dedupe key starting `campaign-test:`)
+  - soft-deleted rows
+- Time is `created_at`, the moment the message row was made. A scheduled campaign makes its rows when it sends, so the time is right for those too.
+- The page says this under the chips: "Push, WhatsApp or email from Clear Cutoff, automatic reminders included. In-app only and test messages are not counted."
+
+### What the admin sees
+
+- **Row line** on At risk and Warm leads, for example "Last message: Push, 3 days ago, Daily task reminder. 8 messages in the last 7 days", or "Never messaged".
+  - When the last message is still queued it says "(still waiting)".
+  - When every channel failed or was skipped it says "(not delivered)".
+  - The status comes from `delivery_status` for that row's real channels.
+- **Filter chips** "Messaged":
+  - Never
+  - Not in the last 3 days
+  - Not in the last 7 days
+  - Not in the last 14 days
+  - In the last 7 days
+  
+  Each chip shows its count, worked out with every other filter on and this one off.
+  - The filter is ANDed with reason / window, exam, exam date and channel.
+  - It is kept on pagination, on all the other chips' links, on the Excel link and in the bulk form.
+  - Click the active chip again to clear it.
+- **Selection:** `msg` is posted with the bulk form and validated (one of the five, with a plain error message otherwise). It is stored in the spec as `messaged` and checked again at every count, review and send, relative to that moment. If someone gets a message after the selection, they drop out at send time, and the review number shows it (this is tested). The locked form and the review page say "Messaged: not in the last 7 days (checked again when it is sent)". A stored spec with any other value is refused by `AudienceSpec`.
+- **Excel** (both files): new columns "Last message at" (IST), "Last message channel" (with "(waiting)" or "(not delivered)"), and "Messages in last 7 days".
+  - A note line names the filter.
+  - The filename gets `-messaged-<value>`.
+  - The audit row gets `messaged`.
+- The "Messages sent from this list" box was not changed, and neither was any sending logic.
+
+### Numbers on local data (read-only)
+
+The At risk list has 1,828 learners:
+
+| Messaged filter | Learners |
+|---|---|
+| Never | 1,360 |
+| Not in the last 3 days | 1,828 (the newest local message is from 18 Dec) |
+| Not in the last 7 days | 1,364 |
+| Not in the last 14 days | 1,360 |
+| In the last 7 days | 464 |
+
+With HTET only: never 1,032, in the last 7 days 378. Warm leads 6 months (154): never 98, in the last 7 days 56. The single-query chip counts were checked against separate `COUNT(*)` queries and gave the same numbers.
+
+### Index (one migration)
+
+`database/migrations/2026_12_22_100000_add_receiver_created_index_to_notifications.php` adds `notifications_receiver_created_idx (receiver_id, created_at)`.
+- It checks `Schema::hasIndex` first, so running it again does nothing.
+- `down()` drops the index only if it exists.
+- `(type, created_at)` was **not** added. EXPLAIN shows that every query here starts from a set of learners (`receiver_id IN …` or one learner per row), so an index that starts with `type` would not be used.
+
+EXPLAIN on local MySQL, before and after. Only this migration was run locally.
+
+| Query | Before | After |
+|---|---|---|
+| Page history (25 ids, grouped) | range on `receiver_id` fk, 260 rows, ~5 ms | same plan, ~4 ms (it reads every message of 25 people anyway) |
+| Chip counts on the 1,828 list | `ref` on the `receiver_id` fk, ~10 rows per learner | same `ref` lookups |
+| `quiet7` filter count on the 1,828 list | `ref` on the fk, "Not exists", ~42 ms | same, ~47 to 50 ms |
+| AudienceResolver cap query (1,000 ids, push, 7 days) | **full index scan, 9,649 rows, ~60 ms** | **range on the new index, 2,493 rows, ~40 ms** |
+| AudienceResolver cooldown query (1,000 ids, type, 3 days) | **full index scan, 9,649 rows, ~75 ms** | **range on the new index, 1,000 rows, ~22 ms** |
+
+The Signals queries are already well served by the `receiver_id` foreign key at local size, because each learner has only about 10 rows. The new index is what the campaign caps and cooldown needed: their date limit now narrows the read. As the table grows (every daily reminder adds a row per learner), the "since" part of the filters will use it too.
+
+The first version of the chip counts used five `EXISTS` checks per learner and took about 240 to 370 ms. It was changed to one `MAX(created_at)` lookup per learner, bucketed in SQL, which takes about 30 to 50 ms.
+
+### Page cost (local, the second of two runs, rendered in tinker)
+
+| Page | Queries | SQL | Total |
+|---|---|---|---|
+| At risk, no filter | 13 | 96 ms | 133 ms |
+| At risk, `msg=quiet7` | 12 | 132 ms | 167 ms |
+| At risk, `msg=never` | 12 | 159 ms | 194 ms |
+| At risk, `msg=recent7` + HTET | 13 | 128 ms | 165 ms |
+| Warm leads 6 months | 14 | 19 ms | 92 ms |
+| Warm leads 6 months, `msg=quiet7` | 13 | 20 ms | 85 ms |
+
+That is three more queries than before (chip counts, plus two for the row history). The test cap went from 11 to 14.
+
+### Production migration (the owner runs it)
+
+- Run only this migration, off-peak, from the backend terminal: `php artisan migrate --path=database/migrations/2026_12_22_100000_add_receiver_created_index_to_notifications.php --force`. A normal deploy `migrate` would also run it.
+- Local table: about 10,000 rows, 9.5 MB data plus 5.5 MB indexes. It took 0.34 s. Production size is not known here. Check it first with `SELECT COUNT(*) FROM notifications;`.
+- The table grows by roughly one row per active learner per automatic reminder per day.
+- MySQL 8 adds a secondary index online (InnoDB online DDL, writes keep going). On a table of a few million rows, expect seconds to a few minutes, plus extra disk about the size of the new index.
+- To undo: `php artisan migrate:rollback --path=…same path…`.
+
+### Tests
+
+- New: `tests/Feature/AdminSignalsMessageHistoryTest.php`, 6 tests, sqlite `:memory:`. It covers:
+  - the row line, including the in-app only, test and deleted rows being left out, and the waiting state
+  - two queries per page
+  - chip counts and the filter ANDed with channel
+  - links and the hidden form field
+  - a selection stored and re-checked at send time
+  - bad values (posted and stored)
+  - both Excel files, with the note, filename and audit
+- `Phase142Fixtures` now also creates `notifications`.
+- Related set: 207 passed, 36 skipped (MySQL-only), 0 failed. Pint was run on the changed files.
+
+### Skipped, and why
+
+- No per-channel "last push / last WhatsApp / last email" columns. The row line shows the channels of the last message. Locally almost every message is push + web, so three columns would mostly repeat each other. This is easy to add later from the same two queries if WhatsApp or email volume grows.
+- No `(type, created_at)` index, because no query here would use it (see above).
+- The cooldown of a scenario is not shown per row. The campaign review already counts it.
+
+### Not verified
+
+- The pages in a browser: chip wrapping at 390 px, and the row line length on a phone. The coordinator checks in Chrome.
+- Production table size and how long the index build takes there.
+- Message history for WhatsApp and email at real volume (locally there are 3 WhatsApp rows and 2 email rows).
+- Whether every sender writes `created_at` at send time for scheduled automatic messages. Phase 164 campaigns do. The automatic reminders were not traced end to end.
+- Timezone edges of "today" or "N days ago" around IST midnight.
