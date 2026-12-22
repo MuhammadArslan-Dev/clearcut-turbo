@@ -187,3 +187,50 @@ Original plan, for reference:
 2. Client confirms D3 to D5; get the `signals_<reason>` WhatsApp templates approved (or pick existing approved names in the form).
 3. Turn email on (`notifications.admin.signals_email_enabled`) only after n8n sends a real test email and CC-184 is done.
 4. Follow-up: "ClearCutoff" in `ScenarioCatalog` copy.
+
+## 10. 176b exam filter and extras (2026-12-22)
+**Branch:** BE `feat/signals-exam-filter` from `main` (`3c93852`), 5 commits, not merged, not pushed. No migration, no new table, no env var, no package.
+
+**How a learner maps to an exam:** the `exam_id` the nightly run already stores on each score row (`user_churn_scores` / `lead_scores`). It is `SignalReader::mainEnrolment`: the one course the learner uses most (paid first, then the newest access or enrolment). A learner with several courses counts under that one exam only, which is also the exam shown on the row and in the Excel. Learners with no course have no exam; they show only when no exam is picked. Local data, latest At risk day: HTET 1,413, CTET 298, MAHATET 66, RRB NTPC 26, a few small ones. The HTET + CTET filter gives 1,711, which matches a direct count.
+
+Built:
+- `4151015` exam filter (`App\Services\Signals\ExamFilter`): exam chips on both pages, each with its row count under the other filters (one GROUP BY query). The top 6 exams are shown and the rest fold into "More exams". One or more exams can be picked, ANDed with the reason / window / channel filters. Input is checked: unknown or deleted exam ids are dropped, only digits are read, at most 40 values are read and 20 are kept, and the request rules also apply to `POST /select` and to the stored audience. The filter is carried through:
+  - pagination
+  - the reason, window and channel chips
+  - the counts line ("(Push, HTET and CTET)")
+  - "Select all matching": the spec stores `exam_ids`, and the resolver applies it in `SignalAudience::constrain`, so a ticked learner of another exam is counted `not_in_list`
+  - the locked form and the review ("From Signals: At risk, Streak broke, HTET and CTET, scored ...")
+  - Change selection / Back to Signals
+  - the Excel note "Exam filter: ...", the filename (`-htet-ctet`) and the audit row (`exam_ids` + `exams` names)
+  - the "Messages sent from this list" box
+- `9ac6732` extra (a), exam date: each row gets an "exam in N days" tag and the Excel a "Days to exam" column. There are "Exam date within 30 / 60 / 90 days" chips with counts (`soon=`, also stored in the selection). The date is the Cutoff Meter one (`exams.metadata.exam_date`; unknown or past = no date). The page says how many exams on the list have a known date. Locally only HTET has a date (4 days), so the chips are honest but small for now.
+- `e4dea57` extra (b), results: under every sent message in the box, one line shows:
+  - delivery (`CampaignStats::counts`)
+  - "studied again" (a `user_streaks` day from the send day up to 7 days after; the send day counts, so a learner who studied before the message that day counts too)
+  - "paid" (a successful `transactions` row in the same window)
+  - for At risk lists, the same numbers for the holdout learners of the same list, day and filters, who got nothing. This is only shown when there are at least 20 of them, is labelled "a rough comparison, not a strict test", and says "first N of 7 days" while the window is still running.
+
+  The line is computed with one query per group and kept 15 minutes per campaign. On local MySQL the holdout group query took 19 ms for 185 learners (read-only).
+- `32a832c` owner's ask: "Joined 12 Oct 2026 (3 months ago)" on both lists (`users.created_at` in IST, read in the same list query) and a "Joined" column in both Excel files.
+
+Skipped (c), saved segments: every filter is already in the page URL, so a browser bookmark saves a combination today. A shared list of saved segments needs a place to store them (a new table, or `settings` rows used as storage) and a decision on who can see or delete them, so it was not built.
+
+Tests (sqlite `:memory:` only, nothing sent):
+- `AdminSignalsExamFilterTest` 8, covering chips and counts, AND with reason/channel, leads, bad and tampered ids, Excel + audit, select all, form, review and sent box, a stored audience with a bad id, query count, exam date window, and joined.
+- `AdminSignalsResultsTest` 3, covering not sent yet, the 7-day numbers next to the holdout, and partial days with a holdout that is too small.
+- With the Signals and Notifications related set: 224 passed, 36 skipped (MySQL-only); the Signals set alone 73 passed. Pint clean on the changed files.
+
+Speed on local data (read-only tinker, page with render; times noisy on a busy laptop):
+- At risk 1,828: 10 queries, 70 to 140 ms SQL.
+- HTET + CTET 1,711: 11 queries, 70 to 260 ms SQL.
+- Streak broke + HTET + push: 10 queries, 12 to 28 ms.
+- Warm leads 6 months + HTET: 11 queries, about 15 to 45 ms.
+
+The added queries are the exam list (once per request) and the exam chip counts. The result line adds about 2 queries per sent message the first time, then 0 for 15 minutes.
+
+- [ ] **Not verified (176b):**
+  - the pages in a browser (chips wrapping and "More exams" at 390 px, the tags); the coordinator checks in Chrome
+  - the result line on MySQL with a real sent campaign (the SQL ran read-only on MySQL for the holdout group only; the delivery part reuses `CampaignStats`, which is MySQL-only, and is tested on sqlite with a stand-in `JSON_UNQUOTE`)
+  - whether `user_streaks` is written for every kind of study (it is what Signals already treats as an app day)
+  - exam dates for exams other than HTET (empty locally)
+  - how the filters feel to use at production list sizes
