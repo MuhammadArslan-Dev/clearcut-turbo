@@ -2,9 +2,9 @@
 
 **Tickets:** (new, from user + client 2026-12-22; client said 15A and 15B are right, 15A should be simpler, with a weekly limit)
 **Repos:** BE · n8n (workflow schedule) · RN widget feed (same BE endpoint). No frontend change.
-**Branch:** docs `docs/phase-177-personal-reminders` (this plan). Build branches (not created): BE `feat/personal-reminders`, then `feat/widget-per-learner`.
+**Branch:** docs `docs/phase-177-progress` (this update; the plan was `docs/phase-177-personal-reminders`, merged). BE `feat/personal-reminders` (merged to BE `main` as `593d3cb`, branch deleted). Part 2 branch not created: `feat/widget-per-learner`.
 **Created / start date:** 2026-12-22
-**Status:** In Progress - plan written, waiting for your review. Nothing is built, no message goes out differently, nothing is on `main` except this doc once merged.
+**Status:** In Progress - Part 1 (reminder) is built, deployed and tested end to end, but switched OFF. The admin switch is OFF, the n8n workflow is inactive (and its `dry_run` is true), so no learner gets a personal reminder yet. Part 2 (widget) is not started.
 
 > Source of the rules: `clearcutoff-algorithm-plan.html` (Downloads), sections 15A (reminder) and 15B (widget), as simplified after the client feedback of 2026-12-22. Builds on phase 124 (daily task reminders), 130/131/141 (widgets), 161 (usual hour), 164 (campaign caps).
 
@@ -23,16 +23,16 @@ Every learner gets the same two daily-test reminders (09:00 and 20:30 IST) and t
 ### Part 1: reminder (build first)
 What exists and is reused: `DailyTaskReminderService` (slots `morning` / `missed`, one row per user, slot and IST date through `notifications.dedupe_key`), `config/notifications.php` (`daily_task.slots`, quiet hours 21:00 to 08:00 in `admin.quiet_hours`), `NotificationCopy`, the n8n call `POST /v2/automation/daily-task-reminders`, `user_streaks`, `daily_test_attempts`.
 
-- [ ] **Usual time per learner.** New small table `user_reminder_times` (`user_id` unique, `usual_hour` 0 to 23 nullable, `completions` int, `computed_at`). Nightly command `reminders:compute-times` (Coolify scheduled task, same pattern as `signals-run`): for every learner with a completed daily test in the last 30 days, the IST hour with the most completed daily tests (newer days weigh more); `usual_hour` stays NULL when there are fewer than 3 completions. This is NOT the phase 161 `usual_hour` (that counts answers, only for scored learners, and 69 % of them sit on the default 19:00), so it is a separate value; no change to phase 161.
-- [ ] **Send time (pure, unit tested)** `ReminderTime::forLearner(?int $usualHour): array{hour, minute}`: with data = usual hour minus 15 minutes, never before 08:00, never after 20:30; without data = 20:30 (today's evening time).
-- [ ] **Slot `personal`** in `DailyTaskReminderService`: n8n calls it every 15 minutes (08:00 to 20:45). A learner is picked only when their own send time falls in the current 15 minute bucket. Everything after that is the existing path: same assignment lookup, "today's test already completed" check at send time, same copy, same deep link, same push / fan-out. Dedupe key `daily_task_reminder:personal:{user}:{date}` (one per day).
-- [ ] **Weekly limit:** before sending, count the learner's `daily_task_reminder` rows in `notifications` for the last 7 days (not test rows); at 5 or more, skip with status `weekly_limit`. The limit is config `notifications.daily_task.weekly_limit` (default 5, decision D2). A day the learner already completed the test creates no row, so it never counts.
-- [ ] **Streak wording:** a learner with a current streak of 3 or more days whose test is still open gets template `daily_task_streak` ("your N day streak ends tonight") in en / hi / mr; the template is added next to the existing daily task templates (write-like-human; Hindi and Marathi reviewed by a native reader before it goes live).
-- [ ] **Groups (stable, no table):** `crc32(user_id) % 100`: 0 to 9 = fixed (today's 09:00 and 20:30 behaviour, old slots stay available), 10 to 14 = no reminder (status `holdout_none`), the rest = personal. The group is written to the notification metadata (`reminder_group`, `send_hour`) so results are read with SQL on `notifications` + `daily_test_attempts`: "completed within 3 hours of the reminder". No new analytics event.
-- [ ] **Switch:** setting `notifications.personal_reminders` in `settings` (admin Settings page, same place as `churn.scoring_enabled`), default OFF. OFF = the `personal` slot answers `disabled` and the old `morning` / `missed` calls work exactly as today. ON = old slots also keep working for the fixed group.
-- [ ] n8n: a new workflow trigger every 15 minutes between 08:00 and 21:00 that pages the `personal` slot until `next_cursor` is null; the two old schedules stay until the switch is on, then are paused (needs your OK per workflow; I do not touch n8n without it).
-- [ ] Tests (sqlite memory only): send time rule (data, no data, clamps), bucket pick, weekly limit (4th ok, 5th skipped, test rows ignored, completed day not counted), group split, streak template, dedupe (two calls in one day = one row), switch off = old behaviour, hostile input, a second user never sees another's data.
-- [ ] Break-it pass and a real run in dry-run on the local copy (counts per bucket); then prod dry-run read through the API (no sends).
+- [x] **Usual time per learner.** New small table `user_reminder_times` (`user_id` unique, `usual_hour` 0 to 23 nullable, `completions` int, `computed_at`). Nightly command `reminders:compute-times` (Coolify scheduled task, same pattern as `signals-run`): for every learner with a completed daily test in the last 30 days, the IST hour with the most completed daily tests (newer days weigh more); `usual_hour` stays NULL when there are fewer than 3 completions. This is NOT the phase 161 `usual_hour` (that counts answers, only for scored learners, and 69 % of them sit on the default 19:00), so it is a separate value; no change to phase 161.
+- [x] **Send time (pure, unit tested)** `ReminderTime::forLearner(?int $usualHour): array{hour, minute}`: with data = usual hour minus 15 minutes, never before 08:00, never after 20:30; without data = 20:30 (today's evening time).
+- [x] **Slot `personal`** in `DailyTaskReminderService`: n8n calls it every 15 minutes (08:00 to 20:45). A learner is picked only when their own send time falls in the current 15 minute bucket. Everything after that is the existing path: same assignment lookup, "today's test already completed" check at send time, same copy, same deep link, same push / fan-out. Dedupe key `daily_task_reminder:personal:{user}:{date}` (one per day).
+- [x] **Weekly limit:** before sending, count the learner's `daily_task_reminder` rows in `notifications` for the last 7 days (not test rows); at 5 or more, skip with status `weekly_limit`. The limit is config `notifications.daily_task.weekly_limit` (default 5, decision D2). A day the learner already completed the test creates no row, so it never counts.
+- [x] **Streak wording:** a learner with a current streak of 3 or more days whose test is still open gets template `daily_task_streak` ("your N day streak ends tonight") in en / hi / mr; the template is added next to the existing daily task templates (write-like-human; Hindi and Marathi reviewed by a native reader before it goes live).
+- [x] **Groups (stable, no table):** `crc32(user_id) % 100`: 0 to 9 = fixed (today's 09:00 and 20:30 behaviour, old slots stay available), 10 to 14 = no reminder (status `holdout_none`), the rest = personal. The group is written to the notification metadata (`reminder_group`, `send_hour`) so results are read with SQL on `notifications` + `daily_test_attempts`: "completed within 3 hours of the reminder". No new analytics event.
+- [x] **Switch:** setting `notifications.personal_reminders` in `settings` (admin Settings page, same place as `churn.scoring_enabled`), default OFF. OFF = the `personal` slot answers `disabled` and the old `morning` / `missed` calls work exactly as today. ON = old slots also keep working for the fixed group.
+- [x] n8n (built inactive, old schedules kept): a new workflow trigger every 15 minutes between 08:00 and 21:00 that pages the `personal` slot until `next_cursor` is null; the two old schedules stay until the switch is on, then are paused (needs your OK per workflow; I do not touch n8n without it).
+- [x] Tests (sqlite memory only): send time rule (data, no data, clamps), bucket pick, weekly limit (4th ok, 5th skipped, test rows ignored, completed day not counted), group split, streak template, dedupe (two calls in one day = one row), switch off = old behaviour, hostile input, a second user never sees another's data.
+- [x] Real run in dry-run and test mode done (section 4); the break-it pass is only partly done (section 8). Original item: break-it pass and a real run in dry-run on the local copy (counts per bucket); then prod dry-run read through the API (no sends).
 
 ### Part 2: widget (after Part 1 is on)
 Reuse `WidgetFeedService` (blocks with fixed priorities: daily task 100, streak at risk 90, countdown 80, streak 65, Cutoff Meter 55, goals 50, weak topics 45, done 40) and its announcement overrides.
@@ -42,6 +42,17 @@ Reuse `WidgetFeedService` (blocks with fixed priorities: daily task 100, streak 
 
 ## 4. Progress / completed changes
 - 2026-12-22: plan written from the client feedback (15A simplified, weekly limit, 15B accepted). Code read: `DailyTaskReminderService` (run / forUsers, window and dedupe), `config/notifications.php`, `UsualHour`.
+- 2026-12-23 **Part 1 built (BE, commits `a0028d5` reminder logic, `86896d2` admin switch, merged `593d3cb`, pushed, Coolify deploy finished 05:49 UTC).** Defaults were used for D1 to D7 (see decision log). What exists now, and where it differs from the plan above:
+  - `ReminderTime` (pure), `ReminderTimeComputer`, command `reminders:compute-times {--dry-run}`, table `user_reminder_times`, `PersonalReminders` (switch reader), slot `personal` in `DailyTaskReminderService`, template `daily_task_streak` (en / hi / mr), config block `notifications.daily_task.personal`.
+  - **Weekly limit** lives in `notifications.daily_task.personal.weekly_limit` (env `NOTIFY_PERSONAL_WEEKLY_LIMIT`, default 5), not at `daily_task.weekly_limit`. Test rows (`daily_task_reminder_test:%`) are ignored.
+  - **Picking a learner:** the plan said "own time falls in the current 15 minute bucket". Built as: a call picks every learner whose send time passed in the last 60 minutes (`grace_minutes`), so a late or missed n8n run does not lose a learner; the daily dedupe key keeps it to one reminder a day. A call is accepted only between 08:00 and 21:00 IST (quiet hours), otherwise error `outside_slot_window`.
+  - **Template choice:** `daily_task_missed` when the send time is 17:00 or later, else `daily_task_morning`; `daily_task_streak` when streak is 3 or more and today's test is open.
+  - **Groups:** `crc32('personal-reminder:'.user_id) % 100`: under 10 = `fixed` (old slots only, status `fixed_group` on the personal slot), 10 to 14 = `none` (status `holdout_none`), rest = `personal`. Notification metadata carries `reminder_group` and `send_time`.
+  - **Switch:** `notifications.personal_reminders` in `settings`, shown in the admin Settings page, new Reminders tab (with history). OFF = `personal` answers `disabled: true`; old slots unchanged. Test mode (named identifiers, max 5) bypasses the switch, groups, weekly limit and window.
+  - **Tests:** `ReminderTimeTest` (8), `PersonalDailyReminderTest` (20), `AdminSettingsPersonalRemindersTest` (8); old notification suites still pass (83 passed, 17 skipped). `WidgetAutomationSnapshotTest` fails with and without this work (checked with git stash), not part of this phase.
+- 2026-12-23 **Prod set-up.** Migration `2026_12_23_100000_create_user_reminder_times_table` run in the Coolify terminal (the older pending `2026_12_22_100000_add_receiver_created_index_to_notifications` was left alone on purpose). First `reminders:compute-times`: 733 learners, 248 with a usual hour, 485 without, 0 removed. Usual hours (IST) peak at 20 (22 learners) and 21 (21). Coolify scheduled task `reminders-compute-times` (`0 23 * * *` UTC = 04:30 IST, `php artisan reminders:compute-times`) created, because the Laravel scheduler does not run in prod.
+- 2026-12-23 **n8n workflow** "Notifications - Daily Task Personal (every 15 min, IST)", id `x1Fmemk5i9b1SUw6`, created inactive: cron `*/15 8-20 * * *` in Asia/Kolkata, HTET only, push only, slot `personal`, same credential and retry / backoff as the old Daily Task workflows, `Settings.dry_run = true`. Idempotency-Key = `dt-personal-{IST date}-{HHmm}-{cursor}` (the time part is needed because it runs many times a day). The old 09:00 and 20:30 workflows were not touched: with the switch ON they only remind the fixed 10 % group.
+- 2026-12-23 **Real tests.** (1) Local: one real Expo push to a tester (status `sent`). (2) Prod, from n8n, switch OFF, dry run: answer `disabled: true`, 0 learners, nothing sent. (3) Prod, from n8n, test mode on the user's own account: 1 push queued and marked sent, text "Finish today's HTET test tonight", send time 17:45, and the push arrived on the phone (confirmed by the user). The workflow was set back to `dry_run = true` and no test id afterwards.
 
 ## 5. Decision log
 | Date | Question | Answer (who) |
@@ -54,6 +65,8 @@ Reuse `WidgetFeedService` (blocks with fixed priorities: daily task 100, streak 
 | | 🛑 D5 Streak text and its Hindi / Marathi wording | 📞 client |
 | | 🛑 D6 10 % fixed and 5 % no-reminder groups ok? | 📞 client |
 | | D7 New table `user_reminder_times` (usual hour per learner) instead of reusing phase 161 `usual_hour` | Default yes, because 161 counts answers and only covers scored learners; tell me if you prefer otherwise |
+| 2026-12-23 | Build Part 1 with the defaults for D1 to D6 | Yes (user chose "Part 1 build, defaults"). Built with: completed tests, limit 5, no-data learners 20:30 only, quiet hours 21:00 to 08:00, streak text as drafted, 10 % / 5 % groups. The switch stays OFF, so the client answers can still change any of these (all are config or copy) |
+| 2026-12-23 | Do the old n8n reminders need to stop? | No. With the switch ON the old slots only remind the fixed 10 % group and skip the rest (`personal_reminders`). Stop them only if that 10 % group is dropped |
 
 ## 6. Blockers / risks
 - ⚠️ Message volume and wording go to real learners: flag default OFF, first run on testers (a tester list in the same setting), then the groups.
@@ -66,11 +79,15 @@ Reuse `WidgetFeedService` (blocks with fixed priorities: daily task 100, streak 
 Part 1: one migration (`user_reminder_times`), one nightly Coolify scheduled task (`php artisan reminders:compute-times`), one admin setting, config `notifications.daily_task.weekly_limit`, one n8n workflow trigger. No package.
 
 ## 8. Tests and verification
-- [ ] Baseline measured on the OLD code (reminders per day, completion within 3 hours, per slot)
-- [ ] Break-it pass done (DEVELOPMENT_RULES section 8.1): duplicates, weekly limit edges, another user's token, switch off, n8n retry, numbers vs DB, en / hi / mr copy
-- [ ] **Not verified:** everything above (nothing built yet); real push delivery; n8n schedule; Hindi / Marathi streak copy by a native reader.
+- [x] Baseline from prod, read 2026-12-22 (3.4 % / 2.7 % completed within 3 hours, no control group)
+- [x] Unit and feature tests for send time, groups, weekly limit, dedupe, switch, test mode, quiet-hours window, admin switch (36 new tests, all pass)
+- [x] Prod: migration, first compute (733 learners), usual-hour spread checked against the DB, n8n to prod call (switch OFF and test mode), real push on the phone
+- [ ] Break-it pass of DEVELOPMENT_RULES section 8.1 is only partly done (duplicates, edges, switch, hostile input are covered by tests). Not done: another user's token on the admin page, the admin Reminders tab in a browser at 390px in hi / mr.
+- [ ] **Not verified:** a real personal run with the switch ON for the groups (only test mode on one account was run); the nightly 04:30 IST task actually running (check `computed_at` on 2026-12-24 morning); the n8n 15 minute schedule running unattended; tapping the push opens today's test; Hindi / Marathi streak copy by a native reader; the rule "a day the learner finished creates no row" when a reminder is sent and the test is finished later the same day (that row still counts toward the limit).
 
 ## 9. Next steps
-1. You review this plan and send D1 to D6 to the client (D7 default).
-2. Then I create `feat/personal-reminders` from BE `main`, build Part 1 with the switch OFF, and report the dry-run counts.
-3. Part 2 (widget) after Part 1 is on and read for a week.
+1. Send D1 to D6 to the client. Change config or copy if the answers differ (text is in `NotificationCopy.php`, not editable from admin).
+2. Native reader for the Hindi and Marathi streak text.
+3. 2026-12-24: check `SELECT MAX(computed_at), COUNT(*) FROM user_reminder_times` and the Coolify task executions.
+4. Go-live order (each step needs the user's go-ahead): test mode on the team's accounts with `dry_run = false`, then admin switch ON, then activate the n8n workflow, then read the result in SQL (3 hour completion per group) after a week.
+5. Part 2 (widget) after Part 1 has run for about a week.
