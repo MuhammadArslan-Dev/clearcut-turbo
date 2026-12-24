@@ -23,7 +23,7 @@
       },
       "footerHint": "Best for first-time learning & clarity",
       "download": {
-        "preparing": "Preparing your PDF…",
+        "preparing": "Downloading…",
         "done": "Downloaded",
         "retry": "Try again",
         "cancel": "Cancel download",
