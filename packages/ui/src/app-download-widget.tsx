@@ -18,19 +18,20 @@ import {
   GooglePlayIcon,
   PlayCircleIcon,
 } from "./icons/app-download-icons";
-import phoneImage from "./assets/app-download-phone.webp";
+import studentImage from "./assets/app-download-student.webp";
 
 /**
  * "Get the app" card — the client-approved design (docs/app-download-widget/, 2026-12-06): phone layout below
  * 32rem card width, the wide desktop layout (phone on the right, chips with side icons) from 32rem up. White card,
- * "FREE ON ANDROID" pill, big title, subtitle, three feature chips, "Get the app" pill button and the 3D phone.
+ * "FREE ON ANDROID" pill, big title, subtitle, three feature chips, "Get the app" pill button and the picture.
  *
  * Like SiteFooter, the package owns layout and behaviour only: every string comes in resolved from the app's own
  * translations, and analytics comes in through `onDownloadClick`. The phone picture ships with the package (static
  * import), so an app needs no `public/` copy.
  *
- * NOTE: the texts on the phone picture ("Test starts in 10 min", "Correct!", "7 day streak", "FREE") are part of
- * the approved artwork and are English in every language; `imageAlt` carries the translated description.
+ * NOTE: the picture (2026-12-24, replaces the 3D phone the client found too busy) is a student holding a phone
+ * with the original Clear Cutoff logo, three round icons (play, bell, book) and a download badge. It has no text,
+ * so it is the same in every language; `imageAlt` carries the translated description.
  */
 
 export interface AppDownloadChip {
@@ -129,11 +130,13 @@ export function AppDownloadWidget({
       )}
     >
       <div className="relative p-4 @lg:p-6">
+        {/* The student picture is cut at the waist on purpose: it stands on the card's bottom edge. Sized by height
+            (of the card), never wider than the free column, so it can not run over the text. */}
         <Image
-          src={phoneImage}
+          src={studentImage}
           alt={imageAlt}
-          sizes="(min-width: 768px) 300px, 240px"
-          className="pointer-events-none absolute -right-2 top-3 h-auto w-[52%] max-w-[260px] select-none @lg:right-2 @lg:top-1/2 @lg:w-[34%] @lg:max-w-[300px] @lg:-translate-y-1/2"
+          sizes="(min-width: 768px) 380px, 190px"
+          className="pointer-events-none absolute bottom-0 right-0 h-[78%] w-auto max-w-[44%] select-none object-contain object-right-bottom @lg:right-3 @lg:h-[92%] @lg:max-w-[38%]"
         />
 
         <div className="relative flex flex-col items-start">
