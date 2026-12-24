@@ -503,7 +503,7 @@ export function Notes({ notes }: { notes?: NoteItem[] | null }) {
                       </Button>
                     </motion.div>
 
-                    {/* DownloadAction keeps a fixed 48px height in every state, so the card never jumps. */}
+                    {/* DownloadAction keeps a fixed 40px height in every state, so the card never jumps. */}
                     <div className="w-full">
                       <DownloadAction
                         status={dl.status}
