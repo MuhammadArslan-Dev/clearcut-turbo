@@ -663,3 +663,37 @@
     opacity: 1;
   }
 }
+
+/* ================= Heartbeat (call-to-action button) =================
+   A "lub-dub": two quick beats, then a rest, repeating every 1.6 s. Gentle
+   on purpose (3.5% growth) so a full-width button stays inside its card.
+   Put the class on a wrapper around the button, not on the button itself:
+   the button already scales on hover through its own transform, and a CSS
+   animation on the same element would override that while it runs.
+   Off for people who ask the OS for reduced motion. Used by MainButton's
+   `heartbeat` prop. */
+@keyframes cc-heartbeat {
+  0%,
+  45%,
+  100% {
+    transform: scale(1);
+  }
+  10%,
+  30% {
+    transform: scale(1.035);
+  }
+  20% {
+    transform: scale(1);
+  }
+}
+
+.cc-heartbeat {
+  transform-origin: center;
+  animation: cc-heartbeat 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-heartbeat {
+    animation: none;
+  }
+}

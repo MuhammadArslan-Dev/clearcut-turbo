@@ -34,6 +34,10 @@ type MainButtonProps = {
   color?: "primary" | "danger" | "success" | "warning" | "neutral" | "gray";
   bgColor?: string;
   showShimmer?: boolean;
+  /** Heartbeat pulse (two soft beats, then a rest) for the one main call to action on a screen. Runs on the
+   *  wrapper so the button's own hover scale still works; stops while disabled / loading / not ready and for
+   *  people with reduced motion (CSS in `@clearcut/design-tokens`). */
+  heartbeat?: boolean;
   linkButton?: boolean;
   rightIcon?: React.ReactNode;
   leftIcon?: React.ReactNode;
@@ -144,6 +148,7 @@ export default function MainButton({
   color = "primary",
   bgColor = "primary",
   showShimmer = false,
+  heartbeat = false,
   linkButton = false,
   rightIcon,
   leftIcon,
@@ -162,6 +167,7 @@ export default function MainButton({
   const asLink = Boolean(href) && !disabled && !loading && !notReady && !linkButton;
 
   const paddingY = useMemo(() => (pY ? pY : getPaddingY(size)), [size, pY]);
+  const beating = heartbeat && !disabled && !loading && !notReady;
 
   const handleClick = () => {
     if (notReady) {
@@ -198,7 +204,15 @@ export default function MainButton({
 
   return (
 
-    <div className={clsx(fullWidth && "w-full", className)}>
+    <div
+      className={clsx(
+        fullWidth && "w-full",
+        // w-fit: a block wrapper would otherwise be as wide as its parent and scale around the wrong centre.
+        beating && !fullWidth && "w-fit",
+        beating && "cc-heartbeat",
+        className,
+      )}
+    >
       <MotionButton
         size={size}
         sx={{ paddingY }}
