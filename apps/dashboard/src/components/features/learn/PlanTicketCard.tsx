@@ -178,7 +178,7 @@ export default function PlanTicketCard({
             fullWidth
             size="md"
             color="success"
-            heartbeat
+            glow
             text={t(renew ? "o12RenewCta" : "o12PayCta", { price })}
             rightIcon={<ChevronRightIcon width={16} strokeWidth={3} />}
             onClick={buy}

@@ -34,10 +34,11 @@ type MainButtonProps = {
   color?: "primary" | "danger" | "success" | "warning" | "neutral" | "gray";
   bgColor?: string;
   showShimmer?: boolean;
-  /** Heartbeat pulse (two soft beats, then a rest) for the one main call to action on a screen. Runs on the
-   *  wrapper so the button's own hover scale still works; stops while disabled / loading / not ready and for
-   *  people with reduced motion (CSS in `@clearcut/design-tokens`). */
-  heartbeat?: boolean;
+  /** Soft glowing halo around the button (a ring and a blur in the button's colour that slowly swell and fade)
+   *  to pull the eye to the one main call to action on a screen. Runs on the wrapper; nothing resizes. Off while
+   *  disabled / loading / not ready; people with reduced motion get a steady faint halo
+   *  (CSS in `@clearcut/design-tokens`). */
+  glow?: boolean;
   linkButton?: boolean;
   rightIcon?: React.ReactNode;
   leftIcon?: React.ReactNode;
@@ -70,6 +71,16 @@ const getPaddingY = (size: MainButtonProps["size"]) => {
     default:
       return "6px";
   }
+};
+
+/** The glow halo takes the colour of the button it surrounds (same tokens the button's own colours use). */
+const GLOW_COLOUR: Record<NonNullable<MainButtonProps["color"]>, string> = {
+  primary: "var(--color-brand)",
+  success: "var(--color-success)",
+  danger: "var(--color-danger)",
+  warning: "var(--color-warning-strong)",
+  neutral: "var(--color-neutral)",
+  gray: "var(--color-gray-border)",
 };
 
 /* ------------------ Sub Components ------------------ */
@@ -148,7 +159,7 @@ export default function MainButton({
   color = "primary",
   bgColor = "primary",
   showShimmer = false,
-  heartbeat = false,
+  glow = false,
   linkButton = false,
   rightIcon,
   leftIcon,
@@ -167,7 +178,7 @@ export default function MainButton({
   const asLink = Boolean(href) && !disabled && !loading && !notReady && !linkButton;
 
   const paddingY = useMemo(() => (pY ? pY : getPaddingY(size)), [size, pY]);
-  const beating = heartbeat && !disabled && !loading && !notReady;
+  const glowing = glow && !disabled && !loading && !notReady;
 
   const handleClick = () => {
     if (notReady) {
@@ -207,11 +218,13 @@ export default function MainButton({
     <div
       className={clsx(
         fullWidth && "w-full",
-        // w-fit: a block wrapper would otherwise be as wide as its parent and scale around the wrong centre.
-        beating && !fullWidth && "w-fit",
-        beating && "cc-heartbeat",
+        // w-fit: a block wrapper would otherwise be as wide as its parent, so the halo would sit around the empty row.
+        glowing && !fullWidth && "w-fit",
+        glowing && "cc-glow",
         className,
       )}
+      // The halo is a box-shadow on this wrapper, so it needs the button's own radius and colour.
+      style={glowing ? ({ borderRadius: rounded, "--cc-glow": GLOW_COLOUR[color] } as React.CSSProperties) : undefined}
     >
       <MotionButton
         size={size}

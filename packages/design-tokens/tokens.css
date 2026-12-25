@@ -664,36 +664,48 @@
   }
 }
 
-/* ================= Heartbeat (call-to-action button) =================
-   A "lub-dub": two quick beats, then a rest, repeating every 1.6 s. Gentle
-   on purpose (3.5% growth) so a full-width button stays inside its card.
-   Put the class on a wrapper around the button, not on the button itself:
-   the button already scales on hover through its own transform, and a CSS
-   animation on the same element would override that while it runs.
-   Off for people who ask the OS for reduced motion. Used by MainButton's
-   `heartbeat` prop. */
-@keyframes cc-heartbeat {
-  0%,
-  45%,
+/* ================= Glow (call-to-action button) =================
+   A clean "ping" around one button so the eye lands on it: a thin ring leaves
+   the button's edge, widens 9px and fades out, while a faint glow under it
+   swells a little and settles. 2.2 s, decelerating, so it reads as a calm
+   pulse and not a flash. Nothing moves or resizes, and it is drawn in the
+   button's own colour, taken from `--cc-glow` (MainButton sets it from its
+   `color`; brand blue when unset).
+   Put the class on a wrapper that has the same border-radius as the button,
+   not on the button itself, because the halo is a box-shadow and the button
+   already uses its own shadows and hover transform. Off for people who ask
+   the OS for reduced motion; they get a steady thin ring and faint glow.
+   Used by MainButton's `glow` prop. */
+@keyframes cc-glow {
+  0% {
+    box-shadow:
+      0 0 0 0 var(--cc-glow-ring),
+      0 0 10px 0 var(--cc-glow-low);
+  }
+  65% {
+    box-shadow:
+      0 0 0 9px transparent,
+      0 0 20px 2px var(--cc-glow-high);
+  }
   100% {
-    transform: scale(1);
-  }
-  10%,
-  30% {
-    transform: scale(1.035);
-  }
-  20% {
-    transform: scale(1);
+    box-shadow:
+      0 0 0 9px transparent,
+      0 0 10px 0 var(--cc-glow-low);
   }
 }
 
-.cc-heartbeat {
-  transform-origin: center;
-  animation: cc-heartbeat 1.6s ease-in-out infinite;
+.cc-glow {
+  --cc-glow-ring: color-mix(in srgb, var(--cc-glow, var(--color-brand)) 55%, transparent);
+  --cc-glow-low: color-mix(in srgb, var(--cc-glow, var(--color-brand)) 22%, transparent);
+  --cc-glow-high: color-mix(in srgb, var(--cc-glow, var(--color-brand)) 40%, transparent);
+  animation: cc-glow 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cc-heartbeat {
+  .cc-glow {
     animation: none;
+    box-shadow:
+      0 0 0 2px var(--cc-glow-ring),
+      0 0 14px 0 var(--cc-glow-low);
   }
 }
