@@ -20,6 +20,8 @@ import StartGuide from "../components/StartGuide";
 import { useGetCurrentCourse } from "@/hooks/course/useGetCurrentCourse";
 import { usePreparationStore } from "../store/usePreparationDataStore";
 import { useRouter } from "@/i18n/navigation";
+import { useSectionNoContent } from "../hooks/useSectionNoContent";
+import TopicComingSoon from "../components/TopicComingSoon";
 
 /* =========================
    Reusable Layout Blocks
@@ -155,9 +157,23 @@ export default function PreparationPage({ courseId }: { courseId: string }) {
   }, [selectedSectionId, selectedChapter?.id, selectedTopic?.id, searchParams]);
 
 
+  const noContent = useSectionNoContent();
+
   // if (loading) return <p>Loading syllabus...</p>;
   if (error) return <p>Error loading syllabus</p>;
-  
+
+  if (noContent) {
+    return (
+      // One fixed height (the parent wrapper has none), so the card area takes what the bottom bar leaves and the page never scrolls.
+      <div className="relative flex flex-col overflow-hidden h-[calc(100dvh-var(--cs-top,0px)-10px)] md:h-[calc(100dvh-54px)]">
+        <div className="flex flex-col items-center justify-center w-full flex-1 min-h-0 overflow-auto px-3 py-4 md:px-6 md:py-6">
+          <TopicComingSoon />
+        </div>
+        <FixedBottomBar />
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="relative h-full flex flex-col">

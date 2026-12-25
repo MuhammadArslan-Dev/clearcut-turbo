@@ -1,5 +1,6 @@
 "use client";
 
+import TopicComingSoon from "@/components/features/preparation/components/TopicComingSoon";
 import SectionHeaderCard from "@/components/ui/cards/preparation/chapter-list/SectionHeaderCard";
 import Text from "@clearcut/ui/text";
 import {
@@ -380,6 +381,7 @@ export default function FullTest({ courseId }: FullTestProps) {
 
   if (isLoading) return <FullTestSkeleton />;
   if (error) return <div>Error</div>;
+  if (!mandatoryTests.length && !optionalTests.length) return <div className="px-3 py-4"><TopicComingSoon kind="tests" /></div>;
 
   /* ======================= UI ======================= */
 

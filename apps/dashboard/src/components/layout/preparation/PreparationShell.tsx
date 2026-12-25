@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Transition } from "framer-motion";
 
@@ -13,6 +13,7 @@ import { usePreparationModalStore } from "@/components/features/preparation/stor
 import { usePreparationStore } from "@/components/features/preparation/store/usePreparationDataStore";
 import { usePaywallsStore } from "@/components/features/PayWalls/usePaywallsStore";
 import { useStreakTracker } from "@/hooks/useStreakTracker";
+import { useSectionNoContent } from "@/components/features/preparation/hooks/useSectionNoContent";
 import { useParams } from "next/navigation";
 import { changeCourse, MyCoursesResponse } from "@/lib/dashboard/learning";
 import { isApiError } from "@/lib/api/api-error";
@@ -88,7 +89,38 @@ export default function PreparationShell({
 }) {
   const { get } = useQueryParams();
   const isMobile = useIsMobile(900);
+  // The open section has no chapters/topics at all: no topic list to show, so the page is just the top bars and
+  // the "Coming soon" card (no sidebar, and no phone slide between list and topic).
+  const noContent = useSectionNoContent();
+  // Phone: the content layer is open for a topic. The "Coming soon" card does NOT use the phone slide: the topbar stays
+  // exactly where it is (no unmount / remount, no collapse) and the card layer sits right under it, so when the empty
+  // section is detected only the area below the topbar changes and the page does not render again.
   const isTopicView = get("topic") !== null;
+  // Leaving the "Coming soon" card for a section with content (and coming back) must not replay the phone slide
+  // (card layer sliding off to the right while the list slides in): it looked like the page rendering twice.
+  // `instant` stays on while the card is shown and for a moment after it goes away.
+  const [instant, setInstant] = useState(false);
+  useEffect(() => {
+    if (noContent) {
+      setInstant(true);
+      return;
+    }
+    const t = setTimeout(() => setInstant(false), 600);
+    return () => clearTimeout(t);
+  }, [noContent]);
+  const slide: Transition = instant || noContent ? { duration: 0 } : transition;
+  const topbarWrapRef = useRef<HTMLDivElement>(null);
+  const [topbarH, setTopbarH] = useState(0);
+  useLayoutEffect(() => {
+    if (!isMobile || !noContent) return;
+    const el = topbarWrapRef.current;
+    if (!el) return;
+    const measure = () => setTopbarH(el.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isMobile, noContent]);
   const { isOpen: isOpenPaywall, mode } = usePaywallsStore();
   const { isOpen, stack, closeModal, open } = usePreparationModalStore();
   const activeModal = useMemo(
@@ -219,6 +251,7 @@ export default function PreparationShell({
           {!isTopicView && (
             <motion.div
               key="topbar"
+              ref={topbarWrapRef}
               variants={topbarVariants}
               initial="hidden"
               animate="shown"
@@ -237,7 +270,7 @@ export default function PreparationShell({
       {/* ================= LAYOUT ================= */}
       <div className="relative flex flex-1 overflow-hidden">
         {/* ----------- Mobile (Animated, Always Mounted) ----------- */}
-        {isMobile && (
+        {isMobile && !noContent && (
           <>
             {/* Sidebar (always mounted) */}
             <motion.div
@@ -245,7 +278,7 @@ export default function PreparationShell({
               variants={sidebarVariants}
               initial="initial"
               animate={isTopicView ? "exit" : "initial"}
-              transition={transition}
+              transition={slide}
               className="absolute inset-0 w-full"
             >
               <Sidebar />
@@ -257,7 +290,7 @@ export default function PreparationShell({
         {/* ----------- Desktop (Static) ----------- */}
         {!isMobile && (
           <div className="flex flex-1 overflow-hidden">
-            <Sidebar />
+            {!noContent && <Sidebar />}
             <main className="flex-1 overflow-y-auto -my-2 pb-[10px]">{children}</main>
           </div>
         )}
@@ -270,8 +303,9 @@ export default function PreparationShell({
           key="content"
           variants={contentVariants}
           initial="initial"
-          animate={isTopicView ? "animate" : "exit"}
-          transition={transition}
+          animate={isTopicView || noContent ? "animate" : "exit"}
+          transition={slide}
+          style={noContent ? ({ top: topbarH, "--cs-top": `${topbarH}px` } as React.CSSProperties) : undefined}
           className="absolute inset-0 overflow-y-auto bg-[var(--color-background-gray-subtle)] pb-[10px]"
         >
           {children}

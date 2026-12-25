@@ -660,5 +660,11 @@
     "providedBy": "Provided by {name}",
     "poweredBy": "Powered by",
     "subtitle": "Your academy has given you access to tests on Clear Cutoff."
+  },
+  "TopicComingSoon": {
+    "title": "Coming soon",
+    "subtitle": "We are still preparing this section. Try the next section till then.",
+    "next": "Go to next section",
+    "testsSubtitle": "The tests for this are still being prepared. Please check back soon."
   }
 }

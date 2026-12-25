@@ -23,6 +23,7 @@ import { courseLanguageToLocale, toContentLocale } from "@/utils/text/contentLoc
 import { getLocalizedName } from "@/components/features/preparation/util/getLocalizedName";
 import { PREP_TOUR } from "@/components/features/preparation/components/startGuideIds";
 import { TOUR_LOADING } from "@/components/features/tour/tourTargets";
+import { useSectionNoContent } from "@/components/features/preparation/hooks/useSectionNoContent";
 import BottomBarV1, { type ParsedPaperName } from "./BottomBar";
 
 /**
@@ -106,6 +107,8 @@ function BottomBarV2Desktop() {
   const nextTopicLocked = usePreparationStore(isNextTopicLocked);
   const isFirstTopicOverall = usePreparationStore(isAtFirstTopicOverall);
   const { open: openPaywall } = usePaywallsStore();
+  // A section with no topics: only the paper switch stays (see TopicComingSoon).
+  const noContent = useSectionNoContent();
 
   const { selectedPaperId, papers, loading, selectedTopic, course } =
     usePreparationStore();
@@ -124,7 +127,7 @@ function BottomBarV2Desktop() {
 
   // Optimistic until the check resolves (no layout jump when a test exists);
   // hidden completely once we know the topic has none.
-  const showTest = testStatus !== "none";
+  const showTest = testStatus !== "none" && !noContent;
 
   const currentPaper = papers.find((p) => p.id === selectedPaperId);
 
@@ -157,8 +160,8 @@ function BottomBarV2Desktop() {
   return (
     <BottomBarV2View
       paperAction={paperAction}
-      hasPrev={!isFirstTopicOverall}
-      hasNext={nextTopicLocked || !!nextTopic}
+      hasPrev={!isFirstTopicOverall && !noContent}
+      hasNext={!noContent && (nextTopicLocked || !!nextTopic)}
       nextLocked={nextTopicLocked}
       showTest={showTest}
       testLoading={testStatus === "loading"}

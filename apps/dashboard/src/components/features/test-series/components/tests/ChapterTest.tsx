@@ -1,5 +1,6 @@
 "use client";
 
+import TopicComingSoon from "@/components/features/preparation/components/TopicComingSoon";
 import { Button } from "@clearcut/ui/button";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import TestCard from "../cards/TestCard";
@@ -449,8 +450,11 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
     );
 
   if (!data) return <div>No data found</div>;
-  if (!sections.length)
-    return <div className="py-8 text-center">No sections available.</div>;
+  if (
+    !sections.length ||
+    sections.every((s) => s.chapters.every((c) => c.total_tests === 0 && c.tests.length === 0))
+  )
+    return <div className="px-3 py-4"><TopicComingSoon kind="tests" /></div>;
 
   /* ================= UI ================= */
 
@@ -483,9 +487,7 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
 
       {/* ── Chapter list for selected section ── */}
       {!activeChapters.length ? (
-        <div className="py-8 text-center text-surface-gray-muted">
-          No chapter tests available for this section.
-        </div>
+        <div className="px-3 py-4"><TopicComingSoon kind="tests" /></div>
       ) : (
         <>
           {activeChapters.map((chapter, chapterIndex) => {
