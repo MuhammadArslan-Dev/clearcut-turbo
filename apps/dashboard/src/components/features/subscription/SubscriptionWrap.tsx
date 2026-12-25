@@ -627,7 +627,8 @@ function DesktopTable({
   return (
     <div className="hidden md:block w-full bg-white border border-[var(--color-border-gray-subtle)] rounded-md overflow-visible">
       <table className="w-full text-sm">
-        <thead className="bg-[var(--color-background-gray-subtle)] text-[var(--color-surface-gray-muted)] text-xs uppercase tracking-wide">
+        {/* The wrapper stays overflow-visible (the row menu opens outside it), so round the corner cells themselves. */}
+        <thead className="bg-[var(--color-background-gray-subtle)] text-[var(--color-surface-gray-muted)] text-xs uppercase tracking-wide [&_th:first-child]:rounded-tl-md [&_th:last-child]:rounded-tr-md">
           <tr>
             <th className="px-4 py-3 text-left font-medium">{t("coursePlan")}</th>
             <th className="px-4 py-3 text-left font-medium">{t("type")}</th>
@@ -637,7 +638,7 @@ function DesktopTable({
             <th className="px-4 py-3 text-left font-medium">{t("action")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[var(--color-background-gray-subtle)]">
+        <tbody className="divide-y divide-[var(--color-background-gray-subtle)] [&>tr:last-child>td:first-child]:rounded-bl-md [&>tr:last-child>td:last-child]:rounded-br-md">
           {rows.map((row) => {
             const isOpen = expanded.has(row.id);
             return (
