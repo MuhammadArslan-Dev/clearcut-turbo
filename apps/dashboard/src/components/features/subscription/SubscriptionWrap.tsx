@@ -605,13 +605,7 @@ function ViewCourseButton({
   const canRenew = row.access === "expired" && getActions(row.sub.status).length === 0;
   // Same MainButton (pill) as the switch flow; href keeps them real links (prefetch is handled inside MainButton).
   return (
-    // The outlined variant has a 2px border that adds to its size, so the View pill came out taller than the
-    // solid Switch pill next to it. Here the border is drawn inside (inset ring) so both pills are the same size.
-    <span
-      className={`inline-flex items-center gap-2 [&_a]:!border-0 [&_a]:shadow-[inset_0_0_0_2px_var(--color-brand)] ${
-        withSwitch ? "flex-nowrap whitespace-nowrap" : "flex-wrap"
-      }`}
-    >
+    <span className={`inline-flex items-center gap-2 ${withSwitch ? "flex-nowrap whitespace-nowrap" : "flex-wrap"}`}>
       {withSwitch && row.canSwitch && (
         <MainButton
           text={<ButtonLabel full={t("action_switch")} short={t("switchButton")} />}
