@@ -40,7 +40,8 @@ Evidence (local DB `clearcut`, read only): `question_new.exam_instance_id_b` lin
 - [x] 5. Same-section rule for fallback = the base query's own `section_id` (sectional and full-length) or `chapter_id` (chapter test), as today. Final wording waits for D1.
 - [x] 6. Tests (sqlite `:memory:` only, never the MySQL `clearcut`): enough own questions gives the same count and no fallback; short gives fallback from other exams of the same section only; zero own questions; no questions anywhere (same error as today); metadata saved as described; other user's token cannot read another attempt.
 - [x] 7. Report recipe: SQL over `exam_attempt_sections.metadata` (JSON_EXTRACT) grouped by `exam_attempts.exam_id` for shortage and by `fallback_by_exam` for sources. Put the final queries in section 4.
-- [ ] 8. Backend deploy is by push to `main` (needs the user's explicit go-ahead). After deploy, create one real test per type and check metadata.
+- [x] 8. Admin view: read-only "Question coverage" block inside `/admin/content-health` (per exam: sections, needed top-up, questions from other exams, short, borrowed from). No new table, reads the same JSON columns.
+- [ ] 9. Backend deploy is by push to `main` (needs the user's explicit go-ahead). After deploy, create one real test per type and check metadata.
 
 ## 4. Progress / completed changes
 - 2026-12-24: research only: found the live path and the two empty metadata columns (see section 1).
@@ -48,6 +49,7 @@ Evidence (local DB `clearcut`, read only): `question_new.exam_instance_id_b` lin
 - Step 1 finding: no code reads either metadata column (every user of both models checked). `endExam` loads `sections` without a column list, so the new data would have reached the client: hence `$hidden`.
 - Stored record: section `{requested, own, fallback, shortfall, fallback_by_exam: {"<exam_id>": n}}` (always a JSON object); question `{source_exam_id, fallback: true}` for fallback questions only, NULL otherwise.
 - Real local test (user `aaaaa`, HTET, attempt 21052, sectional Hindi): `{"requested":60,"own":60,"fallback":0,"shortfall":0}`, 60 question rows with NULL metadata, exam page rendered 60 questions. Read-only picker run on real data: exams 10 and 12 have 0 own questions in section 7, so all 60 come from exam 1.
+- 2026-12-25 (BE, commit `3a931f1`, same branch): `app/Services/Admin/QuestionCoverageService.php` (new, last 30 days, cached 10 min, exam taken from the enrolment), `ContentHealthController`, `content-health/index.blade.php` + `_coverage.blade.php`, 1 new test in `ContentHealthTest` (21 tests pass together with the picker tests). Checked in the real local admin: one row (HTET, 1 section, no top-up). The exam filter on that page does not apply to this block.
 - Behaviour change to tell the client: when the exam has enough own questions the test now uses only those (before, the whole section pool of every exam was mixed).
 
 Report recipe (read only), shortage per exam and the exams that fill it:
@@ -94,7 +96,7 @@ None. No migration, no env var.
 - [ ] Break-it pass done (DEVELOPMENT_RULES §8.1): dead taps · retry = +1 request · double tap · network failures · en/hi/mr at 390px · numbers vs DB · analytics · other callers of shared code · (backend) second user's token, duplicates, invalid input
 - [x] `php artisan test tests/Feature/QuestionPickerTest.php`: 9 passed. `ScoringTest`, `CutoffMeterTest`, `QuestionStatsTest` ran (29 passed); `FreeTestCreditsTest`, `ScoringTest`, `CutoffMeterTest` mostly skip here (they need the scratch MySQL DB `clearcut_p132_test`, which does not exist on this PC; no extra DB was created).
 - [x] Real local sectional test through the dashboard (see section 4).
-- [ ] **Not verified:** chapter test and full-length for real; a paid user's credit / paywall path; the React Native app; production numbers; query count / time of `createExam` before and after.
+- [ ] **Not verified:** coverage block with real top-up data and on a phone width (only unit-tested), and its speed on the big production tables; chapter test and full-length for real; a paid user's credit / paywall path; the React Native app; production numbers; query count / time of `createExam` before and after.
 - [ ] Old attempts (NULL metadata) still open, resume and show results
 
 ## 9. Next steps
