@@ -565,6 +565,16 @@ function CancelledAccessNote({ row }: { row: PlanRow }) {
   return <p className="mt-1 text-xs text-[var(--color-surface-gray-muted)]">{t("cancelledStillActive")}</p>;
 }
 
+/** Full text on phones (there is room), short text from the md breakpoint where the table row is tight. */
+function ButtonLabel({ full, short }: { full: string; short: string }) {
+  return (
+    <>
+      <span className="md:hidden">{full}</span>
+      <span className="hidden md:inline">{short}</span>
+    </>
+  );
+}
+
 // Phase 169: both buttons only navigate, so they are real links (Renew = the checkout, View course = the course home).
 function ViewCourseButton({
   row,
@@ -581,7 +591,14 @@ function ViewCourseButton({
   if (!row.groupCode) return null;
   // Plan card, exam over and autopay still running: the only useful move is to another exam.
   if (!withSwitch && row.switchOnly) {
-    return <MainButton text={t("switchButton")} showIcon={false} size="sm" onClick={onSwitch} />;
+    return (
+      <MainButton
+        text={<ButtonLabel full={t("action_switch")} short={t("switchButton")} />}
+        showIcon={false}
+        size="sm"
+        onClick={onSwitch}
+      />
+    );
   }
   // Phase 77: an expired plan with no live autopay had no way to renew from here; the only exits
   // were "View course" (a locked course) or going back to My Courses.
@@ -590,7 +607,12 @@ function ViewCourseButton({
   return (
     <span className={`inline-flex items-center gap-2 ${withSwitch ? "flex-nowrap whitespace-nowrap" : "flex-wrap"}`}>
       {withSwitch && row.canSwitch && (
-        <MainButton text={t("switchButton")} showIcon={false} size="sm" onClick={onSwitch} />
+        <MainButton
+          text={<ButtonLabel full={t("action_switch")} short={t("switchButton")} />}
+          showIcon={false}
+          size="sm"
+          onClick={onSwitch}
+        />
       )}
       {canRenew && (
         <MainButton
@@ -601,7 +623,7 @@ function ViewCourseButton({
         />
       )}
       <MainButton
-        text={t("viewCourse")}
+        text={<ButtonLabel full={t("viewCourse")} short={t("viewButton")} />}
         showIcon={false}
         size="sm"
         variant="outlined"
@@ -1175,7 +1197,7 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
               <span className="inline-flex flex-wrap items-center gap-2">
                 {switchEnabled && currentPlan.sub.status === "active" && !currentPlan.switchOnly && (
                   <MainButton
-                    text={t("switchButton")}
+                    text={<ButtonLabel full={t("action_switch")} short={t("switchButton")} />}
                     showIcon={false}
                     size="sm"
                     onClick={() => handleAction(currentPlan.sub, "switch")}
