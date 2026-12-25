@@ -123,7 +123,7 @@ export default function ExamPickerStep({
                 aria-pressed={selected}
                 onClick={() => setStateFilter(s)}
                 className={`shrink-0 border min-h-[38px] px-4 !font-medium md:min-h-[48px] md:px-6 ${
-                  selected ? "border-transparent" : "bg-white border-[var(--color-border-gray-subtle)]/60 text-text-gray-normal"
+                  selected ? "border-transparent" : "bg-white border-[var(--color-border-gray-subtle)]/60 text-text-gray-normal shadow-none"
                 }`}
               >
                 {s === ALL_STATES ? t.allStates : s}

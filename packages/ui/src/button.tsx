@@ -50,11 +50,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         solid: "",
-        // border-2, not border: the product's outlined buttons are 2px. Measured
-        // on the production Dashboard — the outlined pills ("Start Today's
-        // Goals", "Complete next milestone", "Open Notes and Papers") all
-        // compute a 2px border, while this variant was emitting 1px.
-        outlined: "border-2 bg-transparent",
+        // The outline is 2px (the product's outlined pills are 2px), but it is drawn
+        // INSIDE the button as an inset shadow, not as a CSS border. A real border
+        // adds to the box, which made every outlined button 4px taller and wider
+        // than a solid button with the same padding (e.g. a solid "Switch" next to
+        // an outlined "View"). Now both are the same size. The colour comes from
+        // `--btn-outline`, set per colour in the compound variants below. The
+        // shadow slot is separate from the focus ring (`ring-*`), so the focus
+        // ring still shows on top.
+        outlined: "bg-transparent shadow-[inset_0_0_0_2px_var(--btn-outline)]",
         soft: "",
         plain: "bg-transparent",
       },
@@ -127,12 +131,12 @@ const buttonVariants = cva(
       { variant: "solid", color: "neutral", className: "bg-[var(--color-neutral)] text-white hover:brightness-95" },
       { variant: "solid", color: "warning", className: "bg-[var(--color-warning-strong)] text-white hover:brightness-95" },
 
-      { variant: "outlined", color: "primary", className: "text-[var(--color-primary-strong)] border-[var(--color-brand)] hover:bg-brand/9" },
-      { variant: "outlined", color: "danger", className: "text-[var(--color-danger-strong)] border-[var(--color-danger)] hover:bg-danger/9" },
-      { variant: "outlined", color: "success", className: "text-[var(--color-success-strong)] border-[var(--color-success)] hover:bg-success/9" },
-      { variant: "outlined", color: "gray", className: "text-[var(--color-gray-strong)] border-[var(--color-gray-border)] hover:bg-[var(--color-gray-bg-subtle-hover)]" },
-      { variant: "outlined", color: "neutral", className: "text-[var(--color-neutral-strong)] border-[var(--color-neutral)] hover:bg-neutral/9" },
-      { variant: "outlined", color: "warning", className: "text-[var(--color-warning-strong)] border-[var(--color-warning-strong)] hover:bg-warning-strong/9" },
+      { variant: "outlined", color: "primary", className: "text-[var(--color-primary-strong)] border-[var(--color-brand)] [--btn-outline:var(--color-brand)] hover:bg-brand/9" },
+      { variant: "outlined", color: "danger", className: "text-[var(--color-danger-strong)] border-[var(--color-danger)] [--btn-outline:var(--color-danger)] hover:bg-danger/9" },
+      { variant: "outlined", color: "success", className: "text-[var(--color-success-strong)] border-[var(--color-success)] [--btn-outline:var(--color-success)] hover:bg-success/9" },
+      { variant: "outlined", color: "gray", className: "text-[var(--color-gray-strong)] border-[var(--color-gray-border)] [--btn-outline:var(--color-gray-border)] hover:bg-[var(--color-gray-bg-subtle-hover)]" },
+      { variant: "outlined", color: "neutral", className: "text-[var(--color-neutral-strong)] border-[var(--color-neutral)] [--btn-outline:var(--color-neutral)] hover:bg-neutral/9" },
+      { variant: "outlined", color: "warning", className: "text-[var(--color-warning-strong)] border-[var(--color-warning-strong)] [--btn-outline:var(--color-warning-strong)] hover:bg-warning-strong/9" },
 
       { variant: "soft", color: "primary", className: "bg-[var(--color-primary-bg-soft)] text-[var(--color-primary-stronger)] hover:bg-brand/20" },
       { variant: "soft", color: "danger", className: "bg-[var(--color-danger-bg-soft)] text-[var(--color-danger-strong)] hover:bg-danger/20" },

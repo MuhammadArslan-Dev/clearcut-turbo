@@ -150,7 +150,6 @@ export default function CourseCard({
               fullWidth
               sx={{
                 borderRadius: "50px",
-                border: 2,
               }}
               onClick={onClick}
             >
