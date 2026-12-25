@@ -16,18 +16,19 @@ import {
   SubscriptionStatus,
   type PaymentHistoryItem,
 } from "@/lib/payment/payment";
-import { CustomBottomSheet } from "@/components/modals/modals-bottom-sheet";
+import { CustomBottomSheet, CustomModal } from "@/components/modals/modals-bottom-sheet";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { trackEvent } from "@/lib/analytics/browser";
 import CancelFlowContent, { CancelReason } from "./CancelFlowContent";
+import SwitchExamContent from "./SwitchExamContent";
+import MainButton from "@/components/ui/button/main-button";
+import { examCalendarDate } from "@/lib/dashboard/courseCardMeta";
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
 import { PaymentCardIcon, TrophyIcon } from "@/components/ui/icons";
 import { useMyActiveCourses } from "@/hooks/course/useMyActiveCourses";
 import { usePaymentHistory } from "@/hooks/payment/usePaymentHistory";
 import SwitchTabLink from "@/components/features/profile/SwitchTabLink";
 import type { Tab } from "@/app/[locale]/(protected)/(dashboard)/dashboard/profile/page";
-import { Link } from "@/i18n/navigation";
-import { useLinkPrefetch } from "@/hooks/useAllowPrefetch";
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                            */
@@ -39,13 +40,17 @@ const PAGE_SIZE = 5;
 type PlanFilter = "all" | "active" | "expired";
 const FILTERS: PlanFilter[] = ["all", "active", "expired"];
 
-type ActionType = "pause" | "resume" | "cancel";
+type ActionType = "pause" | "resume" | "cancel" | "switch";
+
+/** Phase 181: true while the admin "switch exam" switch is on (read from the subscriptions list). */
+const SwitchEnabledContext = React.createContext(false);
 
 
 const ACTION_COLOR: Record<ActionType, "warning" | "success" | "danger"> = {
   pause: "warning",
   resume: "success",
   cancel: "danger",
+  switch: "success",
 };
 
 /* ------------------------------------------------------------------ */
@@ -124,14 +129,23 @@ type PlanRow = {
   totalPaid: number | null;
   access: "active" | "expired";
   groupCode: string;
+  /**
+   * The autopay is running but the exam's date has passed. Then "Switch exam" is the only button on
+   * the row and the plan card (Pause and Cancel stay in the Actions menu), because the plan is no
+   * longer useful on this exam.
+   */
+  switchOnly: boolean;
+  /** The "Switch exam" feature is on and this autopay is running, so it can be moved to another exam. */
+  canSwitch: boolean;
   sub: Subscription;
 };
 
 const ACTIVE_ENROLMENT_STATUSES = new Set(["active"]);
 
-const getActions = (status: SubscriptionStatus): ActionType[] => {
-  if (status === "active" || status === "authenticated")
-    return ["pause", "cancel"];
+const getActions = (status: SubscriptionStatus, canSwitch = false): ActionType[] => {
+  // Only a plan that is already charging can move to another exam (the backend refuses the rest).
+  if (status === "active") return canSwitch ? ["switch", "pause", "cancel"] : ["pause", "cancel"];
+  if (status === "authenticated") return ["pause", "cancel"];
   if (status === "paused") return ["resume", "cancel"];
   if (status === "created") return ["cancel"];
   return [];
@@ -168,6 +182,7 @@ function ConfirmSheet({
   sub,
   loading,
   result,
+  switchEnabled,
   onConfirm,
   onCancelWithReason,
   onPauseInstead,
@@ -178,6 +193,7 @@ function ConfirmSheet({
   sub: Subscription | null;
   loading: boolean;
   result: { action: "cancel" | "pause"; message: string } | null;
+  switchEnabled: boolean;
   onConfirm: () => void;
   onCancelWithReason: (reason: CancelReason, note: string) => void;
   onPauseInstead: (reason: CancelReason) => void;
@@ -196,9 +212,18 @@ function ConfirmSheet({
 
   // Cancel asks why first and may offer a way to stay (CC-97); pause and
   // resume keep the one-step confirm below.
-  const content = action === "cancel" && sub ? (
+  const content = action === "switch" && sub ? (
+    <SwitchExamContent
+      key={sub.id}
+      sub={sub}
+      courseName={courseLabel(sub)}
+      source="subscription_screen"
+      onClose={onClose}
+    />
+  ) : action === "cancel" && sub ? (
     <CancelFlowContent
       key={sub.id}
+      switchSub={switchEnabled && sub.status === "active" ? sub : null}
       subscriptionId={sub.id}
       courseName={courseLabel(sub)}
       canPause={getActions(sub.status).includes("pause")}
@@ -217,27 +242,18 @@ function ConfirmSheet({
         <p className="text-sm text-[var(--color-text-gray-subtle)] leading-relaxed">{cfg.description}</p>
       </div>
       <div className="flex gap-3">
-        <Button
-          onClick={onClose}
-          disabled={loading}
-          variant="outlined"
-          color="neutral"
+        <MainButton className="flex-1" text={t("back")} showIcon={false} size="md" fullWidth variant="outlined" color="neutral" disabled={loading} onClick={onClose} />
+        <MainButton
+          className="flex-1"
+          text={cfg.confirmLabel}
+          showIcon={false}
+          size="md"
           fullWidth
-          rounded="12px"
-        >
-          {t("back")}
-        </Button>
-        <Button
-          onClick={onConfirm}
-          disabled={loading}
-          loading={loading}
           color={cfg.color}
-          variant="solid"
-          fullWidth
-          rounded="12px"
-        >
-          {cfg.confirmLabel}
-        </Button>
+          loading={loading}
+          disabled={loading}
+          onClick={onConfirm}
+        />
       </div>
     </div>
   );
@@ -250,24 +266,13 @@ function ConfirmSheet({
     );
   }
 
-  if (!isOpen || !cfg) return null;
+  if (!cfg) return null;
 
+  // Same container pair as the change-exam modal: bottom sheet on phones, centred modal on desktop.
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center px-4">
-      <div
-        className="absolute inset-0 bg-black/50"
-        onClick={onClose}
-      />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.96 }}
-        transition={{ duration: 0.18 }}
-        className="relative bg-white rounded-2xl shadow-xl max-w-sm w-full"
-      >
-        {content}
-      </motion.div>
-    </div>
+    <CustomModal isOpen={isOpen} onClose={onClose} isHeader={false} maxWidth="max-w-md w-full">
+      {content}
+    </CustomModal>
   );
 }
 
@@ -374,7 +379,8 @@ function RowMenu({
   const t = useTranslations("subscriptionsTab");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const actions = getActions(status);
+  const canSwitch = React.useContext(SwitchEnabledContext);
+  const actions = getActions(status, canSwitch);
 
   useEffect(() => {
     if (!open) return;
@@ -559,32 +565,70 @@ function CancelledAccessNote({ row }: { row: PlanRow }) {
   return <p className="mt-1 text-xs text-[var(--color-surface-gray-muted)]">{t("cancelledStillActive")}</p>;
 }
 
+/** Full text on phones (there is room), short text from the md breakpoint where the table row is tight. */
+function ButtonLabel({ full, short }: { full: string; short: string }) {
+  return (
+    <>
+      <span className="md:hidden">{full}</span>
+      <span className="hidden md:inline">{short}</span>
+    </>
+  );
+}
+
 // Phase 169: both buttons only navigate, so they are real links (Renew = the checkout, View course = the course home).
-function ViewCourseButton({ row }: { row: PlanRow }) {
+function ViewCourseButton({
+  row,
+  onSwitch,
+  withSwitch = false,
+}: {
+  row: PlanRow;
+  onSwitch: () => void;
+  /** Table row and mobile card: "Switch exam" sits next to "View Course" (the plan card has its own switch button). */
+  withSwitch?: boolean;
+}) {
   const t = useTranslations("subscriptionsTab");
   const courseHome = useCourseHome();
-  const linkPrefetch = useLinkPrefetch();
   if (!row.groupCode) return null;
+  // Plan card, exam over and autopay still running: the only useful move is to another exam.
+  if (!withSwitch && row.switchOnly) {
+    return (
+      <MainButton
+        text={<ButtonLabel full={t("action_switch")} short={t("switchButton")} />}
+        showIcon={false}
+        size="sm"
+        onClick={onSwitch}
+      />
+    );
+  }
   // Phase 77: an expired plan with no live autopay had no way to renew from here; the only exits
   // were "View course" (a locked course) or going back to My Courses.
   const canRenew = row.access === "expired" && getActions(row.sub.status).length === 0;
+  // Same MainButton (pill) as the switch flow; href keeps them real links (prefetch is handled inside MainButton).
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      {canRenew && (
-        <Button asChild size="sm" rounded="8px">
-          <Link
-            href={`/payment/initiated?exam_id=${row.groupCode}&course_name=${encodeURIComponent(row.courseName)}&source=subscriptions_tab_renew`}
-            prefetch={linkPrefetch}
-          >
-            {t("renewPlan")}
-          </Link>
-        </Button>
+    <span className={`inline-flex items-center gap-2 ${withSwitch ? "flex-nowrap whitespace-nowrap" : "flex-wrap"}`}>
+      {withSwitch && row.canSwitch && (
+        <MainButton
+          text={<ButtonLabel full={t("action_switch")} short={t("switchButton")} />}
+          showIcon={false}
+          size="sm"
+          onClick={onSwitch}
+        />
       )}
-      <Button asChild size="sm" variant="outlined" rounded="8px">
-        <Link href={courseHome(row.groupCode)} prefetch={linkPrefetch}>
-          {t("viewCourse")}
-        </Link>
-      </Button>
+      {canRenew && (
+        <MainButton
+          text={t("renewPlan")}
+          showIcon={false}
+          size="sm"
+          href={`/payment/initiated?exam_id=${row.groupCode}&course_name=${encodeURIComponent(row.courseName)}&source=subscriptions_tab_renew`}
+        />
+      )}
+      <MainButton
+        text={<ButtonLabel full={t("viewCourse")} short={t("viewButton")} />}
+        showIcon={false}
+        size="sm"
+        variant="outlined"
+        href={courseHome(row.groupCode)}
+      />
     </span>
   );
 }
@@ -605,7 +649,8 @@ function DesktopTable({
   return (
     <div className="hidden md:block w-full bg-white border border-[var(--color-border-gray-subtle)] rounded-md overflow-visible">
       <table className="w-full text-sm">
-        <thead className="bg-[var(--color-background-gray-subtle)] text-[var(--color-surface-gray-muted)] text-xs uppercase tracking-wide">
+        {/* The wrapper stays overflow-visible (the row menu opens outside it), so round the corner cells themselves. */}
+        <thead className="bg-[var(--color-background-gray-subtle)] text-[var(--color-surface-gray-muted)] text-xs uppercase tracking-wide [&_th:first-child]:rounded-tl-md [&_th:last-child]:rounded-tr-md">
           <tr>
             <th className="px-4 py-3 text-left font-medium">{t("coursePlan")}</th>
             <th className="px-4 py-3 text-left font-medium">{t("type")}</th>
@@ -615,7 +660,7 @@ function DesktopTable({
             <th className="px-4 py-3 text-left font-medium">{t("action")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[var(--color-background-gray-subtle)]">
+        <tbody className="divide-y divide-[var(--color-background-gray-subtle)] [&>tr:last-child>td:first-child]:rounded-bl-md [&>tr:last-child>td:last-child]:rounded-br-md">
           {rows.map((row) => {
             const isOpen = expanded.has(row.id);
             return (
@@ -661,7 +706,7 @@ function DesktopTable({
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-1">
-                      <ViewCourseButton row={row} />
+                      <ViewCourseButton row={row} withSwitch onSwitch={() => onAction(row.sub, "switch")} />
                       <RowMenu status={row.sub.status} onAction={(a) => onAction(row.sub, a)} />
                     </div>
                   </td>
@@ -774,7 +819,7 @@ function MobileCard({
       )}
 
       <div className="pt-1">
-        <ViewCourseButton row={row} />
+        <ViewCourseButton row={row} withSwitch onSwitch={() => onAction("switch")} />
       </div>
     </div>
   );
@@ -874,6 +919,7 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
   // The other half of the row list (D1-a) plus the enrolment statuses that say
   // whether access is still live. Both are already cached by the Payments tab
   // and the dashboard, so this usually costs no extra request.
+  const switchEnabled = data?.switch_exam_enabled === true;
   const history = usePaymentHistory();
   const { courses } = useMyActiveCourses();
 
@@ -881,7 +927,7 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
   const mutation = useMutation({
     mutationFn: ({ sub, action }: {
       sub: Subscription;
-      action: ActionType;
+      action: Exclude<ActionType, "switch">;
       reason?: CancelReason;
       note?: string;
       fromFlow?: boolean;
@@ -926,7 +972,8 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
   );
 
   const handleConfirm = useCallback(() => {
-    if (confirm) mutation.mutate(confirm);
+    // "switch" has its own content (SwitchExamContent) and never goes through this mutation.
+    if (confirm && confirm.action !== "switch") mutation.mutate({ ...confirm, action: confirm.action });
   }, [confirm, mutation]);
 
   const handleCancelWithReason = useCallback(
@@ -959,6 +1006,17 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
       );
     }
     return map;
+  }, [courses]);
+
+  // Courses whose exam date is already behind us (same parser as the course card and the Exams tab).
+  const examOverGroups = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of courses?.courses ?? []) {
+      if (!c?.group_code) continue;
+      const d = examCalendarDate(c.exam?.metadata);
+      if (d && d.days < 0) set.add(c.group_code);
+    }
+    return set;
   }, [courses]);
 
   // Which plan each autopay charge belongs to. The history carries the course
@@ -1016,13 +1074,15 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
         accessByGroup.get(sub.group_code) ??
         (sub.status === "active" || sub.status === "authenticated" ? "active" : "expired"),
       groupCode: sub.group_code,
+      canSwitch: switchEnabled && sub.status === "active",
+      switchOnly: switchEnabled && sub.status === "active" && examOverGroups.has(sub.group_code),
       sub,
     }));
 
     return subs.sort((x, y) =>
       (y.purchasedAt ?? "").localeCompare(x.purchasedAt ?? ""),
     );
-  }, [data, accessByGroup, chargesBySub, history.data]);
+  }, [data, accessByGroup, chargesBySub, history.data, switchEnabled, examOverGroups]);
 
   const counts = useMemo(
     () => ({
@@ -1065,7 +1125,7 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
   if (all.length === 0) return <EmptyState onSwitchTab={onSwitchTab} />;
 
   return (
-    <>
+    <SwitchEnabledContext.Provider value={switchEnabled}>
       {toast && <Toast message={toast} />}
 
       <ConfirmSheet
@@ -1074,6 +1134,7 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
         sub={confirm?.sub ?? null}
         loading={mutation.isPending}
         result={flowResult}
+        switchEnabled={switchEnabled}
         onConfirm={handleConfirm}
         onCancelWithReason={handleCancelWithReason}
         onPauseInstead={handlePauseInstead}
@@ -1133,7 +1194,17 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
                   </p>
                 </div>
               )}
-              <ViewCourseButton row={currentPlan} />
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {switchEnabled && currentPlan.sub.status === "active" && !currentPlan.switchOnly && (
+                  <MainButton
+                    text={<ButtonLabel full={t("action_switch")} short={t("switchButton")} />}
+                    showIcon={false}
+                    size="sm"
+                    onClick={() => handleAction(currentPlan.sub, "switch")}
+                  />
+                )}
+                <ViewCourseButton row={currentPlan} onSwitch={() => handleAction(currentPlan.sub, "switch")} />
+              </span>
             </div>
           </div>
         )}
@@ -1201,7 +1272,7 @@ function SubscriptionWrap({ onSwitchTab }: { onSwitchTab?: (tab: Tab) => void })
           onClick={onSwitchTab && (() => onSwitchTab("payment"))}
         />
       </div>
-    </>
+    </SwitchEnabledContext.Provider>
   );
 }
 

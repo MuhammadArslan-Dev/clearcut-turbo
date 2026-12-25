@@ -41,7 +41,10 @@ export default function ProfilePage({
   if (activeTab === "subscription") {
     return (
       <div className="px-3 py-2">
-        <SubscriptionWrap onSwitchTab={onTabChange} />
+        {/* One white card so the section stands apart from the grey page background. */}
+        <div className="rounded-md bg-white p-3 sm:p-5">
+          <SubscriptionWrap onSwitchTab={onTabChange} />
+        </div>
       </div>
     );
   }
