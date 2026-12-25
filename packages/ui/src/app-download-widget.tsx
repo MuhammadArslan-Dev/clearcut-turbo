@@ -14,7 +14,7 @@ import {
 import {
   BellIcon,
   BookOpenIcon,
-  ChevronRightIcon,
+  DownloadIcon,
   GooglePlayIcon,
   PlayCircleIcon,
 } from "./icons/app-download-icons";
@@ -131,12 +131,15 @@ export function AppDownloadWidget({
     >
       <div className="relative p-4 @lg:p-6">
         {/* The student picture is cut at the waist on purpose: it stands on the card's bottom edge. Sized by height
-            (of the card), never wider than the free column, so it can not run over the text. */}
+            (of the card). On the phone layout it is tall and may sit behind the chips and the title (the text is in
+            front of it); on the wide layout it keeps its own column, so it can not run over the text. */}
         <Image
           src={studentImage}
           alt={imageAlt}
+          loading="lazy"
+          decoding="async"
           sizes="(min-width: 768px) 380px, 190px"
-          className="pointer-events-none absolute bottom-0 right-0 h-[78%] w-auto max-w-[44%] select-none object-contain object-right-bottom @lg:right-3 @lg:h-[92%] @lg:max-w-[38%]"
+          className="pointer-events-none absolute bottom-0 right-3 h-[75%] w-auto max-w-[44%] select-none object-contain object-right-bottom @lg:right-3 @lg:h-[92%] @lg:max-w-[38%]"
         />
 
         <div className="relative flex flex-col items-start">
@@ -145,11 +148,13 @@ export function AppDownloadWidget({
             <span className="min-w-0">{badge}</span>
           </p>
 
-          <h2 className="heading-xlarge mt-3 max-w-[56%] !font-extrabold text-[var(--color-surface-gray-normal)] @lg:max-w-[64%]">
+          {/* Phone layout: title and subtitle use the full card width and sit in front of the picture (the picture is
+              behind them in the stack). From 32rem up they keep their column beside the phone. */}
+          <h2 className="heading-xlarge mt-3 max-w-full !font-extrabold text-[var(--color-surface-gray-normal)] @lg:max-w-[64%]">
             {title}
           </h2>
 
-          <p className="body-medium mt-1.5 max-w-[58%] text-[var(--color-surface-gray-subtle)] @lg:max-w-[64%]">
+          <p className="body-medium mt-1.5 max-w-full text-[var(--color-surface-gray-subtle)] @lg:max-w-[64%]">
             {subtitle}
           </p>
 
@@ -175,8 +180,8 @@ export function AppDownloadWidget({
           <Button
             size="lg"
             rounded="50px"
-            className="mt-4 !font-bold @lg:mt-5"
-          rightIcon={<ChevronRightIcon size={18} />}
+            className="mt-4 w-[60%] !font-bold @lg:mt-5 @lg:w-auto"
+          rightIcon={<DownloadIcon size={18} />}
           onClick={handleClick}
           data-testid="app-download-button"
         >

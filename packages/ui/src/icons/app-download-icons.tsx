@@ -62,6 +62,17 @@ export function ChevronRightIcon(props: IconProps) {
   );
 }
 
+/** Download: arrow pointing down into a tray (the "Get the app" button). */
+export function DownloadIcon(props: IconProps) {
+  return (
+    <StrokeIcon strokeWidth={2.5} {...props}>
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M5 21h14" />
+    </StrokeIcon>
+  );
+}
+
 /** Google Play triangle in its brand colours. */
 export function GooglePlayIcon({ size = 18, ...rest }: IconProps) {
   return (
