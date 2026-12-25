@@ -55,8 +55,9 @@ export interface MonetizationEventPayloads {
   // the existing 'Subscription Status Updated' (source: app).
   'Cancel Started': { subscription_id: string; course_name: string };
   'Cancel Reason Selected': { subscription_id: string; course_name: string; reason: string };
-  'Save Offer Shown': { subscription_id: string; course_name: string; reason: string; offer: string };
-  'Save Offer Accepted': { subscription_id: string; course_name: string; reason: string; offer: string };
+  'Save Offer Shown': { subscription_id: string; course_name: string; reason?: string; offer: string };
+  // Phase 181: offer "switch_exam" also carries where it was taken (cancel_flow | subscription_screen) and the target exam.
+  'Save Offer Accepted': { subscription_id: string; course_name: string; reason?: string; offer: string; source?: string; to_exam_id?: string };
 
   // Student opened WhatsApp/phone support (e.g. from /payment/failed, CC-64).
   'Support Contacted': {

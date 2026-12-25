@@ -2,10 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import Button from "@clearcut/ui/button";
+import MainButton from "@/components/ui/button/main-button";
 import { trackEvent } from "@/lib/analytics/browser";
 import { supportWhatsAppUrl } from "@/lib/support";
 import { useAuth } from "@/providers/AuthProvider";
+import type { Subscription } from "@/lib/payment/payment";
+import SwitchExamContent from "./SwitchExamContent";
 
 export type CancelReason =
   | "exam_over"
@@ -33,6 +35,7 @@ const offerFor = (reason: CancelReason, canPause: boolean): Offer => {
 };
 
 export default function CancelFlowContent({
+  switchSub,
   subscriptionId,
   courseName,
   canPause,
@@ -42,6 +45,8 @@ export default function CancelFlowContent({
   onPause,
   onClose,
 }: {
+  /** Phase 181: set when this autopay can be moved to another exam (switch is on and the plan is active). */
+  switchSub?: Subscription | null;
   subscriptionId: number | string;
   courseName: string;
   canPause: boolean;
@@ -54,7 +59,7 @@ export default function CancelFlowContent({
 }) {
   const t = useTranslations("subscriptionsTab");
   const { user } = useAuth();
-  const [step, setStep] = useState<"reason" | "offer" | "confirm">("reason");
+  const [step, setStep] = useState<"reason" | "switch_offer" | "switch" | "offer" | "confirm">("reason");
   const [reason, setReason] = useState<CancelReason | null>(null);
   const [note, setNote] = useState("");
   const offer = reason ? offerFor(reason, canPause) : null;
@@ -66,15 +71,27 @@ export default function CancelFlowContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const goNext = () => {
+  /** The old steps after the reason: that reason's own offer, else the cancel confirm. */
+  const continueCancel = () => {
     if (!reason) return;
-    trackEvent("Cancel Reason Selected", { ...props, reason });
     if (offer && offer !== "congrats") {
       trackEvent("Save Offer Shown", { ...props, reason, offer });
       setStep("offer");
     } else {
       setStep("confirm");
     }
+  };
+
+  const goNext = () => {
+    if (!reason) return;
+    trackEvent("Cancel Reason Selected", { ...props, reason });
+    // Phase 181: moving the autopay to another exam is offered first, for every reason.
+    if (switchSub) {
+      trackEvent("Save Offer Shown", { ...props, reason, offer: "switch_exam" });
+      setStep("switch_offer");
+      return;
+    }
+    continueCancel();
   };
 
   if (result) {
@@ -86,9 +103,7 @@ export default function CancelFlowContent({
           </p>
           <p className="text-sm text-surface-gray-subtle leading-relaxed">{result.message}</p>
         </div>
-        <Button onClick={onClose} variant="solid" fullWidth rounded="12px">
-          {t("done")}
-        </Button>
+        <MainButton text={t("done")} showIcon={false} size="md" fullWidth onClick={onClose} />
       </div>
     );
   }
@@ -128,14 +143,37 @@ export default function CancelFlowContent({
           />
         )}
         <div className="flex gap-3">
-          <Button onClick={onClose} variant="outlined" color="neutral" fullWidth rounded="12px">
-            {t("back")}
-          </Button>
-          <Button onClick={goNext} disabled={!reason} variant="solid" fullWidth rounded="12px">
-            {t("continue")}
-          </Button>
+          <MainButton className="flex-1" text={t("back")} showIcon={false} size="md" fullWidth variant="outlined" color="neutral" onClick={onClose} />
+          <MainButton className="flex-1" text={t("continue")} showIcon={false} size="md" fullWidth disabled={!reason} onClick={goNext} />
         </div>
       </div>
+    );
+  }
+
+  if (step === "switch_offer" && switchSub) {
+    return (
+      <div className="p-6 space-y-5">
+        <div className="space-y-1.5">
+          <p className="font-semibold text-surface-gray-normal">{t("offer_switch_exam_title")}</p>
+          <p className="text-sm text-surface-gray-subtle leading-relaxed">{t("offer_switch_exam_body")}</p>
+        </div>
+        <div className="flex flex-col gap-3">
+          <MainButton text={t("offer_switch_exam_cta")} showIcon={false} size="md" fullWidth onClick={() => setStep("switch")} />
+          <MainButton text={t("cancelAnyway")} showIcon={false} size="md" fullWidth variant="outlined" color="danger" onClick={continueCancel} />
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "switch" && switchSub) {
+    return (
+      <SwitchExamContent
+        sub={switchSub}
+        courseName={courseName}
+        source="cancel_flow"
+        onBack={() => setStep("switch_offer")}
+        onClose={onClose}
+      />
     );
   }
 
@@ -160,20 +198,18 @@ export default function CancelFlowContent({
         </div>
         <div className="flex flex-col gap-3">
           {offer !== "autopay_info" && (
-            <Button onClick={accept} loading={loading} disabled={loading} variant="solid" fullWidth rounded="12px">
-              {t(`offer_${offer}_cta`)}
-            </Button>
+            <MainButton text={t(`offer_${offer}_cta`)} showIcon={false} size="md" fullWidth loading={loading} disabled={loading} onClick={accept} />
           )}
-          <Button
-            onClick={() => setStep("confirm")}
-            disabled={loading}
+          <MainButton
+            text={offer === "autopay_info" ? t("confirm_cancel") : t("cancelAnyway")}
+            showIcon={false}
+            size="md"
+            fullWidth
             variant="outlined"
             color="danger"
-            fullWidth
-            rounded="12px"
-          >
-            {offer === "autopay_info" ? t("confirm_cancel") : t("cancelAnyway")}
-          </Button>
+            disabled={loading}
+            onClick={() => setStep("confirm")}
+          />
         </div>
       </div>
     );
@@ -190,20 +226,18 @@ export default function CancelFlowContent({
         <p className="text-sm text-surface-gray-subtle leading-relaxed">{t("desc_cancel")}</p>
       </div>
       <div className="flex gap-3">
-        <Button onClick={onClose} disabled={loading} variant="outlined" color="neutral" fullWidth rounded="12px">
-          {t("back")}
-        </Button>
-        <Button
-          onClick={() => reason && onCancel(reason, note.trim())}
-          disabled={loading}
-          loading={loading}
-          color="danger"
-          variant="solid"
+        <MainButton className="flex-1" text={t("back")} showIcon={false} size="md" fullWidth variant="outlined" color="neutral" disabled={loading} onClick={onClose} />
+        <MainButton
+          className="flex-1"
+          text={t("confirm_cancel")}
+          showIcon={false}
+          size="md"
           fullWidth
-          rounded="12px"
-        >
-          {t("confirm_cancel")}
-        </Button>
+          color="danger"
+          loading={loading}
+          disabled={loading}
+          onClick={() => reason && onCancel(reason, note.trim())}
+        />
       </div>
     </div>
   );

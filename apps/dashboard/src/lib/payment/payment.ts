@@ -202,6 +202,16 @@ export type Subscription = {
 export type GetSubscriptionsResponse = {
   success: boolean;
   subscriptions: Subscription[];
+  /** Phase 181: the admin switch for "move my autopay to another exam". Absent on older backends = off. */
+  switch_exam_enabled?: boolean;
+};
+
+/** Phase 181: answer of the autopay exam switch. */
+export type SwitchSubscriptionCourseResponse = {
+  success: boolean;
+  message: string;
+  switch: { from: string; to: string; valid_till: string };
+  subscription: Subscription;
 };
 
 export type SubscriptionActionResponse = {
@@ -297,6 +307,22 @@ export async function cancelSubscription(
 ): Promise<SubscriptionActionResponse> {
   return apiFetch<SubscriptionActionResponse>(`/v2/subscription/${id}/cancel`, {
     method: "POST",
+  });
+}
+
+/**
+ * Phase 181: move a running autopay to another exam the student already has
+ * (instead of cancelling). The old exam's paid access ends now, the new one is
+ * paid until the same date; price and billing day stay. Refusals carry an
+ * `error` code in the response body (see SwitchExamContent).
+ */
+export async function switchSubscriptionCourse(
+  id: number,
+  groupCode: string,
+): Promise<SwitchSubscriptionCourseResponse> {
+  return apiFetch<SwitchSubscriptionCourseResponse>(`/v2/subscription/${id}/switch-course`, {
+    method: "POST",
+    body: JSON.stringify({ group_code: groupCode }),
   });
 }
 

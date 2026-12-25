@@ -219,16 +219,71 @@ declare const messages: {
       "basicInfo": "Basic Information",
       "basicInfoSubtitle": "This information helps us personalize your learning experience.",
       "edit": "Edit",
-      "add": "Add"
+      "add": "Add",
+      "verified": "Verified",
+      "completeTitle": "Profile <g>{percent}%</g> complete",
+      "missingLine": "Add your {fields} to finish",
+      "missing": {
+        "name": "name",
+        "gender": "gender",
+        "dob": "date of birth",
+        "email": "email",
+        "phone": "phone number"
+      },
+      "usedToLogin": "Used to log in",
+      "deleteSubtitle": "Permanently remove your account and data",
+      "editIntro": "Keep your details correct - they help us personalise your prep",
+      "phoneLocked": "Phone can't be changed - it's used to log in",
+      "saveChanges": "Save changes",
+      "sheet": {
+        "nameTitle": "Edit name",
+        "nameSubtitle": "This is how your name appears in the app",
+        "nameHelper": "Enter your full name (e.g. Rohit Dalal)",
+        "allTitle": "Edit details",
+        "selectDob": "Select date of birth",
+        "day": "Day",
+        "month": "Month",
+        "year": "Year",
+        "genderTitle": "Select gender",
+        "dobTitle": "Date of birth",
+        "dobSubtitle": "Used to personalise your prep",
+        "emailTitle": "Edit email",
+        "emailSubtitle": "We use this for receipts and important updates",
+        "close": "Close",
+        "clear": "Clear"
+      },
+      "errors": {
+        "nameRequired": "Name is required.",
+        "emailRequired": "Email is required.",
+        "emailInvalid": "Please enter a valid email address.",
+        "nameEmpty": "Please enter your name.",
+        "nameLength": "Name must be between 2 and 60 characters.",
+        "nameChars": "Name can only contain letters, spaces, dots, apostrophes and hyphens.",
+        "dobEmpty": "Please select your date of birth.",
+        "dobMinAge": "You must be at least 18 years old.",
+        "dobRange": "Please enter a valid date of birth.",
+        "dobFormat": "Date must be in YYYY-MM-DD format.",
+        "dobInvalid": "Please enter a valid date.",
+        "dobPast": "Date of birth must be in the past."
+      },
+      "genderValue": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other"
+      }
     }
   },
   "profileMenu": {
+    "referEarn": {
+      "title": "Refer & earn",
+      "subtitle": "Invite friends, get free months"
+    },
     "heading": {
       "title": "Profile",
       "subtitle": "Manage your account and preferences"
     },
     "personalDetails": {
-      "title": "Personal Details",
+      "title": "Personal details",
       "subtitle": "Name, age, gender and more"
     },
     "payments": {
@@ -236,21 +291,28 @@ declare const messages: {
       "subtitle": "Courses purchased from us"
     },
     "changeLanguage": {
-      "title": "Change Language",
+      "title": "Change language",
       "subtitle": "English, हिंदी, मराठी"
     },
     "helpSupport": {
-      "title": "Help & Support",
+      "title": "Help & support",
       "subtitle": "Call and chat with us"
     },
     "tncAndSocial": {
-      "title": "TnC & Social Media",
+      "title": "Terms & social media",
       "subtitle": "Terms, social media and more"
     },
     "subscriptions": {
       "title": "Subscriptions",
       "subtitle": "Manage your active plans"
-    }
+    },
+    "disclaimer": {
+      "title": "Not a government app",
+      "body": "ClearCutoff is a private app, not linked to any government or exam board. Exam details come from official websites — please check there."
+    },
+    "viewProfile": "View profile",
+    "logout": "Log out",
+    "version": "Version {version}"
   },
   "course": {
     "courseStatus": {
@@ -344,14 +406,16 @@ declare const messages: {
     "meterCutoff": "Cutoff {pass}",
     "meterRange": "Range ±{band}",
     "meterRangeTests": "Range ±{band} · based on {tests, plural, one {# test} other {# tests}}",
+    "meterGain": "Most marks to gain: {sections}",
+    "meterPlan": "Study plan: {status, select, on_track {on track} slightly_behind {a little behind} revision {time to revise} other {far behind}}. {days, plural, one {# day} other {# days}} to the exam, {chapters, plural, one {# chapter} other {# chapters}} left.",
     "meterCooled": "Cooled by {marks} · one test restores it",
     "meterChange": "{change} since last test",
     "examFinalWeek": "{days, plural, =0 {Exam today} one {Exam in # day} other {Exam in # days}}",
     "meterZone": {
-        "needsWork": "Needs work",
-        "almostThere": "Almost there",
-        "clearZone": "Clear Zone",
-        "locked": "Locked",
+      "needsWork": "Needs work",
+      "almostThere": "Almost there",
+      "clearZone": "Clear Zone",
+      "locked": "Locked",
       "safeZone": "Safe Zone",
       "earlyEstimate": "Early estimate",
       "cooling": "Cooling down"
@@ -432,7 +496,7 @@ declare const messages: {
     "purchaseDate": "Purchase Date",
     "amountPaid": "Amount Paid",
     "action": "Action",
-    "viewCourse": "View Course",
+    "viewCourse": "View",
     "typeSubscription": "Subscription",
     "accessActive": "Active",
     "accessExpired": "Expired",
@@ -496,6 +560,35 @@ declare const messages: {
     "offer_autopay_info_title": "Autopay stops when you cancel",
     "offer_autopay_info_body": "You keep access till the end of the current period. Later you can buy a one-time plan with no autopay.",
     "cancelAnyway": "Cancel anyway",
+    "action_switch": "Switch exam",
+    "switchButton": "Switch",
+    "desc_switch": "Move this autopay to another exam.",
+    "confirm_switch": "Switch exam",
+    "offer_switch_exam_title": "Preparing for another exam?",
+    "offer_switch_exam_body": "Move your autopay to your next exam instead. Same price, same billing date, nothing to approve again.",
+    "offer_switch_exam_cta": "Switch exam",
+    "switchPickTitle": "Move autopay to which exam?",
+    "switchNoExams": "You have no other exam yet. Add one first, then come back.",
+    "switchAddExam": "Add an exam",
+    "switchConfirmTitle": "Move autopay to {exam}?",
+    "switchRowEnds": "Ends today",
+    "switchRowActiveTill": "Active till {date}",
+    "switchRowNext": "Next charge",
+    "switchRowNextValue": "{amount} on {billing}",
+    "switchNoApproval": "Same price. Nothing to approve again.",
+    "switchConfirmCta": "Yes, switch",
+    "switchClose": "Close",
+    "switchDoneTitle": "Autopay moved to {exam}",
+    "switchDoneBody": "{exam} is active till {date}. Your next charge is on {billing}.",
+    "switchOpenExam": "Open {exam}",
+    "switch_err_not_active": "Only an active autopay can be moved.",
+    "switch_err_same_course": "This autopay is already on that exam.",
+    "switch_err_cooldown": "You switched recently. Please try again later.",
+    "switch_err_cooldown_at": "You switched recently. You can switch again after {when}.",
+    "switch_err_target_not_found": "That exam is not in your account.",
+    "switch_err_target_has_autopay": "That exam already has an autopay running.",
+    "switch_err_target_already_paid": "You already have paid access to that exam.",
+    "switch_err_generic": "Could not switch the exam. Please try again.",
     "congrats": "Congratulations! 🎉",
     "doneTitle_cancel": "Your plan is cancelled",
     "doneTitle_pause": "Your plan is paused",
@@ -560,7 +653,7 @@ declare const messages: {
     "breakdownLocked": "Subject-wise marks unlock after your first test.",
     "breakdownCorrect": "{correct} of {attempted} correct · {percent}% accuracy",
     "breakdownNotTested": "Not tested yet",
-    "breakdownNote": "Marks here = your accuracy × the subject’s marks (0 when nothing is correct). Your Cutoff Meter score above also adds a starting estimate — (correct + {correct}) ÷ (answers + {answers}) — for subjects with fewer than {enough} answers, so it can be higher than the total of these.",
+    "breakdownNote": "Marks here = your accuracy × the subject’s marks. It is 0 if nothing is correct. The Cutoff Meter score above adds a starting estimate for subjects with fewer than {enough} answers: (correct + {correct}) ÷ (answers + {answers}). So it can be higher than the total of these.",
     "goals": {
       "title": "Today’s goals",
       "sub": "Your next topic, a sectional test and a full-length test",
@@ -579,6 +672,26 @@ declare const messages: {
     },
     "error": "Couldn’t load your Cutoff Meter.",
     "retry": "Retry"
+  },
+  "ExamOutcome": {
+    "title": "How did your {exam} exam go?",
+    "subtitle": "Tell us so we can plan what you do next. It takes a few seconds.",
+    "option": {
+      "pass": "I passed",
+      "fail": "I did not pass",
+      "awaited": "The result is not out yet",
+      "didntTake": "I did not take the exam"
+    },
+    "marksLabel": "Marks you got (optional)",
+    "marksPlaceholder": "For example 96",
+    "save": "Save",
+    "later": "Later",
+    "error": "Could not save. Please try again."
+  },
+  "Academy": {
+    "providedBy": "Provided by {name}",
+    "poweredBy": "Powered by",
+    "subtitle": "Your academy has given you access to tests on Clear Cutoff."
   }
 };
 export default messages;
