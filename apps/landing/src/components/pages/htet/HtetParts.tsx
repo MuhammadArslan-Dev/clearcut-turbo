@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Clock } from "lucide-react";
 import Button from "@clearcut/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { HtetStatusTone } from "@/lib/data/htetPapers";
@@ -132,4 +133,17 @@ export function MockTestBanner({ heading, cta, href }: { heading: string; cta: s
 
 export function SectionHeading({ children }: { children: ReactNode }) {
   return <h2 className="heading-small font-bold text-text-gray-normal">{children}</h2>;
+}
+
+/** Centered empty state for a level that has no papers yet. */
+export function ComingSoon({ title, text }: { title: string; text: string }) {
+  return (
+    <section role="status" className={`flex flex-col items-center gap-2 px-5 py-10 text-center ${HTET_CARD_CLASS}`}>
+      <span className="flex size-12 items-center justify-center rounded-full bg-surface-gray-normal text-text-gray-muted" aria-hidden="true">
+        <Clock size={24} />
+      </span>
+      <b className="heading-small !font-semibold text-text-gray-normal">{title}</b>
+      <p className="body-medium max-w-xs text-text-gray-muted">{text}</p>
+    </section>
+  );
 }

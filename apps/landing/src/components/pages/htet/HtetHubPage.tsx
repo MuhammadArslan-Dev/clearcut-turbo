@@ -4,7 +4,6 @@ import {
   HTET_KEY_DATES,
   HTET_LEVELS,
   HTET_UPDATED_ON,
-  HTET_YEARS,
   htetPyqPaths,
   pick,
 } from "@/lib/data/htetPapers";
@@ -17,7 +16,6 @@ import { formatHtetDate } from "./formatHtetDate";
 // /htet — exam hub (design 1).
 export default function HtetHubPage({ locale }: { locale: Locale }) {
   const copy = HTET_COPY;
-  const latestYear = HTET_YEARS[0];
 
   return (
     <HtetShell
@@ -43,7 +41,7 @@ export default function HtetHubPage({ locale }: { locale: Locale }) {
           {copy.hub.links.map((link) => (
             <LinkCard
               key={link.key}
-              href={link.key === "papers" ? htetPyqPaths.list("level-3-pgt", latestYear) : link.href}
+              href={link.key === "papers" ? htetPyqPaths.level("level-3-pgt") : link.href}
               title={pick(link.label, locale)}
               chevron={false}
             />
@@ -56,7 +54,7 @@ export default function HtetHubPage({ locale }: { locale: Locale }) {
             {HTET_LEVELS.map((level) => (
               <LinkCard
                 key={level.key}
-                href={htetPyqPaths.list(level.key, latestYear)}
+                href={htetPyqPaths.level(level.key)}
                 title={pick(level.label, locale)}
                 subtitle={pick(level.classes, locale)}
               />

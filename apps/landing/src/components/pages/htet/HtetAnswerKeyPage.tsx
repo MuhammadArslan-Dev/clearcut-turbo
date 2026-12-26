@@ -74,7 +74,7 @@ export default function HtetAnswerKeyPage({ locale }: { locale: Locale }) {
             {pick(copy.key.official, locale)}
           </a>
         </Button>
-        <PillLink href={htetPyqPaths.list("level-3-pgt", 2025)}>
+        <PillLink href={htetPyqPaths.level("level-3-pgt")}>
           {pick(copy.key.papersLink, locale)}
         </PillLink>
       </div>
