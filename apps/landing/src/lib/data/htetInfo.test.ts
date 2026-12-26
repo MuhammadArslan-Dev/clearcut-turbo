@@ -57,9 +57,10 @@ describe("HTET information pages: metadata and sitemap", () => {
     expect(htetPageMetadata("age-limit", "en").alternates?.canonical).toBe("https://clearcutoff.in/htet/age-limit");
   });
 
-  it("both pages are in the sitemap with all three language versions", () => {
+  it("both pages are in the sitemap with all three language versions", async () => {
+    const entries = await sitemap();
     for (const key of HTET_PAGE_KEYS) {
-      const entry = sitemap().find((e) => e.url === `https://clearcutoff.in/htet/${key}`);
+      const entry = entries.find((e) => e.url === `https://clearcutoff.in/htet/${key}`);
       expect(entry, key).toBeDefined();
       expect(Object.keys(entry?.alternates?.languages ?? {})).toEqual(["en", "hi", "mr", "x-default"]);
     }

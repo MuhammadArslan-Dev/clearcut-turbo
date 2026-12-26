@@ -22,7 +22,9 @@ export function htetPageMetadata(page: HtetPageKey, locale: string): Metadata {
  * Metadata for the HTET hub / papers / answer-key / article pages (phase 185).
  * Only English and Hindi have copy, so hreflang lists just those two. While
  * HTET_PAGES_PUBLISHED is false the pages are `noindex`: their facts come from
- * a design mockup and are not verified yet (lib/data/htetPapers.ts).
+ * a design mockup and are not verified yet (lib/data/htetPapers.ts). The PYQ and
+ * answer key pages show only backend data and real dates, so they pass
+ * `indexable` and are open to Google (and listed in the sitemap) on their own.
  */
 export function htetPaperPageMetadata({
   title,
@@ -30,12 +32,15 @@ export function htetPaperPageMetadata({
   path,
   locale,
   keywords = [],
+  indexable = false,
 }: {
   title: string;
   description: string;
   path: string;
   locale: string;
   keywords?: string[];
+  /** Open to Google even while HTET_PAGES_PUBLISHED is false. */
+  indexable?: boolean;
 }): Metadata {
   const meta = generateSeoMetadata({
     title,
@@ -45,5 +50,5 @@ export function htetPaperPageMetadata({
     languages: HTET_PAPER_LOCALES,
     keywords,
   });
-  return HTET_PAGES_PUBLISHED ? meta : { ...meta, robots: { index: false, follow: true } };
+  return HTET_PAGES_PUBLISHED || indexable ? meta : { ...meta, robots: { index: false, follow: true } };
 }
