@@ -274,28 +274,23 @@ export default function TestCard({
         <div className="hidden md:flex min-w-[100px] items-end">
           <div className="flex flex-col gap-2">
             {unlock?.isShow && (
-              <div className="cursor-pointer" onClick={(e) => e.stopPropagation()}>
-                <CounterCard
-                  onClick={() => unlock?.onClick()}
-                  width="w-[100px]"
-                  height="h-8"
-                  borderColor="border-[#0083ff] border-2"
-                  value={
-                    <div className="flex items-center gap-2">
-                      {" "}
-                      <Text
-                        as="p"
-                        variant="body-medium"
-                        weight="normal"
-                        color="primary-normal"
-                      >
-                        Unlock
-                      </Text>
-                      <LockIcon size={20} color="#0083ff" />
-                    </div>
-                  }
-                />
-              </div>
+              // Same Button recipe as "Start Test" below (outlined, sm, 50px pill), so a locked and an unlocked
+              // test show an identical control: same height, same 2px outline, same text size.
+              <Button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  unlock.onClick();
+                }}
+                sx={{ borderRadius: "50px" }}
+                variant="outlined"
+                size="sm"
+                className="min-w-[100px]"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="whitespace-nowrap text-brand">Unlock</span>
+                  <LockIcon size={20} color="var(--color-brand)" />
+                </div>
+              </Button>
             )}
             {startTest.isShow && (
               <Button
@@ -303,10 +298,9 @@ export default function TestCard({
                   e.stopPropagation();
                   startTest.onClick();
                 }}
-                sx={{
-                  borderRadius: "50px",
-                  borderWidth: "2px",
-                }}
+                // No borderWidth here: the outlined variant already draws its own 2px outline (inside the
+                // button), and a real border on top of it made this button's border 4px.
+                sx={{ borderRadius: "50px" }}
                 variant={startTest.variant ?? "outlined"}
                 size="sm"
               >
