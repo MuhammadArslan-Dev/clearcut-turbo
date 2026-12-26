@@ -62,6 +62,7 @@ export function createLoginScreen({
   onIdentify,
   redirectBaseUrl,
   onAuthenticated,
+  shouldStayOnPage,
   beforeRedirect,
   assetBase,
 }: CreateOtpScreenOptions) {
@@ -124,7 +125,7 @@ export function createLoginScreen({
       identifyClarityUser({ userId: tcUser?.uuid, phone: tcUser?.phone });
 
       // Stay-on-page mode — see the same branch in otp-screen.tsx.
-      if (onAuthenticated) {
+      if (onAuthenticated && (shouldStayOnPage?.() ?? true)) {
         setLoading(false);
         setScreen("register");
         onAuthenticated({

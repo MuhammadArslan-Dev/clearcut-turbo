@@ -59,6 +59,13 @@ export interface AuthScreenDeps {
    * handoff) to keep the original `window.location.replace(...)` redirect.
    */
   onAuthenticated?: (result: AuthSuccessResult) => void;
+  /**
+   * Optional runtime gate for `onAuthenticated`, evaluated at the moment a login succeeds. Return false and the
+   * original redirect runs even though `onAuthenticated` is set. Lets one app stay on the page for some routes only
+   * (landing: the HTET answer key pages) while every other page keeps redirecting. Omit it and `onAuthenticated`
+   * always applies, exactly as before (apps/tools).
+   */
+  shouldStayOnPage?: () => boolean;
   /** Awaited (bounded, never rejects — see redirect.ts runBeforeRedirect) right before the post-login redirect to the
    * dashboard/onboarding app, e.g. to send queued analytics. Not called in `onAuthenticated` mode (no redirect). Omit
    * it to redirect immediately, as before. */

@@ -8,6 +8,7 @@ import { HTET_COPY } from "@/components/pages/htet/htetPaperCopy";
 import { getLevel, htetPyqPaths, getSubject, isYear, pick } from "@/lib/data/htetPapers";
 import { htetPaperPageMetadata } from "@/lib/seo/htet-pages";
 import { toLocale } from "@/lib/i18n/config";
+import { getHtetPdfAvailability } from "@/lib/api/htetPyq";
 
 export const dynamicParams = true;
 
@@ -66,5 +67,6 @@ export default async function Page({ params }: { params: Params }) {
   if (page.kind === "list") {
     return <HtetPapersListPage locale={toLocale(locale)} level={page.level} year={page.year} />;
   }
-  return <HtetPaperPage locale={toLocale(locale)} level={page.level} subject={page.subject} year={page.year} />;
+  const pdf = await getHtetPdfAvailability(page.level.key, page.subject.slug, page.year);
+  return <HtetPaperPage locale={toLocale(locale)} level={page.level} subject={page.subject} year={page.year} pdf={pdf} />;
 }

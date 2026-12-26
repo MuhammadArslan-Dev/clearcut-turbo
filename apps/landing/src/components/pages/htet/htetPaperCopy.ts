@@ -77,6 +77,19 @@ export const HTET_COPY = {
     },
     invalid: { en: "Enter a 10-digit mobile number.", hi: "10 अंकों का मोबाइल नंबर डालें।" },
   },
+  pdf: {
+    question: { en: "Question paper", hi: "प्रश्न पत्र" },
+    sample: { en: "Sample paper", hi: "सैंपल पेपर" },
+    key: { en: "Answer key", hi: "आंसर की" },
+    keyNote: { en: "Answer key opens after a quick mobile OTP check.", hi: "आंसर की मोबाइल OTP से वेरिफाई करने के बाद खुलती है।" },
+    verified: { en: "Mobile number verified. Tap Answer key to open it.", hi: "मोबाइल नंबर वेरिफाई हो गया। खोलने के लिए आंसर की पर टैप करें।" },
+    comingSoon: { en: "Coming soon", hi: "जल्द आ रहा है" },
+    soon: { en: "PDFs for this paper will be added soon.", hi: "इस पेपर के PDF जल्द ही जोड़े जाएंगे।" },
+    loading: { en: "Opening the PDF...", hi: "PDF खुल रही है..." },
+    failed: { en: "The PDF did not open. Check your internet and try again.", hi: "PDF नहीं खुली। इंटरनेट चेक करके दोबारा कोशिश करें।" },
+    download: { en: "Download", hi: "डाउनलोड" },
+    close: { en: "Close", hi: "बंद करें" },
+  },
   key: {
     title: { en: "HTET answer key 2026: Level 1, 2 and 3", hi: "HTET आंसर की 2026: लेवल 1, 2 और 3" },
     description: {

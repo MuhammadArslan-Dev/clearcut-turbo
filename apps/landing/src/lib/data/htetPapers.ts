@@ -71,7 +71,13 @@ export const HTET_LEVELS: readonly HtetLevel[] = [
   },
 ];
 
-export const HTET_YEARS: readonly number[] = [2025, 2024, 2023, 2022];
+export const HTET_YEARS: readonly number[] = [2026, 2025, 2024, 2023, 2022];
+
+/**
+ * Levels whose PDFs (question paper, sample paper, answer key) are live from the backend (phase 186). Level 3 has
+ * complete data. Add `level-1-prt` / `level-2-tgt` here once their files are filled in; nothing else changes.
+ */
+export const HTET_PDF_LEVELS: readonly HtetLevelKey[] = ["level-3-pgt"];
 
 export type HtetSubject = { slug: string; name: L10n<string> };
 

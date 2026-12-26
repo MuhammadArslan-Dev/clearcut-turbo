@@ -19,6 +19,7 @@ import { createAuthFeature } from "@clearcut/auth/create-auth-feature";
 import { isFacebookOrInstagramInAppBrowser } from "@clearcut/auth/truecaller";
 
 import api from "@/api/axios";
+import { HTET_AUTH_EVENT, HTET_PYQ_PATH_SEGMENT, isHtetPyqPath } from "@/lib/htetAuth";
 import {
   flushAmplitudeBeforeUnload,
   logAmplitudeEvent,
@@ -29,15 +30,7 @@ const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}/api`;
 const REDIRECT_BASE_URL =
   process.env.NEXT_PUBLIC_FRONTEND_URL || "https://app.clearcutoff.in";
 
-export const {
-  AuthProvider,
-  useAuth,
-  AuthModal,
-  useAuthStore,
-  useAuthModal,
-  InlineAuthFlow,
-  authApi,
-} = createAuthFeature({
+const feature = createAuthFeature({
   apiClient: api,
   apiBaseUrl: API_BASE,
   redirectBaseUrl: REDIRECT_BASE_URL,
@@ -55,4 +48,16 @@ export const {
   // the page — same helper /start uses. Bounded (max 600 ms here, the package
   // caps any hook at 1.5 s) and a no-op where analytics is off.
   beforeRedirect: () => flushAmplitudeBeforeUnload(),
+  // HTET answer key pages (phase 186): logging in there keeps the learner on the same page, so the answer key opens
+  // right after the OTP. Every other landing page keeps the dashboard redirect: `shouldStayOnPage` is checked at the
+  // moment a login succeeds, and the mount-time "already logged in" redirect skips this path.
+  skipRedirectPathSegments: [HTET_PYQ_PATH_SEGMENT],
+  shouldStayOnPage: isHtetPyqPath,
+  onAuthenticated: (result) => {
+    // the login modal is driven by the auth store screen: "register" is its closed state (same as after an OTP)
+    feature.useAuthStore.getState().setScreen("register");
+    window.dispatchEvent(new CustomEvent(HTET_AUTH_EVENT, { detail: result }));
+  },
 });
+
+export const { AuthProvider, useAuth, AuthModal, useAuthStore, useAuthModal, InlineAuthFlow, authApi } = feature;
