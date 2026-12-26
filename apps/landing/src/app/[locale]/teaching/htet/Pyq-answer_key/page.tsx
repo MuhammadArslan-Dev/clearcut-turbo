@@ -7,6 +7,7 @@ import { HTET_COPY } from "@/components/pages/htet/htetPaperCopy";
 import { htetPyqPaths, pick } from "@/lib/data/htetPapers";
 import { htetPaperPageMetadata } from "@/lib/seo/htet-pages";
 import { toLocale } from "@/lib/i18n/config";
+import { getHtetCatalog } from "@/lib/api/htetPyq";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -25,5 +26,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
 
-  return <HtetAnswerKeyPage locale={toLocale(locale)} />;
+  const catalog = await getHtetCatalog();
+  return <HtetAnswerKeyPage locale={toLocale(locale)} catalog={catalog} />;
 }

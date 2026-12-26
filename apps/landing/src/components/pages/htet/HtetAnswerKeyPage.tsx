@@ -1,17 +1,19 @@
 import Button from "@clearcut/ui/button";
 import Chip from "@clearcut/ui/chip";
 import type { Locale } from "@/lib/i18n/config";
-import { htetPyqPaths, HTET_ANSWER_KEY, HTET_UPDATED_ON, getLevel, pick } from "@/lib/data/htetPapers";
+import { htetPyqPaths, HTET_ANSWER_KEY, HTET_LEVELS, pick, toSubject } from "@/lib/data/htetPapers";
 import { BSEH_URL } from "@/lib/data/htetInfo";
+import type { HtetCatalog } from "@/lib/api/htetPyq";
 import HtetShell from "./HtetShell";
+import HtetPdfButtons from "./HtetPdfButtons";
 import { FactRows, HTET_CARD_CLASS, PageIntro, PillLink, SectionHeading } from "./HtetParts";
 import { HTET_COPY } from "./htetPaperCopy";
-import { formatHtetDate } from "./formatHtetDate";
 
 const CARD_PAD = `flex flex-col gap-2.5 p-3.5 ${HTET_CARD_CLASS}`;
 
-// /teaching/htet/Pyq-answer_key (HTET_PYQ_BASE) — information page (design 4).
-export default function HtetAnswerKeyPage({ locale }: { locale: Locale }) {
+// {HTET_PYQ_BASE} — answer key page (design 4). Everything under "Download by level" comes from the backend list:
+// a level shows the papers that have an answer key (newest year first), a level without one says it is coming soon.
+export default function HtetAnswerKeyPage({ locale, catalog }: { locale: Locale; catalog: HtetCatalog }) {
   const copy = HTET_COPY;
   const key = HTET_ANSWER_KEY;
 
@@ -21,38 +23,47 @@ export default function HtetAnswerKeyPage({ locale }: { locale: Locale }) {
       sectionId="htet-answer-key"
       crumbs={[
         { name: pick(copy.home, locale), url: "/" },
-        { name: pick(copy.htet, locale), url: "/htet" },
+        { name: pick(copy.htet, locale), url: htetPyqPaths.answerKey },
         { name: pick(copy.answerKey, locale) },
       ]}
     >
       <div className="space-y-[18px]">
-        <PageIntro
-          h1={pick(copy.key.h1, locale)}
-          lines={[`${pick(copy.updated, locale)} ${formatHtetDate(HTET_UPDATED_ON, locale)}`]}
-        />
+        <PageIntro h1={pick(copy.key.h1, locale)} lines={[pick(copy.key.intro, locale)]} />
 
-        <section className="rounded-[10px] border border-[var(--color-brand)]/30 bg-[var(--color-brand)]/10 p-4 text-text-gray-normal">
-          <b>{pick(copy.key.notReleased, locale)}</b> {pick(key.status, locale)}
-        </section>
-
-        <section className={CARD_PAD}>
+        <section className="space-y-2.5">
           <SectionHeading>{pick(copy.key.byLevel, locale)}</SectionHeading>
-          <ul className="divide-y divide-border-gray-subtle">
-            {key.byLevel.map((row) => {
-              const level = getLevel(row.level);
+          {HTET_LEVELS.slice()
+            .reverse()
+            .map((level) => {
+              const rows = (catalog[level.key] ?? [])
+                .flatMap((subject) => subject.years.filter((y) => y.files.key).map((y) => ({ subject, year: y.year, files: y.files })))
+                .sort((a, b) => b.year - a.year);
               return (
-                <li key={row.level} className="flex items-center justify-between gap-2.5 py-2.5">
-                  <span className="min-w-0">
-                    <b className="block text-text-gray-normal">{level ? pick(level.short, locale) : row.level}</b>
-                    <span className="body-small block text-text-gray-muted">{pick(row.when, locale)}</span>
-                  </span>
-                  <Chip size="md" className="shrink-0 bg-[var(--color-warning-bg-soft)] text-[var(--color-warning-strong)]">
-                    {pick(row.state, locale)}
-                  </Chip>
-                </li>
+                <div key={level.key} className={CARD_PAD}>
+                  <div className="flex items-center justify-between gap-2.5">
+                    <b className="text-text-gray-normal">{pick(level.label, locale)}</b>
+                    {rows.length === 0 && (
+                      <Chip size="md" className="shrink-0 bg-[var(--color-warning-bg-soft)] text-[var(--color-warning-strong)]">
+                        {pick(copy.key.soon, locale)}
+                      </Chip>
+                    )}
+                  </div>
+                  {rows.length > 0 && (
+                    <ul className="divide-y divide-border-gray-subtle">
+                      {rows.map(({ subject, year, files }) => {
+                        const name = pick(toSubject(subject.slug, subject.name).name, locale);
+                        return (
+                          <li key={`${subject.slug}-${year}`} className="flex items-center justify-between gap-2 py-2.5">
+                            <b className="body-medium min-w-0 flex-1 !font-semibold text-text-gray-normal">{`${name} ${year}`}</b>
+                            <HtetPdfButtons locale={locale} level={level.key} subject={subject.slug} year={year} files={files} label={`${name} ${year}`} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
               );
             })}
-          </ul>
         </section>
 
         <section className="space-y-2.5">
@@ -69,14 +80,12 @@ export default function HtetAnswerKeyPage({ locale }: { locale: Locale }) {
           </ol>
         </section>
 
-        <Button asChild variant="outlined" size="lg" rounded="50px" fullWidth >
+        <Button asChild variant="outlined" size="lg" rounded="50px" fullWidth>
           <a href={BSEH_URL} target="_blank" rel="noopener noreferrer">
             {pick(copy.key.official, locale)}
           </a>
         </Button>
-        <PillLink href={htetPyqPaths.level("level-3-pgt")}>
-          {pick(copy.key.papersLink, locale)}
-        </PillLink>
+        <PillLink href={htetPyqPaths.level("level-3-pgt")}>{pick(copy.key.papersLink, locale)}</PillLink>
       </div>
     </HtetShell>
   );
