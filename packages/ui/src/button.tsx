@@ -50,7 +50,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         solid: "",
-        // The outline is 2px (the product's outlined pills are 2px), but it is drawn
+        // The outline is --outline-width (1.75px, design tokens; it was 2px), drawn
         // INSIDE the button as an inset shadow, not as a CSS border. A real border
         // adds to the box, which made every outlined button 4px taller and wider
         // than a solid button with the same padding (e.g. a solid "Switch" next to
@@ -58,7 +58,7 @@ const buttonVariants = cva(
         // `--btn-outline`, set per colour in the compound variants below. The
         // shadow slot is separate from the focus ring (`ring-*`), so the focus
         // ring still shows on top.
-        outlined: "bg-transparent shadow-[inset_0_0_0_2px_var(--btn-outline)]",
+        outlined: "bg-transparent shadow-[inset_0_0_0_var(--outline-width,1.75px)_var(--btn-outline)]",
         soft: "",
         plain: "bg-transparent",
       },

@@ -17,11 +17,12 @@ export interface CounterCardProps {
 }
 
 /**
- * Callers ask for a 2px coloured ring with `borderColor="border-brand border-2"` (or `border-[...] border-2`).
+ * Callers ask for a coloured ring with `borderColor="border-brand border-2"` (or `border-[...] border-2`).
  * Drawn as a real CSS border, the browser snaps it to whole device pixels (it came out at 1.6px at some zoom
- * levels), while the shared Button's outline is an inset box-shadow and is always exactly 2px. Next to each
- * other (a "3 Tests" pill beside a "Start Test" button) they looked like different borders. So a 2px ring is
- * drawn the same way the Button draws it. Anything else (1px borders, other colours) is left alone.
+ * levels), while the shared Button's outline is an inset box-shadow of exactly --outline-width. Next to each
+ * other (a "3 Tests" pill beside a "Start Test" button) they looked like different borders. So the ring is
+ * drawn the same way, with the same width token, as the Button. Anything else (1px borders, other colours)
+ * is left alone.
  */
 function parseRing(borderColor: string): { ring: string; rest: string } | null {
   const tokens = borderColor.split(/\s+/).filter(Boolean);
@@ -59,7 +60,7 @@ export default React.memo(function CounterCard({
         bgColor,
         ring ? ring.rest : borderColor,
       )}
-      style={ring ? { boxShadow: `inset 0 0 0 2px ${ring.ring}` } : undefined}
+      style={ring ? { boxShadow: `inset 0 0 0 var(--outline-width, 1.75px) ${ring.ring}` } : undefined}
       onClick={()=>onClick()}
     >
       <Text
