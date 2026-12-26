@@ -1,4 +1,5 @@
 import { Button } from "@clearcut/ui/button";
+import TopicComingSoon from "@/components/features/preparation/components/TopicComingSoon";
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import TestCard from "../cards/TestCard";
 import Text from "@clearcut/ui/text";
@@ -103,7 +104,7 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
   // Cleared on unmount so switching to a tab with no sections (or nothing
   // loaded yet) doesn't leave the Index button showing stale data.
   useEffect(() => {
-    setIndexSections(sections.length ? sections : null);
+    setIndexSections(sections.some((s) => s.tests.length > 0) ? sections : null);
     return () => setIndexSections(null);
   }, [sections, setIndexSections]);
 
@@ -373,8 +374,9 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
     );
 
   if (!data) return <div>No data found</div>;
-  if (!sections.length)
-    return <div className="py-8 text-center">No tests available.</div>;
+  // No sections, or sections that have no test yet (they used to show as empty blue blocks).
+  if (!sections.length || sections.every((s) => s.tests.length === 0))
+    return <div className="px-3 py-4"><TopicComingSoon kind="tests" /></div>;
 
   /* ================= UI ================= */
 

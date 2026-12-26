@@ -191,6 +191,16 @@ export const isAtFirstTopicOverall = (state: PreparationState): boolean => {
   return sectionIndex <= 0;
 };
 
+// Whether the open paper has a section after the open one (the "Go to next topic" card shown for a
+// section without content uses it; see TopicComingSoon).
+export const hasNextSection = (state: PreparationState): boolean => {
+  const { selectedPaperId, selectedSectionId, sectionsByPaperId } = state;
+  if (!selectedPaperId || !selectedSectionId) return false;
+  const sections = sectionsByPaperId[selectedPaperId] ?? [];
+  const index = sections.findIndex((s) => s.id === selectedSectionId);
+  return index >= 0 && index + 1 < sections.length;
+};
+
 type TopicField = "videoWatched" | "notesTaken" | "miniTestDone";
 
 export type TopicProgress = {
@@ -244,6 +254,8 @@ interface PreparationState {
 
   progressByTopic: (data: Record<number | string, TopicProgress>) => void;
   goToNextTopic: () => void;
+  /** Same move as the "Next section" step of goToNextTopic, for a section that has no topic to start from. */
+  goToNextSection: () => void;
   goToPrevTopic: () => void;
   markGuideAsSeen: () => void;
   guideShownThisSession: boolean;
@@ -631,6 +643,37 @@ export const usePreparationStore = create<PreparationState>((set) => ({
 
       // console.log("🎉 Paper Complete");
       return {};
+    }),
+
+  goToNextSection: () =>
+    set((state) => {
+      const { selectedPaperId, selectedSectionId, sectionsByPaperId } = state;
+      if (!selectedPaperId || !selectedSectionId) return {};
+      const sections = sectionsByPaperId[selectedPaperId] ?? [];
+      const sectionIndex = sections.findIndex((s) => s.id === selectedSectionId);
+      if (sectionIndex < 0 || sectionIndex + 1 >= sections.length) return {};
+      const nextSection = sections[sectionIndex + 1];
+
+      trackEvent("Topic Viewed", {
+        entry_point: "next_section",
+        section_id: nextSection.id.toString(),
+        section_name: nextSection.name,
+        chapter_id: undefined,
+        chapter_name: "",
+        topic_id: undefined,
+        topic_name: "",
+        parent_topic_id: undefined,
+        parent_topic_name: undefined,
+      });
+
+      return {
+        selectedSectionId: nextSection.id,
+        selectedSection: nextSection,
+        selectedArea: null,
+        chapters: undefined,
+        selectedChapter: undefined,
+        selectedTopic: undefined,
+      };
     }),
 
   markTopicFieldDone: (topicId, field) => {

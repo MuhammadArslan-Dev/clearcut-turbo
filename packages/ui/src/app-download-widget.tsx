@@ -14,23 +14,24 @@ import {
 import {
   BellIcon,
   BookOpenIcon,
-  ChevronRightIcon,
+  DownloadIcon,
   GooglePlayIcon,
   PlayCircleIcon,
 } from "./icons/app-download-icons";
-import phoneImage from "./assets/app-download-phone.webp";
+import studentImage from "./assets/app-download-student.webp";
 
 /**
  * "Get the app" card — the client-approved design (docs/app-download-widget/, 2026-12-06): phone layout below
  * 32rem card width, the wide desktop layout (phone on the right, chips with side icons) from 32rem up. White card,
- * "FREE ON ANDROID" pill, big title, subtitle, three feature chips, "Get the app" pill button and the 3D phone.
+ * "FREE ON ANDROID" pill, big title, subtitle, three feature chips, "Get the app" pill button and the picture.
  *
  * Like SiteFooter, the package owns layout and behaviour only: every string comes in resolved from the app's own
  * translations, and analytics comes in through `onDownloadClick`. The phone picture ships with the package (static
  * import), so an app needs no `public/` copy.
  *
- * NOTE: the texts on the phone picture ("Test starts in 10 min", "Correct!", "7 day streak", "FREE") are part of
- * the approved artwork and are English in every language; `imageAlt` carries the translated description.
+ * NOTE: the picture (2026-12-24, replaces the 3D phone the client found too busy) is a student holding a phone
+ * with the original Clear Cutoff logo, three round icons (play, bell, book) and a download badge. It has no text,
+ * so it is the same in every language; `imageAlt` carries the translated description.
  */
 
 export interface AppDownloadChip {
@@ -129,11 +130,16 @@ export function AppDownloadWidget({
       )}
     >
       <div className="relative p-4 @lg:p-6">
+        {/* The student picture is cut at the waist on purpose: it stands on the card's bottom edge. Sized by height
+            (of the card). On the phone layout it is tall and may sit behind the chips and the title (the text is in
+            front of it); on the wide layout it keeps its own column, so it can not run over the text. */}
         <Image
-          src={phoneImage}
+          src={studentImage}
           alt={imageAlt}
-          sizes="(min-width: 768px) 300px, 240px"
-          className="pointer-events-none absolute -right-2 top-3 h-auto w-[52%] max-w-[260px] select-none @lg:right-2 @lg:top-1/2 @lg:w-[34%] @lg:max-w-[300px] @lg:-translate-y-1/2"
+          loading="lazy"
+          decoding="async"
+          sizes="(min-width: 768px) 380px, 190px"
+          className="pointer-events-none absolute bottom-0 right-3 h-[75%] w-auto max-w-[44%] select-none object-contain object-right-bottom @lg:right-3 @lg:h-[92%] @lg:max-w-[38%]"
         />
 
         <div className="relative flex flex-col items-start">
@@ -142,11 +148,13 @@ export function AppDownloadWidget({
             <span className="min-w-0">{badge}</span>
           </p>
 
-          <h2 className="heading-xlarge mt-3 max-w-[56%] !font-extrabold text-[var(--color-surface-gray-normal)] @lg:max-w-[64%]">
+          {/* Phone layout: title and subtitle use the full card width and sit in front of the picture (the picture is
+              behind them in the stack). From 32rem up they keep their column beside the phone. */}
+          <h2 className="heading-xlarge mt-3 max-w-full !font-extrabold text-[var(--color-surface-gray-normal)] @lg:max-w-[64%]">
             {title}
           </h2>
 
-          <p className="body-medium mt-1.5 max-w-[58%] text-[var(--color-surface-gray-subtle)] @lg:max-w-[64%]">
+          <p className="body-medium mt-1.5 max-w-full text-[var(--color-surface-gray-subtle)] @lg:max-w-[64%]">
             {subtitle}
           </p>
 
@@ -172,8 +180,8 @@ export function AppDownloadWidget({
           <Button
             size="lg"
             rounded="50px"
-            className="mt-4 !font-bold @lg:mt-5"
-          rightIcon={<ChevronRightIcon size={18} />}
+            className="mt-4 w-[60%] !font-bold @lg:mt-5 @lg:w-auto"
+          rightIcon={<DownloadIcon size={18} />}
           onClick={handleClick}
           data-testid="app-download-button"
         >

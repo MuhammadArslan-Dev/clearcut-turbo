@@ -23,6 +23,7 @@ import { useMiniTestAvailability } from "@/components/features/preparation/hooks
 import { useAddPaper } from "@/components/features/preparation/hooks/useAddPaper";
 import { courseLanguageToLocale, toContentLocale } from "@/utils/text/contentLocale";
 import { getLocalizedName } from "@/components/features/preparation/util/getLocalizedName";
+import { useSectionNoContent } from "@/components/features/preparation/hooks/useSectionNoContent";
 import { PREP_TOUR } from "@/components/features/preparation/components/startGuideIds";
 import { TOUR_LOADING } from "@/components/features/tour/tourTargets";
 
@@ -55,6 +56,8 @@ export default function BottomBar({
   const nextTopicLocked = usePreparationStore(isNextTopicLocked);
   const isFirstTopicOverall = usePreparationStore(isAtFirstTopicOverall);
   const { open: openPaywall } = usePaywallsStore();
+  // A section with no topics has nothing to go back to, test or move on from (see TopicComingSoon).
+  const noContent = useSectionNoContent();
   const changeP = useTranslations("modals.changePaper");
   const addP = useTranslations("modals.addPaper");
   const actions = useTranslations("actions");
@@ -205,7 +208,7 @@ export default function BottomBar({
 
         {/* <div className="w-2 bg-gray-300"></div> */}
 
-        {!isFirstTopicOverall && (
+        {!isFirstTopicOverall && !noContent && (
           <div className="flex flex-col items-center h-full">
             <div>
               <Button
@@ -234,7 +237,7 @@ export default function BottomBar({
           </div>
         )}
 
-        {showTopicTestButton && (
+        {showTopicTestButton && !noContent && (
           <div
             data-tour={PREP_TOUR.startTest}
             aria-hidden={testLoading || undefined}
@@ -263,6 +266,7 @@ export default function BottomBar({
           </div>
         )}
 
+        {!noContent && (
         <div className="flex items-center flex-col">
           <div data-tour={nextTopicLocked ? undefined : PREP_TOUR.nextTopic}>
             {nextTopicLocked ? (
@@ -321,6 +325,7 @@ export default function BottomBar({
             {nextTopicLocked ? "" : nextTopic ? limitChars(nextTopicName, 17) : ""}
           </h6>
         </div>
+        )}
       </div>
     </div>
   );

@@ -9,9 +9,14 @@ import { useBackHandler } from "@/hooks/Global/useBackHandler";
 // arrives in) don't render a PDF inside an iframe — the old modal showed a
 // blank box, which read as a dead "View PDF" tap (CC-105). There the browser's
 // own PDF viewer in a new tab is the one that works; desktop keeps the modal.
+// CC-203: width alone is not enough. Android Chrome, tablets and "desktop site"
+// mode are wide but still cannot show a PDF inside an iframe: Chrome draws a
+// grey "PDF icon + file name + Open" card instead. `navigator.pdfViewerEnabled`
+// is the browser telling us it has no built-in PDF viewer, so go to a new tab.
 const shouldOpenInNewTab = () =>
   typeof window !== "undefined" &&
-  window.matchMedia("(max-width: 768px)").matches;
+  (window.matchMedia("(max-width: 768px)").matches ||
+    navigator.pdfViewerEnabled === false);
 
 const HISTORY_KEY = "pdfViewer";
 
