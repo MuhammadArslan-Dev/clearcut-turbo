@@ -2,7 +2,7 @@
 
 **Tickets:** (new, from user)
 **Repos:** CM (apps/landing)
-**Branch:** `feat/htet-page-designs` — not committed, not pushed
+**Branch:** `feat/htet-page-designs` (merged to main, `1cc3500`); URL move below on `feat/htet-teaching-url` — not committed, not pushed
 **Created / start date:** 2026-12-26
 **Status:** In Review — all 7 designs built on landing (noindex until the facts are verified); waiting for the user to look at them and say commit/merge.
 
@@ -92,3 +92,35 @@ None planned.
 
 ## 9. Next steps
 User looks at the pages; then commit, merge and flip `HTET_PAGES_PUBLISHED` only after the facts are verified (and add the pages to `sitemap.ts` at that time).
+
+## 10. URL move to /teaching/htet (2026-12-26, branch `feat/htet-teaching-url`, uncommitted)
+Client asked for `clearcutoff.in/teaching/htet/Pyq-answer_key` (exact spelling). Only the NEW PYQ / answer-key pages moved. `/htet`, `/htet/age-limit`, `/htet/cutoff-marks`, `/htet/blog/[slug]` stay where they are, no redirect for them.
+
+| Old | New |
+|---|---|
+| `/htet/answer-key` | `/teaching/htet/Pyq-answer_key` |
+| `/htet/previous-year-papers/{level}/{year}` | `/teaching/htet/Pyq-answer_key/{level}/{year}` |
+| `/htet/previous-year-papers/{level}/{subject}/{year}` | `/teaching/htet/Pyq-answer_key/{level}/{subject}/{year}` |
+| `/teaching/htet/pyq-answer_key`, `.../pyq-answer-key`, `.../Pyq-answer-key` (+ anything below) | exact `/teaching/htet/Pyq-answer_key` (301) |
+
+What changed:
+- Route files moved with `git mv` to `app/[locale]/teaching/htet/Pyq-answer_key/{page.tsx,[level]/[...parts]/page.tsx}`. `teaching/[slug]` exists but static `htet` wins; `/teaching/htet` (the exam page) is untouched and still 200.
+- One source of truth: `HTET_PYQ_BASE` + `htetPyqPaths` (`answerKey`, `list`, `paper`) in `lib/data/htetPapers.ts`. Hub, list, paper, answer key, article pages, copy file, route metadata (canonical + hreflang en/hi), JSON-LD breadcrumbs and prev/next buttons all use it. The locale toggle uses `usePathname`, so it follows automatically.
+- Redirects: old `/htet/answer-key` and `/htet/previous-year-papers/**` (also `/hi`, `/mr`) are 301 in `next.config.ts` (existing pattern, same file as the other 301s). Wrong-case roots are handled in `src/proxy.ts`: Next `redirects()` match case-insensitively, so a lowercase source also matched the exact URL and looped (seen in dev), so the comparison had to move to code.
+- Still `noindex` and out of the sitemap while `HTET_PAGES_PUBLISHED = false`. The sitemap never listed these pages; a test now asserts neither old nor new paths appear.
+
+Decision log (user can veto):
+| Question | Decision (Claude, from the client URL) |
+|---|---|
+| Where does the answer key page go | The root `/teaching/htet/Pyq-answer_key` itself, because the client URL names answer key and PYQ in one segment |
+| Old URLs | 301, even though they were noindex and unpublished, so any shared link keeps working |
+| Lowercase variants | 301 to exact spelling via proxy |
+| Mock-test banner link | stays `/teaching/htet` (existing exam page) |
+
+Verification (landing dev on :3010, real env): curl, headless Chrome (playwright-core with installed Chrome; the shared Playwright MCP browser was busy in another session) at 390 and 1440 px.
+- 200: new root, level lists (L1/L3), Level 1 all-subjects paper, Level 3 history 2024, `/hi/...`, `/mr/...`; 404: unknown level, year 1999, unknown subject.
+- 301 with right Location (query string kept): `/htet/answer-key`, `/hi/htet/answer-key`, `/htet/previous-year-papers[/...]`, `/hi/...`; lowercase `pyq-answer_key` / `pyq-answer-key` (+ `/hi`, deep path). Exact spelling does not loop.
+- `/htet`, `/htet/age-limit`, `/htet/cutoff-marks`, `/teaching/htet` still 200.
+- Paper page: `noindex, follow`, canonical + hreflang en/hi/x-default on the new path, breadcrumb JSON-LD new path. Hub (en + hi) links all new. Language toggle en to hi works. Hub card click lands on new list. No horizontal overflow at 390 or 1440 on 8 pages. Repo grep: no old path left except redirects, tests, this doc.
+- `vitest` (landing) 103 passed (new: redirects + sitemap + `htetPapers.test.ts`), `check:colors` clean, eslint clean on touched files (one pre-existing `require()` error in next.config.ts line ~155), `tsc` no errors in touched files.
+- **Not verified:** production build (needs `CMS_URL`); redirect behaviour behind the real Cloudflare/Coolify proxy (Next dev only); trailing-slash form gets Next's default 308 to no-slash; Hindi page by eye; whether `/teaching/htet/Pyq-answer_key` needs a Worker or Search Console change; client confirmation that the answer key is meant to be the root page.

@@ -2,7 +2,7 @@ import OptionCard from "@clearcut/ui/option-card";
 import { OptionsGrid } from "@clearcut/ui/options-grid";
 import Text from "@clearcut/ui/text";
 import type { Locale } from "@/lib/i18n/config";
-import { HTET_PAPER_FACTS, HTET_SAMPLE_QUESTIONS, HTET_SAMPLE_TOTAL, HTET_YEARS, pick, type HtetLevel, type HtetSubject } from "@/lib/data/htetPapers";
+import { htetPyqPaths, HTET_PAPER_FACTS, HTET_SAMPLE_QUESTIONS, HTET_SAMPLE_TOTAL, HTET_YEARS, pick, type HtetLevel, type HtetSubject } from "@/lib/data/htetPapers";
 import HtetShell from "./HtetShell";
 import HtetDownloadActions from "./HtetDownloadActions";
 import { FactRows, HTET_CARD_CLASS, MockTestBanner, PageIntro, PillLink, SectionHeading } from "./HtetParts";
@@ -10,7 +10,7 @@ import { HTET_COPY } from "./htetPaperCopy";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
-// /htet/previous-year-papers/{level}/{subject}/{year} — one paper (designs 3 and 3d).
+// {HTET_PYQ_BASE}/{level}/{subject}/{year} — one paper (designs 3 and 3d).
 // Phone: single column. From lg: questions on the left, facts + downloads on the right.
 export default function HtetPaperPage({
   locale,
@@ -24,7 +24,6 @@ export default function HtetPaperPage({
   year: number;
 }) {
   const copy = HTET_COPY;
-  const base = "/htet/previous-year-papers";
   const subjectName = pick(subject.name, locale);
   const levelName = pick(level.short, locale);
   const title = `HTET ${levelName} ${subjectName} ${year}`;
@@ -39,7 +38,7 @@ export default function HtetPaperPage({
       crumbs={[
         { name: pick(copy.home, locale), url: "/" },
         { name: pick(copy.htet, locale), url: "/htet" },
-        { name: pick(copy.papers, locale), url: `${base}/${level.key}/${year}` },
+        { name: pick(copy.papers, locale), url: htetPyqPaths.list(level.key, year) },
         { name: `${subjectName} ${year}` },
       ]}
     >
@@ -100,7 +99,7 @@ export default function HtetPaperPage({
           <nav className="grid grid-cols-2 gap-2.5">
             {previousYear ? (
               <PillLink
-                href={`${base}/${level.key}/${subject.slug}/${previousYear}`}
+                href={htetPyqPaths.paper(level.key, subject.slug, previousYear)}
                 variant="outlined"
                
               >
@@ -109,7 +108,7 @@ export default function HtetPaperPage({
             ) : (
               <span />
             )}
-            <PillLink href={`${base}/${level.key}/${year}`} variant="outlined">
+            <PillLink href={htetPyqPaths.list(level.key, year)} variant="outlined">
               {pick(copy.paper.allYears, locale)}
             </PillLink>
           </nav>

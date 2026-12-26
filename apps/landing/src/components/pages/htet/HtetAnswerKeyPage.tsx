@@ -1,7 +1,7 @@
 import Button from "@clearcut/ui/button";
 import Chip from "@clearcut/ui/chip";
 import type { Locale } from "@/lib/i18n/config";
-import { HTET_ANSWER_KEY, HTET_UPDATED_ON, getLevel, pick } from "@/lib/data/htetPapers";
+import { htetPyqPaths, HTET_ANSWER_KEY, HTET_UPDATED_ON, getLevel, pick } from "@/lib/data/htetPapers";
 import { BSEH_URL } from "@/lib/data/htetInfo";
 import HtetShell from "./HtetShell";
 import { FactRows, HTET_CARD_CLASS, PageIntro, PillLink, SectionHeading } from "./HtetParts";
@@ -10,7 +10,7 @@ import { formatHtetDate } from "./formatHtetDate";
 
 const CARD_PAD = `flex flex-col gap-2.5 p-3.5 ${HTET_CARD_CLASS}`;
 
-// /htet/answer-key — information page (design 4).
+// /teaching/htet/Pyq-answer_key (HTET_PYQ_BASE) — information page (design 4).
 export default function HtetAnswerKeyPage({ locale }: { locale: Locale }) {
   const copy = HTET_COPY;
   const key = HTET_ANSWER_KEY;
@@ -74,7 +74,7 @@ export default function HtetAnswerKeyPage({ locale }: { locale: Locale }) {
             {pick(copy.key.official, locale)}
           </a>
         </Button>
-        <PillLink href="/htet/previous-year-papers/level-3-pgt/2025">
+        <PillLink href={htetPyqPaths.list("level-3-pgt", 2025)}>
           {pick(copy.key.papersLink, locale)}
         </PillLink>
       </div>

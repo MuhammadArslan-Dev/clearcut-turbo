@@ -5,6 +5,7 @@ import {
   HTET_LEVELS,
   HTET_UPDATED_ON,
   HTET_YEARS,
+  htetPyqPaths,
   pick,
 } from "@/lib/data/htetPapers";
 import { Link } from "@/i18n/navigation";
@@ -36,13 +37,13 @@ export default function HtetHubPage({ locale }: { locale: Locale }) {
           rows={HTET_KEY_DATES.map((row) => ({ label: pick(row.label, locale), value: pick(row.value, locale), tone: row.tone }))}
         />
 
-        <PillLink href="/htet/answer-key">{pick(copy.hub.answerKeyCta, locale)}</PillLink>
+        <PillLink href={htetPyqPaths.answerKey}>{pick(copy.hub.answerKeyCta, locale)}</PillLink>
 
         <nav aria-label={pick(copy.htet, locale)} className="grid grid-cols-2 gap-2.5">
           {copy.hub.links.map((link) => (
             <LinkCard
               key={link.key}
-              href={link.key === "papers" ? `/htet/previous-year-papers/level-3-pgt/${latestYear}` : link.href}
+              href={link.key === "papers" ? htetPyqPaths.list("level-3-pgt", latestYear) : link.href}
               title={pick(link.label, locale)}
               chevron={false}
             />
@@ -55,7 +56,7 @@ export default function HtetHubPage({ locale }: { locale: Locale }) {
             {HTET_LEVELS.map((level) => (
               <LinkCard
                 key={level.key}
-                href={`/htet/previous-year-papers/${level.key}/${latestYear}`}
+                href={htetPyqPaths.list(level.key, latestYear)}
                 title={pick(level.label, locale)}
                 subtitle={pick(level.classes, locale)}
               />

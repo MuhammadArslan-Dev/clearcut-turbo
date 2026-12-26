@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import sitemap from "./sitemap";
 import { CHECKED_ON } from "@/lib/data/htetInfo";
+import { HTET_PAGES_PUBLISHED } from "@/lib/data/htetPapers";
 import { isCourseVariantSlug } from "@/lib/data/courses";
 
 describe("isCourseVariantSlug", () => {
@@ -68,6 +69,13 @@ describe("landing sitemap", () => {
         expect(entry.lastModified, entry.url).toBeUndefined();
       }
     }
+  });
+
+  // Phase 185: the HTET PYQ / answer-key pages stay out of the sitemap (and noindex)
+  // until HTET_PAGES_PUBLISHED is true and the facts are verified.
+  it("keeps the unpublished HTET PYQ pages (old and new paths) out of the sitemap", () => {
+    expect(HTET_PAGES_PUBLISHED).toBe(false);
+    expect(entries.filter((e) => /Pyq-answer_key|previous-year-papers|\/htet\/answer-key/i.test(e.url))).toEqual([]);
   });
 
   it("leaves the paid-traffic -v1 course variants out", () => {
