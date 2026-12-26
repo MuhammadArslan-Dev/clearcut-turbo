@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     path: htetPyqPaths.answerKey,
     locale,
     keywords: ["HTET answer key 2026", "HTET answer key level 3"],
+    indexable: true,
   });
 }
 

@@ -1,7 +1,6 @@
-import { describe, expect, it } from "vitest";
-import sitemap from "./sitemap";
+import { describe, expect, it, vi } from "vitest";
+import sitemap, { htetPyqEntries } from "./sitemap";
 import { CHECKED_ON } from "@/lib/data/htetInfo";
-import { HTET_PAGES_PUBLISHED } from "@/lib/data/htetPapers";
 import { isCourseVariantSlug } from "@/lib/data/courses";
 
 describe("isCourseVariantSlug", () => {
@@ -14,7 +13,13 @@ describe("isCourseVariantSlug", () => {
   });
 });
 
-const entries = sitemap();
+// The HTET PYQ part of the sitemap comes from the backend list; no backend in unit tests.
+vi.mock("@/lib/api/htetPyq", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/htetPyq")>()),
+  getHtetCatalog: async () => ({}),
+}));
+
+const entries = await sitemap();
 const byUrl = (url: string) => entries.find((e) => e.url === url);
 
 describe("landing sitemap", () => {
@@ -63,7 +68,7 @@ describe("landing sitemap", () => {
   // Phase 136: genuine <lastmod> or none — only the HTET pages have one.
   it("gives lastModified only to pages with a genuine content date", () => {
     for (const entry of entries) {
-      if (entry.url.includes("/htet/")) {
+      if (/\/htet\/(age-limit|cutoff-marks)/.test(entry.url)) {
         expect(entry.lastModified, entry.url).toEqual(new Date(CHECKED_ON));
       } else {
         expect(entry.lastModified, entry.url).toBeUndefined();
@@ -71,11 +76,19 @@ describe("landing sitemap", () => {
     }
   });
 
-  // Phase 185: the HTET PYQ / answer-key pages stay out of the sitemap (and noindex)
-  // until HTET_PAGES_PUBLISHED is true and the facts are verified.
-  it("keeps the unpublished HTET PYQ pages (old and new paths) out of the sitemap", () => {
-    expect(HTET_PAGES_PUBLISHED).toBe(false);
-    expect(entries.filter((e) => /Pyq-answer_key|previous-year-papers|\/htet\/answer-key/i.test(e.url))).toEqual([]);
+  // Phase 186: the PYQ part of the sitemap lists only what the backend has files for.
+  it("lists the answer key page, and only the HTET PYQ levels, years and papers that have files", () => {
+    // No backend data: only the answer key page itself (it has real content on its own).
+    expect(entries.filter((e) => /Pyq-answer_key/.test(e.url)).map((e) => e.url)).toEqual(["https://clearcutoff.in/teaching/htet/Pyq-answer_key"]);
+    const files = { question: true, sample: false, key: false };
+    const urls = htetPyqEntries({
+      "level-1-prt": [{ slug: "all-subjects", name: "All subjects", years: [{ year: 2024, files }] }],
+    }).map((e) => e.url);
+    expect(urls).toEqual([
+      "https://clearcutoff.in/teaching/htet/Pyq-answer_key",
+      "https://clearcutoff.in/teaching/htet/Pyq-answer_key/level-1-prt/2024",
+      "https://clearcutoff.in/teaching/htet/Pyq-answer_key/level-1-prt/all-subjects/2024",
+    ]);
   });
 
   it("leaves the paid-traffic -v1 course variants out", () => {

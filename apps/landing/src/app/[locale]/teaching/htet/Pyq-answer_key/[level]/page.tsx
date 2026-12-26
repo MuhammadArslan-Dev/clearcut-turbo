@@ -19,12 +19,15 @@ export async function generateMetadata({ params }: { params: Params }) {
   const found = getLevel(level);
   if (!found) return {};
   const l = toLocale(locale);
+  // With papers: the same page as its newest year, so Google gets that one URL. Without: "Coming soon", not indexed.
+  const latest = catalogYears(await getHtetCatalog(), found.key)[0];
   return htetPaperPageMetadata({
     title: `${pick(HTET_COPY.list.title, l)} · ${pick(found.short, l)}`,
     description: pick(HTET_COPY.list.description, l),
-    path: htetPyqPaths.level(found.key),
+    path: latest ? htetPyqPaths.list(found.key, latest) : htetPyqPaths.level(found.key),
     locale,
     keywords: [`HTET ${found.short.en} previous year paper`, "HTET previous year papers"],
+    indexable: Boolean(latest),
   });
 }
 

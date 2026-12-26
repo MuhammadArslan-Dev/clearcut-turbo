@@ -3,6 +3,8 @@ import { courses, isCourseVariantSlug } from "@/lib/data/courses";
 import { hreflangAlternates } from "@/lib/seo/metadata";
 import type { Locale } from "@/lib/i18n/config";
 import { CHECKED_ON, HTET_PAGE_KEYS } from "@/lib/data/htetInfo";
+import { HTET_PAPER_LOCALES, htetPyqPaths } from "@/lib/data/htetPapers";
+import { catalogYears, getHtetCatalog, type HtetCatalog } from "@/lib/api/htetPyq";
 
 export const revalidate = 86400;
 
@@ -55,7 +57,26 @@ function entry(
   };
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/**
+ * HTET previous year papers and answer key (phase 186): the answer key page, then one page per level and year that
+ * has papers, and one per paper. Built from the backend list, so a level or year with no files is never listed.
+ */
+export function htetPyqEntries(catalog: HtetCatalog): MetadataRoute.Sitemap {
+  const entries: MetadataRoute.Sitemap = [entry(htetPyqPaths.answerKey, 0.8, "weekly", undefined, HTET_PAPER_LOCALES)];
+  for (const [level, subjects] of Object.entries(catalog) as [keyof HtetCatalog, NonNullable<HtetCatalog[keyof HtetCatalog]>][]) {
+    for (const year of catalogYears(catalog, level)) {
+      entries.push(entry(htetPyqPaths.list(level, year), 0.7, "monthly", undefined, HTET_PAPER_LOCALES));
+    }
+    for (const subject of subjects) {
+      for (const { year } of subject.years) {
+        entries.push(entry(htetPyqPaths.paper(level, subject.slug, year), 0.6, "monthly", undefined, HTET_PAPER_LOCALES));
+      }
+    }
+  }
+  return entries;
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ── 1. Static core pages ───────────────────────────────────────────────────
   const staticEntries: MetadataRoute.Sitemap = [
     entry("/",          1.0, "weekly"),
@@ -85,5 +106,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry(`/htet/${key}`, 0.7, "monthly", new Date(CHECKED_ON)),
   );
 
-  return [...staticEntries, ...courseEntries, ...examEntries, ...htetEntries];
+  // ── 5. HTET previous year papers and answer key (from the backend list) ──
+  const pyqEntries = htetPyqEntries(await getHtetCatalog());
+
+  return [...staticEntries, ...courseEntries, ...examEntries, ...htetEntries, ...pyqEntries];
 }

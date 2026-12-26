@@ -53,16 +53,18 @@ export async function generateMetadata({ params }: { params: Params }) {
       path: htetPyqPaths.list(page.level.key, page.year),
       locale,
       keywords: [`HTET ${page.level.short.en} previous year paper`, "HTET previous year papers"],
+      indexable: true,
     });
   }
 
   const name = `HTET ${pick(page.level.short, l)} ${pick(page.subject.name, l)} ${page.year}`;
   return htetPaperPageMetadata({
-    title: `${name} Question Paper & Answer Key PDF`,
-    description: `${name} question paper with answer key and sample questions. Practise it as a timed mock test.`,
+    title: `${name} ${page.files.key ? "Question Paper & Answer Key PDF" : "Question Paper PDF"}`,
+    description: `${name} ${page.files.key ? "question paper with answer key" : "question paper"} as a PDF. Practise it as a timed mock test.`,
     path: htetPyqPaths.paper(page.level.key, page.subject.slug, page.year),
     locale,
-    keywords: [`${name} question paper`, `${name} answer key`],
+    keywords: page.files.key ? [`${name} question paper`, `${name} answer key`] : [`${name} question paper`],
+    indexable: true,
   });
 }
 
