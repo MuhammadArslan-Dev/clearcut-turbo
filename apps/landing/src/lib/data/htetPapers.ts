@@ -146,35 +146,6 @@ export const HTET_PAPER_FACTS: readonly { label: L10n<string>; value: L10n<strin
   { label: { en: "Questions", hi: "प्रश्न" }, value: { en: "150", hi: "150" } },
   { label: { en: "Marks", hi: "अंक" }, value: { en: "150", hi: "150" } },
   { label: { en: "Duration", hi: "समय" }, value: { en: "2 hr 30 min", hi: "2 घंटे 30 मिनट" } },
-  { label: { en: "Shift", hi: "शिफ्ट" }, value: { en: "[shift]", hi: "[शिफ्ट]" } },
-  { label: { en: "Exam date", hi: "परीक्षा की तारीख" }, value: { en: "30 July 2025", hi: "30 जुलाई 2025" } },
-];
-
-/** The paper page says "10 sample questions" and shows the first two (design 3). */
-export const HTET_SAMPLE_TOTAL = 10;
-
-export type HtetSampleQuestion = {
-  question: string;
-  options: readonly string[];
-  /** Index into `options`. */
-  correct: number;
-  explanation: string;
-};
-
-/** ⚠️ Placeholder questions from the mockup, replaced when real data arrives. */
-export const HTET_SAMPLE_QUESTIONS: readonly HtetSampleQuestion[] = [
-  {
-    question: "[Question text from the paper]",
-    options: ["[Option]", "[Correct option]", "[Option]", "[Option]"],
-    correct: 1,
-    explanation: "[why B is correct]",
-  },
-  {
-    question: "[Question text from the paper]",
-    options: ["[Option]", "[Correct option]", "[Option]", "[Option]"],
-    correct: 1,
-    explanation: "[why B is correct]",
-  },
 ];
 
 // ─── Article page ──────────────────────────────────────────────────────────
