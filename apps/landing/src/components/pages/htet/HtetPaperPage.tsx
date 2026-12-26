@@ -3,6 +3,7 @@ import { OptionsGrid } from "@clearcut/ui/options-grid";
 import Text from "@clearcut/ui/text";
 import type { Locale } from "@/lib/i18n/config";
 import { htetPyqPaths, HTET_PAPER_FACTS, HTET_SAMPLE_QUESTIONS, HTET_SAMPLE_TOTAL, HTET_YEARS, pick, type HtetLevel, type HtetSubject } from "@/lib/data/htetPapers";
+import type { HtetPdfAvailability } from "@/lib/api/htetPyq";
 import HtetShell from "./HtetShell";
 import HtetDownloadActions from "./HtetDownloadActions";
 import { FactRows, HTET_CARD_CLASS, MockTestBanner, PageIntro, PillLink, SectionHeading } from "./HtetParts";
@@ -17,18 +18,20 @@ export default function HtetPaperPage({
   level,
   subject,
   year,
+  pdf,
 }: {
   locale: Locale;
   level: HtetLevel;
   subject: HtetSubject;
   year: number;
+  /** What the backend has for this paper (Level 3 only for now); null keeps the phase 185 screen. */
+  pdf?: HtetPdfAvailability | null;
 }) {
   const copy = HTET_COPY;
   const subjectName = pick(subject.name, locale);
   const levelName = pick(level.short, locale);
   const title = `HTET ${levelName} ${subjectName} ${year}`;
   const previousYear = HTET_YEARS.includes(year - 1) ? year - 1 : null;
-  const paperLabel = `${levelName} ${subjectName} ${year}`;
 
   return (
     <HtetShell
@@ -49,7 +52,10 @@ export default function HtetPaperPage({
 
         <aside className="space-y-[18px] lg:col-start-2 lg:row-start-2 lg:self-start">
           <FactRows rows={HTET_PAPER_FACTS.map((row) => ({ label: pick(row.label, locale), value: pick(row.value, locale) }))} />
-          <HtetDownloadActions locale={locale} subtitle={`${paperLabel} PDF`} />
+          <HtetDownloadActions
+            locale={locale}
+            pdf={pdf ? { level: level.key, subject: subject.slug, year, title: title, available: pdf } : undefined}
+          />
         </aside>
 
         <div className="space-y-[18px] lg:col-start-1 lg:row-start-2">

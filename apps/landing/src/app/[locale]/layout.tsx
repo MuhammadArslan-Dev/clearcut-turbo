@@ -128,7 +128,7 @@ export default async function RootLayout({
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var ua=navigator.userAgent||"";if(/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram/i.test(ua))return;if(!localStorage.getItem("CSRF_TOKEN"))return;document.documentElement.setAttribute("data-auth-pending","");}catch(e){}})();`,
+            __html: `(function(){try{var ua=navigator.userAgent||"";if(/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram/i.test(ua))return;if(!localStorage.getItem("CSRF_TOKEN"))return;if(location.pathname.indexOf("/teaching/htet/Pyq-answer_key")>-1)return;document.documentElement.setAttribute("data-auth-pending","");}catch(e){}})();`,
           }}
         />
         {/* Static, always-rendered (so it's there for the blocking script to

@@ -52,6 +52,7 @@ export function createOtpScreen({
   onIdentify,
   redirectBaseUrl,
   onAuthenticated,
+  shouldStayOnPage,
   beforeRedirect,
   assetBase,
 }: CreateOtpScreenOptions) {
@@ -182,7 +183,7 @@ export function createOtpScreen({
         // Stay-on-page mode (apps/tools): token is already stored above; just
         // close the modal and hand control back to the app — no redirect, no
         // reload, so the page/state the user was on is untouched.
-        if (onAuthenticated) {
+        if (onAuthenticated && (shouldStayOnPage?.() ?? true)) {
           setLoading(false);
           setOtp("");
           setScreen("register");

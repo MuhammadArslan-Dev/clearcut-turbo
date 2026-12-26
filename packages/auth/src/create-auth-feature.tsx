@@ -40,6 +40,8 @@ export interface CreateAuthFeatureConfig {
    * unused but still required by the type.
    */
   onAuthenticated?: AuthScreenDeps["onAuthenticated"];
+  /** See AuthScreenDeps.shouldStayOnPage: per-route gate for `onAuthenticated`. */
+  shouldStayOnPage?: AuthScreenDeps["shouldStayOnPage"];
   /** See AuthScreenDeps.beforeRedirect: awaited (max BEFORE_REDIRECT_MAX_MS) before the modal's OTP/Truecaller and
    * InlineAuthFlow redirects. Omitted = redirect immediately (blog). */
   beforeRedirect?: AuthScreenDeps["beforeRedirect"];
@@ -94,6 +96,7 @@ export function createAuthFeature(config: CreateAuthFeatureConfig) {
     onIdentify: config.onIdentify,
     redirectBaseUrl: config.redirectBaseUrl,
     onAuthenticated: config.onAuthenticated,
+    shouldStayOnPage: config.shouldStayOnPage,
     beforeRedirect: config.beforeRedirect,
     assetBase: config.assetBase,
   };
