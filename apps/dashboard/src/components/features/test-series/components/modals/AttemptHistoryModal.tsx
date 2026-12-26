@@ -312,7 +312,9 @@ const Footer = ({ retakeTest, close }: { retakeTest: () => void; close: () => vo
   const { get } = useQueryParams();
 
   const testType = get("testType");
-  const buttonText = testType === "chapter-tests" ? "Chapter Test" : testType === "full-length-papers" ? "Paper" : "Test";
+  // Short on purpose: "Re-attempt Chapter Test" did not fit next to "Go back" and broke onto two lines. The page
+  // behind the modal already says which kind of test this is.
+  const buttonText = testType === "full-length-papers" ? "Paper" : "Test";
 
   return (
     <div className="shrink-0 border-t border-gray-100 bg-white px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
