@@ -67,3 +67,10 @@ Decided with the user: use the browser's own PDF viewer (no pdf.js); levels or y
 - Frontend branch `feat/htet-teaching-url`: `HtetPdfActions` (3 buttons, desktop iframe, phone new tab), `HtetPdfViewer`, `lib/api/htetPyq.ts`, `lib/htetAuth.ts`, `shouldStayOnPage` gate in `@clearcut/auth`, path-aware config in `apps/landing/src/lib/auth.ts`, blocking first-paint script skips HTET Pyq paths.
 - Found in testing: the login modal opens with `useAuthStore().goToLogin()`, not the modal store (fixed).
 - Known limits: S3 objects are public (answer key not truly private until moved to a private bucket); Escape does not close the viewer while focus is inside the PDF; phone flow after OTP asks for one more tap on Answer key (a new tab opened without a tap is blocked).
+
+## Update (data-driven list, native viewer)
+
+- The list is built only from the backend `/api/v2/htet/pyq` data: all three level tabs always show, a level without files shows "Coming soon", years and subjects appear only when they have a file, and each row shows only the Paper, Solve and Sample buttons whose file exists. No hardcoded years or subjects.
+- The custom iframe viewer is gone. Paper and Sample are plain links that open the PDF in a new tab with the browser's own viewer. Solve needs the OTP login on the same page, then opens a 2 minute signed backend link (`file/key-link`) in a new tab.
+- `/{level}` opens on the newest year with files. A typed year for a level with no files redirects to that level.
+- Known limit: the S3 bucket is public, so the real file address is only hidden, not private, until the bucket is private.

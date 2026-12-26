@@ -45,7 +45,7 @@ export default function HtetArticlePage({ locale, article }: { locale: Locale; a
             {pick(copy.article.allDates, locale)}
           </Link>
           <Link
-            href={htetPyqPaths.list("level-3-pgt", 2025)}
+            href={htetPyqPaths.level("level-3-pgt")}
             className="py-2 font-semibold text-[var(--color-brand-accessible)]"
           >
             {pick(copy.article.papersLink, locale)}

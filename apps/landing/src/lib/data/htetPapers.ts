@@ -21,6 +21,8 @@ export const HTET_PAGES_PUBLISHED = false;
 export const HTET_PYQ_BASE = "/teaching/htet/Pyq-answer_key";
 
 export const htetPyqPaths = {
+  /** One level: opens on its latest year that has papers. */
+  level: (level: string) => `${HTET_PYQ_BASE}/${level}`,
   /** The answer-key information page (root of the family). */
   answerKey: HTET_PYQ_BASE,
   /** Papers of one level and year (list). */
@@ -71,48 +73,37 @@ export const HTET_LEVELS: readonly HtetLevel[] = [
   },
 ];
 
-export const HTET_YEARS: readonly number[] = [2026, 2025, 2024, 2023, 2022];
-
-/**
- * Levels whose PDFs (question paper, sample paper, answer key) are live from the backend (phase 186). Level 3 has
- * complete data. Add `level-1-prt` / `level-2-tgt` here once their files are filled in; nothing else changes.
- */
-export const HTET_PDF_LEVELS: readonly HtetLevelKey[] = ["level-3-pgt"];
-
 export type HtetSubject = { slug: string; name: L10n<string> };
 
-/** Sample subject list for Level 3. Levels 1 and 2 have one combined paper. */
-const LEVEL_3_SUBJECTS: readonly HtetSubject[] = [
-  { slug: "english", name: { en: "English", hi: "अंग्रेज़ी" } },
-  { slug: "hindi", name: { en: "Hindi", hi: "हिन्दी" } },
-  { slug: "sanskrit", name: { en: "Sanskrit", hi: "संस्कृत" } },
-  { slug: "mathematics", name: { en: "Mathematics", hi: "गणित" } },
-  { slug: "physics", name: { en: "Physics", hi: "भौतिक विज्ञान" } },
-  { slug: "chemistry", name: { en: "Chemistry", hi: "रसायन विज्ञान" } },
-  { slug: "biology", name: { en: "Biology", hi: "जीव विज्ञान" } },
-  { slug: "history", name: { en: "History", hi: "इतिहास" } },
-  { slug: "geography", name: { en: "Geography", hi: "भूगोल" } },
-  { slug: "political-science", name: { en: "Political Science", hi: "राजनीति विज्ञान" } },
-];
+/**
+ * Hindi names for subject slugs the backend sends (names come from the exam data, English only). This is only a
+ * translation lookup: which subjects and years exist is decided by the backend data, never by this list.
+ */
+const SUBJECT_NAMES_HI: Record<string, string> = {
+  english: "अंग्रेज़ी",
+  hindi: "हिन्दी",
+  sanskrit: "संस्कृत",
+  mathematics: "गणित",
+  physics: "भौतिक विज्ञान",
+  chemistry: "रसायन विज्ञान",
+  biology: "जीव विज्ञान",
+  history: "इतिहास",
+  geography: "भूगोल",
+  "political-science": "राजनीति विज्ञान",
+  "all-subjects": "सभी विषय (एक पेपर)",
+};
 
-const COMBINED_PAPER: readonly HtetSubject[] = [
-  { slug: "all-subjects", name: { en: "All subjects (one paper)", hi: "सभी विषय (एक पेपर)" } },
-];
+/** A subject as the backend describes it, with a Hindi name when we have one. */
+export function toSubject(slug: string, apiName: string): HtetSubject {
+  return { slug, name: { en: apiName, hi: SUBJECT_NAMES_HI[slug] ?? apiName } };
+}
 
 export function getLevel(key: string): HtetLevel | undefined {
   return HTET_LEVELS.find((level) => level.key === key);
 }
 
-export function getSubjects(level: HtetLevelKey): readonly HtetSubject[] {
-  return level === "level-3-pgt" ? LEVEL_3_SUBJECTS : COMBINED_PAPER;
-}
-
-export function getSubject(level: HtetLevelKey, slug: string): HtetSubject | undefined {
-  return getSubjects(level).find((subject) => subject.slug === slug);
-}
-
 export function isYear(value: string): boolean {
-  return HTET_YEARS.some((year) => String(year) === value);
+  return /^\d{4}$/.test(value);
 }
 
 // ─── Hub: key dates ────────────────────────────────────────────────────────
