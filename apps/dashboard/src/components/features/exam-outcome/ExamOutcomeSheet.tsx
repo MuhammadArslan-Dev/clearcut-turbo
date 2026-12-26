@@ -18,6 +18,14 @@ const OPTION_KEY: Record<ExamOutcome, string> = { pass: "pass", fail: "fail", aw
 const OPTION_ICON: Record<ExamOutcome, string> = { pass: "🎉", fail: "😔", awaited: "⏳", didnt_take: "📝" };
 
 /**
+ * Asks the learner has already closed or answered in this page load. The ask itself lives in the React Query
+ * cache for the whole session, but this component is unmounted and mounted again whenever the learner leaves
+ * Learn and comes back (or the setup flow hides it), and its own `closed` state started over each time, so the
+ * sheet came back after "Later" and even after Save. Module state survives that remount. It resets on a
+ * reload, which is when the server decides afresh (max 3 asks per exam, 3 days apart).
+ */
+const handledAsks = new Set<string>();
+/**
  * "How did your exam go?" (phase 159-1): one sheet on Learn once an exam the learner joined has taken place.
  * The server decides when to ask (max 3 times per exam, 3 days apart), so this just shows what it is given.
  * "Later" closes it with no request; the next ask comes from the server. Self-reported: it changes nothing else.
@@ -35,8 +43,13 @@ export default function ExamOutcomeSheet() {
   const [outcome, setOutcome] = useState<ExamOutcome | null>(null);
   const [marks, setMarks] = useState("");
 
-  const open = !!ask && !closed;
   if (!ask) return null;
+  const askKey = `${ask.exam.id}|${ask.exam_date}`;
+  const open = !closed && !handledAsks.has(askKey);
+  const dismiss = () => {
+    handledAsks.add(askKey);
+    setClosed(true);
+  };
 
   const withMarks = outcome === "pass" || outcome === "fail";
   const marksNumber = marks.trim() === "" ? undefined : Number(marks);
@@ -52,7 +65,7 @@ export default function ExamOutcomeSheet() {
       {
         onSuccess: () => {
           trackEvent("Exam Outcome Reported", { outcome, exam: examName, marks_given: sendMarks !== undefined });
-          setClosed(true);
+          dismiss();
         },
       },
     );
@@ -61,7 +74,7 @@ export default function ExamOutcomeSheet() {
   return (
     <AnimatePresence>
       {open && (
-        <Container isOpen={open} onClose={() => setClosed(true)} maxWidth={isMobile ? "max-w-full" : "max-w-[420px]"}>
+        <Container isOpen={open} onClose={() => dismiss()} maxWidth={isMobile ? "max-w-full" : "max-w-[420px]"}>
           <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={isMobile ? "flex max-h-[90dvh] flex-col" : "flex flex-col"}>
             <div className="sticky top-0 z-10 shrink-0 border-b border-[var(--border-gray-subtle)] bg-white px-4 pt-2 pb-3 md:px-5 md:pt-4 md:pb-3">
               {isMobile && <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-[var(--border-gray-subtle)]" />}
@@ -74,7 +87,7 @@ export default function ExamOutcomeSheet() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setClosed(true)}
+                  onClick={() => dismiss()}
                   aria-label={t("later")}
                   className="-mr-1.5 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-surface-gray-normal hover:bg-[var(--background-gray-subtle)]"
                 >
@@ -149,7 +162,7 @@ export default function ExamOutcomeSheet() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setClosed(true)}
+                  onClick={() => dismiss()}
                   className="cursor-pointer rounded-md px-4 py-2.5 body-medium !font-semibold text-surface-gray-muted"
                 >
                   {t("later")}
