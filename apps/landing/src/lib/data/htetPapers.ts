@@ -205,23 +205,12 @@ export const HTET_QUALIFYING_ARTICLE = {
 // ─── Answer key page ───────────────────────────────────────────────────────
 
 export const HTET_ANSWER_KEY = {
-  status: {
-    en: "Level 3 exam is on 26 December, Level 1 and 2 on 27 December. Keys will be added here after each exam.",
-    hi: "लेवल 3 की परीक्षा 26 दिसंबर को और लेवल 1 व 2 की 27 दिसंबर को है। हर परीक्षा के बाद आंसर की यहां जोड़ी जाएगी।",
-  },
-  byLevel: [
-    { level: "level-3-pgt" as const, when: { en: "26 Dec, 3:00–5:30 PM", hi: "26 दिसंबर, दोपहर 3:00–5:30" }, state: { en: "After exam", hi: "परीक्षा के बाद" } },
-    { level: "level-2-tgt" as const, when: { en: "27 Dec", hi: "27 दिसंबर" }, state: { en: "After exam", hi: "परीक्षा के बाद" } },
-    { level: "level-1-prt" as const, when: { en: "27 Dec", hi: "27 दिसंबर" }, state: { en: "After exam", hi: "परीक्षा के बाद" } },
-  ],
   dates: [
-    { label: { en: "Exam", hi: "परीक्षा" }, value: { en: "26–27 Dec 2026", hi: "26–27 दिसंबर 2026" } },
-    { label: { en: "Unofficial key", hi: "अनौपचारिक की" }, value: { en: "[date]", hi: "[तारीख]" } },
-    { label: { en: "Official key", hi: "आधिकारिक की" }, value: { en: "To be announced", hi: "घोषित होना बाकी" } },
-    { label: { en: "Objection window", hi: "आपत्ति की अवधि" }, value: { en: "To be announced", hi: "घोषित होना बाकी" } },
+    { label: { en: "Level 3 (PGT)", hi: "लेवल 3 (PGT)" }, value: { en: "26 Dec 2026, 3:00–5:30 PM", hi: "26 दिसंबर 2026, दोपहर 3:00–5:30" } },
+    { label: { en: "Level 1 and 2", hi: "लेवल 1 और 2" }, value: { en: "27 Dec 2026", hi: "27 दिसंबर 2026" } },
   ],
   steps: {
-    en: ["Note your booklet set code.", "Download the key for your level.", "Match your answers and count 1 mark each."],
-    hi: ["अपने बुकलेट का सेट कोड नोट करें।", "अपने लेवल की आंसर की डाउनलोड करें।", "अपने उत्तर मिलाएं और हर सही उत्तर का 1 अंक गिनें।"],
+    en: ["Note your booklet set code.", "Open the key for your level.", "Match your answers and count 1 mark each."],
+    hi: ["अपने बुकलेट का सेट कोड नोट करें।", "अपने लेवल की आंसर की खोलें।", "अपने उत्तर मिलाएं और हर सही उत्तर का 1 अंक गिनें।"],
   },
 } as const;
