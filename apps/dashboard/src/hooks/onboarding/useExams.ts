@@ -1,10 +1,14 @@
 "use client";
 import useSWR, { preload } from "swr";
 
+import { getAuthTokenClient } from "@/lib/auth-token-client";
 import { Exam } from "@/types/Exam";
 
+// Phase 184: the token lets the backend add Archived exams for the few preview phones. Without one (or with
+// an old one) the backend answers with the normal list, so this never fails a learner who is not on that list.
 const fetcher = async (url: string) => {
-    const res = await fetch(url);
+    const token = getAuthTokenClient();
+    const res = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
     if (!res.ok) throw new Error("Failed to fetch exams");
     return res.json();
 };
