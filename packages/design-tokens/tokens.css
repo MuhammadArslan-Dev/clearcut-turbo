@@ -205,6 +205,14 @@
 
   --color-background-gray-subtle: #f1f5fa;
 
+  /* Answer-option states (packages/ui option-card). Values taken verbatim from
+     apps/dashboard exam-report OptionCard, which hardcoded them, so moving that
+     card into the shared package changes no pixel. */
+  --color-option-correct-border: #15803d;
+  --color-option-correct-bg: #dcfce7;
+  --color-option-wrong-border: #b91c1c;
+  --color-option-wrong-bg: #fee2e2;
+
   --color-success: #00a251;
   --color-success-highlight: #008743;
   /* Alias of --color-success — same literal (#00a251). */
