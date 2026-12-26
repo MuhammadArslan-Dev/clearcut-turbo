@@ -6,6 +6,13 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* ================= Outline width =================
+     Thickness of the coloured outline on outlined buttons and on the ring pills / number circles
+     (packages/ui button.tsx and dashboard CounterCard). One value so a pill next to a button always
+     matches. 1.75px: a hair thinner than the old 2px, drawn inside as an inset shadow (an inset shadow is
+     not snapped to device pixels like a real border, so it stays this exact width at any zoom). */
+  --outline-width: 1.75px;
+
   /* ================= Hindi typography adjustment ================= */
   --hi-size-ratio: 0.96;
   --hi-line-height-ratio: 1.1;
