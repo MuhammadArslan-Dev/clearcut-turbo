@@ -12,6 +12,23 @@ import type { Locale } from "@/lib/i18n/config";
 
 export const HTET_PAGES_PUBLISHED = false;
 
+/**
+ * URL root of the PYQ + answer-key pages. Client-specified spelling (capital P,
+ * dash, underscore), so it is case-sensitive; every link, canonical, breadcrumb
+ * and redirect target must come from these helpers, never a typed string.
+ * The old /htet/answer-key and /htet/previous-year-papers/** 301 here (next.config.ts).
+ */
+export const HTET_PYQ_BASE = "/teaching/htet/Pyq-answer_key";
+
+export const htetPyqPaths = {
+  /** The answer-key information page (root of the family). */
+  answerKey: HTET_PYQ_BASE,
+  /** Papers of one level and year (list). */
+  list: (level: string, year: number | string) => `${HTET_PYQ_BASE}/${level}/${year}`,
+  /** One paper. */
+  paper: (level: string, subject: string, year: number | string) => `${HTET_PYQ_BASE}/${level}/${subject}/${year}`,
+} as const;
+
 /** Locales these pages are really translated into (hreflang + canonical). */
 export const HTET_PAPER_LOCALES: readonly Locale[] = ["en", "hi"];
 

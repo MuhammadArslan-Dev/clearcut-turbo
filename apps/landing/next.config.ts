@@ -2,6 +2,7 @@ import { NextConfig } from "next";
 import withBundleAnalyzer from "@next/bundle-analyzer";
 import createNextIntlPlugin from "next-intl/plugin";
 import { withSentryConfig } from "@sentry/nextjs";
+import { HTET_PYQ_BASE } from "./src/lib/data/htetPapers";
 
 const bundleAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -82,6 +83,15 @@ const config: NextConfig = {
       // which is the page that ranks — one URL for one tool.
       { source: "/resize-image", destination: "/tools/resizer", statusCode: 301 },
       { source: `/${locale}/resize-image`, destination: "/:locale/tools/resizer", statusCode: 301 },
+      // Phase 185: the new HTET PYQ / answer-key pages live under /teaching/htet
+      // (client-specified spelling, see HTET_PYQ_BASE in lib/data/htetPapers.ts).
+      // They were never indexed (noindex), the 301s only catch shared links.
+      // Wrong-case spellings of the root are fixed in proxy.ts: redirect sources
+      // match case-insensitively, so one here would loop on the exact spelling.
+      { source: "/htet/answer-key", destination: HTET_PYQ_BASE, statusCode: 301 },
+      { source: `/${locale}/htet/answer-key`, destination: `/:locale${HTET_PYQ_BASE}`, statusCode: 301 },
+      { source: "/htet/previous-year-papers/:path*", destination: `${HTET_PYQ_BASE}/:path*`, statusCode: 301 },
+      { source: `/${locale}/htet/previous-year-papers/:path*`, destination: `/:locale${HTET_PYQ_BASE}/:path*`, statusCode: 301 },
     ];
   },
 

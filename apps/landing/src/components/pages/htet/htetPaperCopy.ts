@@ -1,4 +1,4 @@
-import type { L10n } from "@/lib/data/htetPapers";
+import { htetPyqPaths, type L10n } from "@/lib/data/htetPapers";
 
 // Interface copy for the HTET hub / paper / answer-key / article pages (phase 185).
 // Page facts (dates, levels, subjects) live in lib/data/htetPapers.ts.
@@ -27,7 +27,7 @@ export const HTET_COPY = {
     chooseLevel: { en: "Choose your level", hi: "अपना लेवल चुनें" },
     latest: { en: "Latest articles", hi: "ताज़ा लेख" },
     links: [
-      { key: "papers", label: { en: "Previous year papers", hi: "पिछले वर्षों के पेपर" }, href: "/htet/previous-year-papers/level-3-pgt/2025" },
+      { key: "papers", label: { en: "Previous year papers", hi: "पिछले वर्षों के पेपर" }, href: htetPyqPaths.list("level-3-pgt", 2025) },
       { key: "form", label: { en: "Application form", hi: "आवेदन फॉर्म" }, href: "/htet#levels" },
       { key: "syllabus", label: { en: "Syllabus", hi: "सिलेबस" }, href: "/htet#levels" },
       { key: "cutoff", label: { en: "Cutoff marks", hi: "कटऑफ मार्क्स" }, href: "/htet/cutoff-marks" },

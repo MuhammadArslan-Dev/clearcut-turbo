@@ -17,7 +17,7 @@ function match(redirects: Redirect[], path: string): Redirect & { to: string } {
     const m = new RegExp(`^${pattern}$`).exec(path);
     if (!m) continue;
     let to = r.destination;
-    names.forEach((n, i) => (to = to.replace(`:${n}`, m[i + 1] ?? "")));
+    names.forEach((n, i) => (to = to.replace(`:${n}*`, m[i + 1] ?? "").replace(`:${n}`, m[i + 1] ?? "")));
     return { ...r, to };
   }
   throw new Error(`no redirect for ${path}`);
@@ -36,5 +36,21 @@ describe("landing redirects", () => {
     expect(match(redirects, "/exam/htet")).toMatchObject({ to: "/exam/htet-preparation", statusCode: 301 });
     expect(match(redirects, "/hi/exam/uppgt")).toMatchObject({ to: "/hi/exam/uppgt-preparation", statusCode: 301 });
     expect(() => match(redirects, "/exam/htet-preparation")).toThrow();
+  });
+
+  it("moves the HTET answer key and PYQ pages to /teaching/htet/Pyq-answer_key with a 301, per locale", () => {
+    expect(match(redirects, "/htet/answer-key")).toMatchObject({ to: "/teaching/htet/Pyq-answer_key", statusCode: 301 });
+    expect(match(redirects, "/hi/htet/answer-key")).toMatchObject({ to: "/hi/teaching/htet/Pyq-answer_key", statusCode: 301 });
+    expect(match(redirects, "/htet/previous-year-papers/level-3-pgt/history/2024")).toMatchObject({
+      to: "/teaching/htet/Pyq-answer_key/level-3-pgt/history/2024",
+      statusCode: 301,
+    });
+    expect(match(redirects, "/mr/htet/previous-year-papers/level-1-prt/2025")).toMatchObject({
+      to: "/mr/teaching/htet/Pyq-answer_key/level-1-prt/2025",
+    });
+    // The other /htet pages did not move.
+    for (const path of ["/htet", "/htet/age-limit", "/htet/cutoff-marks", "/htet/blog/exam-day-checklist"]) {
+      expect(() => match(redirects, path), path).toThrow();
+    }
   });
 });

@@ -5,14 +5,15 @@ import { routing } from "@/i18n/routing";
 import HtetPapersListPage from "@/components/pages/htet/HtetPapersListPage";
 import HtetPaperPage from "@/components/pages/htet/HtetPaperPage";
 import { HTET_COPY } from "@/components/pages/htet/htetPaperCopy";
-import { getLevel, getSubject, isYear, pick } from "@/lib/data/htetPapers";
+import { getLevel, htetPyqPaths, getSubject, isYear, pick } from "@/lib/data/htetPapers";
 import { htetPaperPageMetadata } from "@/lib/seo/htet-pages";
 import { toLocale } from "@/lib/i18n/config";
 
 export const dynamicParams = true;
 
-// /htet/previous-year-papers/{level}/{year}            -> papers of that year (list)
-// /htet/previous-year-papers/{level}/{subject}/{year}  -> one paper
+// {HTET_PYQ_BASE} = /teaching/htet/Pyq-answer_key
+// {HTET_PYQ_BASE}/{level}/{year}            -> papers of that year (list)
+// {HTET_PYQ_BASE}/{level}/{subject}/{year}  -> one paper
 // One catch-all because Next does not allow `[year]` and `[subject]` at the same depth.
 type Params = Promise<{ locale: string; level: string; parts: string[] }>;
 
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: { params: Params }) {
     return htetPaperPageMetadata({
       title: `${pick(HTET_COPY.list.title, l)} · ${pick(page.level.short, l)} ${page.year}`,
       description: pick(HTET_COPY.list.description, l),
-      path: `/htet/previous-year-papers/${page.level.key}/${page.year}`,
+      path: htetPyqPaths.list(page.level.key, page.year),
       locale,
       keywords: [`HTET ${page.level.short.en} previous year paper ${page.year}`, "HTET previous year papers"],
     });
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: { params: Params }) {
   return htetPaperPageMetadata({
     title: `${name} Question Paper & Answer Key PDF`,
     description: `${name} question paper with answer key and sample questions. Practise it as a timed mock test.`,
-    path: `/htet/previous-year-papers/${page.level.key}/${page.subject.slug}/${page.year}`,
+    path: htetPyqPaths.paper(page.level.key, page.subject.slug, page.year),
     locale,
     keywords: [`${name} question paper`, `${name} answer key`],
   });

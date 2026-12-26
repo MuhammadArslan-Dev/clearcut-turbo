@@ -1,14 +1,13 @@
 import type { Locale } from "@/lib/i18n/config";
-import { HTET_LEVELS, HTET_YEARS, getSubjects, pick, type HtetLevel } from "@/lib/data/htetPapers";
+import { htetPyqPaths, HTET_LEVELS, HTET_YEARS, getSubjects, pick, type HtetLevel } from "@/lib/data/htetPapers";
 import HtetShell from "./HtetShell";
 import { HTET_CARD_CLASS, MockTestBanner, PageIntro, PillLink } from "./HtetParts";
 import { HTET_COPY } from "./htetPaperCopy";
 
-// /htet/previous-year-papers/{level}/{year} — papers by level and year (design 2).
+// {HTET_PYQ_BASE}/{level}/{year} — papers by level and year (design 2).
 // The level and year pickers are real links (one URL each), not client state.
 export default function HtetPapersListPage({ locale, level, year }: { locale: Locale; level: HtetLevel; year: number }) {
   const copy = HTET_COPY;
-  const base = "/htet/previous-year-papers";
 
   return (
     <HtetShell
@@ -27,7 +26,7 @@ export default function HtetPapersListPage({ locale, level, year }: { locale: Lo
           {HTET_LEVELS.map((item) => (
             <PillLink
               key={item.key}
-              href={`${base}/${item.key}/${year}`}
+              href={htetPyqPaths.list(item.key, year)}
               variant={item.key === level.key ? "solid" : "outlined"}
               size="md"
             >
@@ -42,7 +41,7 @@ export default function HtetPapersListPage({ locale, level, year }: { locale: Lo
             {HTET_YEARS.map((item) => (
               <PillLink
                 key={item}
-                href={`${base}/${level.key}/${item}`}
+                href={htetPyqPaths.list(level.key, item)}
                 variant={item === year ? "solid" : "outlined"}
                 size="md"
               >
@@ -55,7 +54,7 @@ export default function HtetPapersListPage({ locale, level, year }: { locale: Lo
         <section className={`px-3 py-1 ${HTET_CARD_CLASS}`}>
           {getSubjects(level.key).map((subject) => {
             const name = pick(subject.name, locale);
-            const paperHref = `${base}/${level.key}/${subject.slug}/${year}`;
+            const paperHref = htetPyqPaths.paper(level.key, subject.slug, year);
             return (
               <div key={subject.slug} className="flex items-center gap-2 border-b border-border-gray-subtle py-2 last:border-b-0">
                 <b className="body-medium flex-1 !font-semibold text-text-gray-normal">{name}</b>

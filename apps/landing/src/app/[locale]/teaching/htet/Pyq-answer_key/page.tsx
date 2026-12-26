@@ -4,7 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import HtetAnswerKeyPage from "@/components/pages/htet/HtetAnswerKeyPage";
 import { HTET_COPY } from "@/components/pages/htet/htetPaperCopy";
-import { pick } from "@/lib/data/htetPapers";
+import { htetPyqPaths, pick } from "@/lib/data/htetPapers";
 import { htetPaperPageMetadata } from "@/lib/seo/htet-pages";
 import { toLocale } from "@/lib/i18n/config";
 
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return htetPaperPageMetadata({
     title: pick(HTET_COPY.key.title, l),
     description: pick(HTET_COPY.key.description, l),
-    path: "/htet/answer-key",
+    path: htetPyqPaths.answerKey,
     locale,
     keywords: ["HTET answer key 2026", "HTET answer key level 3"],
   });
