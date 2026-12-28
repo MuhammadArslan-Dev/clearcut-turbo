@@ -4,9 +4,9 @@
 **Repos:** BE (admin panel + `SectionalTestService`)
 **Branch:** backend `feat/chapter-test-limit` (not created yet)
 **Created / start date:** 2026-12-28
-**Status:** Not Started — plan written, waiting for the user's review
+**Status:** Built and tested 2026-12-28 on backend branch `feat/chapter-test-limit` (not committed, not deployed)
 
-> No implementation before the user approves this plan.
+> Plan approved by the user 2026-12-28 with the proposed answers (one global limit, empty = no limit, 1 to 500, existing tests kept).
 
 ## 1. Problem / objective
 `POST /api/v2/sectional-tests/generate/chapters` (`SectionalTestController::generateChapters` → `SectionalTestService::generateForChapters`) makes one test of 10 questions for every 10 questions in a chapter: `needed = floor(questions / 10)`. A chapter with 800 questions gets 80 tests. The admin must be able to set a maximum number of tests per chapter. A chapter with more questions than the limit allows stops at the limit; a chapter with fewer still gets only as many tests as it has questions for.
@@ -39,4 +39,6 @@
 
 ## 6. Verification
 Pest tests on sqlite/MySQL as the existing admin-settings tests; one real run of the generator against the local `clearcut` DB inside a transaction; Playwright check of the admin card (390px and desktop, validation messages, history entry).
-- **Not verified:** (fill in)
+- Done: `ChapterTestLimit` (setting `tests.chapter_limit`), `SettingsAdminService::saveChapterTestLimit`, tab **Tests** in `/admin/settings` (route `POST /admin/settings/chapter-test-limit`, note + confirm + audit history), `generateForChapters` caps at the limit and reports `tests_limit` / `capped` per chapter.
+- Tests: `tests/Feature/ChapterTestLimitTest.php` 11 pass (sqlite memory); the 5 existing admin settings test files still pass.
+- **Not verified:** the admin card in a real browser (admin login needs the local admin password), a run against the real `clearcut` DB, production.
