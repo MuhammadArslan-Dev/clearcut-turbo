@@ -120,6 +120,8 @@ declare const messages: {
     "yourPick": "Your pick",
     "hint": "Choose an answer to reveal your result and explanation.",
     "showExplanationResult": "Show Explanation & Result",
+    "loadingResult": "Loading...",
+    "loadError": "Couldn't load the result. Check your connection and tap again.",
     "answerExplanation": "Answer & Explanation",
     "correctExplanationTitle": "Correct Explanation",
     "incorrectExplanationTitle": "Incorrect Explanation",

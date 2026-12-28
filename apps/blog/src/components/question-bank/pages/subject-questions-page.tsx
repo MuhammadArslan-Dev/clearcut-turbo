@@ -7,7 +7,6 @@ import CourseCheckBadge from "@/components/ui/badge/course-check-badge";
 import CustomizableHeader from "@/components/customizable-header";
 import { unFormatSlug } from "@/utils/slugify";
 import { getBreadcrumbSchema } from "@/utils/google/get-breadcrumb-schema";
-import { getQuizSchema } from "@/utils/google/get-quiz-schema";
 import { notFound } from "next/navigation";
 import { permanentRedirect } from "@/i18n/navigation";
 import { AppLocale } from "@/types/components/language";
@@ -102,7 +101,6 @@ export default async function SubjectQuestionsPage({ params }: { params: Subject
       locale: locale as AppLocale,
     });
   }
-  const canonicalLevel = resolved?.kind === "ok" ? resolved.canonical.level : level_id;
 
   const examName = examNameParam?.toUpperCase() ?? "";
   const scope = await subjectScope(examNameParam, level_id, subject_id);
@@ -114,7 +112,6 @@ export default async function SubjectQuestionsPage({ params }: { params: Subject
     pageCopy(locale),
   ]);
   assertPageExists(page, loaded.total, loaded.ok);
-  const hindiPage = locale === "hi" && isHindiScopePage(loaded);
   const subjectLabel = subjectName(sectionInfo?.names, locale, unFormatSlug(subject_id ?? ""));
 
   // `state` is nullable on the backend (national exams like CTET have none).
@@ -140,14 +137,6 @@ export default async function SubjectQuestionsPage({ params }: { params: Subject
     { name: subjectLabel, url: subjectIdUrl },
   ];
   const breadcrumbLd = getBreadcrumbSchema(breadcrumbItems);
-  // In the language the page shows, at its canonical URL (/hi only for a Hindi page).
-  const quizLd = getQuizSchema({
-    questions: loaded.raw,
-    name: `${unFormatSlug(subject_id)} - ${examName} ${levelLabel(level_id ?? "")} Quiz`,
-    url: pagePath(`${localeOrigin(hindiPage ? "hi" : "en")}/${examNameParam}/${canonicalLevel}/subject/${subject_id}`, page),
-    courseLang: hindiPage ? "hi" : "en",
-  });
-
   // Every chapter of the subject (not just this page's), as before.
   const chapterPaths = index
     ? canonicalChapterPathMap(index, loaded.chapters.map((c) => c.slug))
@@ -156,7 +145,6 @@ export default async function SubjectQuestionsPage({ params }: { params: Subject
   return (
     <>
       {breadcrumbLd && <JsonLd data={breadcrumbLd} />}
-      {quizLd && <JsonLd data={quizLd} id="quiz-ld" />}
 
       <MainContainer maxWidth="max-w-[900px]" padding="py-4" className="space-y-5" bgColor="bg-transparent">
         <CustomBreadcrumbs isShow={true} items={breadcrumbItems} />

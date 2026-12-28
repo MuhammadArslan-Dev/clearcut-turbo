@@ -5,12 +5,17 @@ import { useTranslations } from "next-intl";
 import { Card } from "@clearcut/ui/card";
 import { Button } from "@clearcut/ui/button";
 import { cn } from "@clearcut/ui/utils";
-import { Lightbulb } from "lucide-react";
+import { ChevronDown, Lightbulb } from "lucide-react";
+import { clearToken, getToken } from "@clearcut/auth/token";
+import { useAuthStore } from "@/lib/auth";
+import { QUESTION_AUTH_EVENT, type AnswerPayload } from "@/lib/question-bank/answer-gate";
 import ReportMistake from "@/components/blog/assessment-question/report-mistake/report-mistake";
 import ShareQuestion from "@/components/blog/assessment-question/share-question/share-question";
-import { EXPLANATION_ATTR } from "@/lib/question-bank/dom-attrs";
 
 const OPTION_LABELS = ["", "A", "B", "C", "D"];
+
+// The one card that asked for a login and is waiting for it (module level: only one login modal can be open).
+let pendingQuestionId: number | null = null;
 
 /** Option text is plain text (not markdown), so it is passed as data. */
 export interface InteractionOption {
@@ -23,10 +28,13 @@ export interface InteractionOption {
 
 /**
  * The interactive part of a question card: picking an option and revealing
- * the result. Everything else — including the answer + explanation panel,
- * which this only opens/closes — is rendered on the server (see
- * question-card.tsx); this gets plain data only: option text/image, the
- * correct option and a short plain-text snippet for Share/Report.
+ * the result. The correct option and the explanation are not part of the page
+ * (phase 188): "Show Explanation & Result" needs a login. Logged in (a token
+ * is stored) it fetches them from /api/question-answer; logged out it opens
+ * the shared login modal and continues here after the OTP, without leaving the
+ * page (lib/auth.ts). Everything else is rendered on the server (see
+ * question-card.tsx); this gets plain data only: option text/image and a
+ * short plain-text snippet for Share/Report.
  *
  * Markup and colours are unchanged from the previous all-client card
  * (exact reveal colours from apps/dashboard's exam report, lettered 36×36
@@ -35,7 +43,7 @@ export interface InteractionOption {
 export default function QuestionInteraction({
   questionId,
   position,
-  correct,
+  locale,
   options,
   lazyImages,
   questionText,
@@ -44,7 +52,8 @@ export default function QuestionInteraction({
 }: {
   questionId: number;
   position: number;
-  correct: number;
+  /** Locale of the translation this card shows (picks the explanation language). */
+  locale: string;
   options: InteractionOption[];
   /** Off-screen cards' option images load lazily. */
   lazyImages: boolean;
@@ -56,38 +65,63 @@ export default function QuestionInteraction({
 }) {
   const t = useTranslations("QuestionCard");
   const [selectedOption, setSelectedOption] = React.useState<number | null>(null);
-  // Single disclosure state driving the correct/wrong feedback and the merged
-  // "answer + explanation" panel. Set true only by the "Show Explanation &
-  // Result" button, which appears once an option is picked. The panel's
-  // native <details> `open` is kept in sync both ways.
+  // `answer` is what the backend sent after login; `revealed` only says whether the panel/feedback is showing, so
+  // closing the panel keeps the pick and a second open needs no new request.
+  const [answer, setAnswer] = React.useState<AnswerPayload | null>(null);
   const [revealed, setRevealed] = React.useState(false);
-  const gridRef = React.useRef<HTMLDivElement>(null);
+  const [status, setStatus] = React.useState<"idle" | "loading" | "error">("idle");
+  const goToLogin = useAuthStore((state) => state.goToLogin);
+  const loadingRef = React.useRef(false);
+  const correct = answer?.correct ?? 0;
 
-  const panel = React.useCallback(
-    () => gridRef.current?.parentElement?.querySelector<HTMLDetailsElement>(`:scope > details[${EXPLANATION_ATTR}]`) ?? null,
-    [],
-  );
+  const load = React.useCallback(async () => {
+    if (loadingRef.current) return; // double tap
+    const token = getToken();
+    if (!token) {
+      pendingQuestionId = questionId;
+      goToLogin();
+      return;
+    }
+    loadingRef.current = true;
+    setStatus("loading");
+    try {
+      const res = await fetch(`/api/question-answer/${questionId}?locale=${encodeURIComponent(locale)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (res.status === 401) {
+        // Stale or revoked token: drop it and ask for the OTP once.
+        clearToken();
+        setStatus("idle");
+        pendingQuestionId = questionId;
+        goToLogin();
+        return;
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      setAnswer((await res.json()) as AnswerPayload);
+      setRevealed(true);
+      setStatus("idle");
+    } catch {
+      setStatus("error");
+    } finally {
+      loadingRef.current = false;
+    }
+  }, [questionId, locale, goToLogin]);
 
-  // Show/open the server-rendered panel when revealed (hidden until then).
+  // After a login on this page the learner stays here: open the result they asked for.
   React.useEffect(() => {
-    const details = panel();
-    if (!details) return;
-    details.classList.toggle("hidden", !revealed);
-    if (details.open !== revealed) details.open = revealed;
-  }, [revealed, panel]);
-
-  // Closing it via its own summary keeps the picked option but hides the result.
-  React.useEffect(() => {
-    const details = panel();
-    if (!details) return;
-    const onToggle = () => setRevealed(details.open);
-    details.addEventListener("toggle", onToggle);
-    return () => details.removeEventListener("toggle", onToggle);
-  }, [panel]);
+    const onAuthenticated = () => {
+      if (pendingQuestionId !== questionId) return;
+      pendingQuestionId = null;
+      void load();
+    };
+    window.addEventListener(QUESTION_AUTH_EVENT, onAuthenticated);
+    return () => window.removeEventListener(QUESTION_AUTH_EVENT, onAuthenticated);
+  }, [questionId, load]);
 
   return (
     <>
-      <OptionsGrid ref={gridRef} options={options} breakpoint="lg" className="gap-3" role="group" aria-label={t("optionsFor", { index: position })}>
+      <OptionsGrid options={options} breakpoint="lg" className="gap-3" role="group" aria-label={t("optionsFor", { index: position })}>
         {options.map(({ n, text, image, html }) => {
           const isCorrect = n === correct;
           const isSelected = n === selectedOption;
@@ -183,11 +217,73 @@ export default function QuestionInteraction({
               {t("hint")}
             </p>
           ) : (
-            <Button variant="solid" color="primary" size="md" onClick={() => setRevealed(true)}>
-              {t("showExplanationResult")}
-            </Button>
+            <div className="flex flex-col items-center gap-2">
+              <Button
+                variant="solid"
+                color="primary"
+                size="md"
+                disabled={status === "loading"}
+                onClick={() => (answer ? setRevealed(true) : void load())}
+              >
+                {status === "loading" ? t("loadingResult") : t("showExplanationResult")}
+              </Button>
+              {status === "error" && (
+                <p role="alert" className="body-small !font-normal text-[var(--color-answer-incorrect-border)]">
+                  {t("loadError")}
+                </p>
+              )}
+            </div>
           )}
         </div>
+      )}
+      {revealed && answer && (
+        <details open className="group rounded-lg bg-[var(--color-brand-dark-legacy)]/[3%] p-3">
+          <summary
+            className="cursor-pointer list-none flex items-center justify-between"
+            onClick={(e) => {
+              // Closing it keeps the picked option but hides the result, as before.
+              e.preventDefault();
+              setRevealed(false);
+            }}
+          >
+            <span className="heading-medium !font-semibold">{t("answerExplanation")}</span>
+            <ChevronDown
+              className="text-[var(--color-brand-dark-legacy)] rotate-180 transition-transform"
+              size={18}
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="mt-3 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="body-medium !font-semibold surface-text-gray-normal">{t("correctAnswer")}</span>
+              <span className="inline-flex items-center justify-center h-6 px-2 rounded-[6px] bg-[var(--color-brand-dark-legacy)]/[8%] text-[var(--color-brand-dark-legacy)] body-small !font-semibold">
+                {t("option", { label: OPTION_LABELS[correct] || "-" })}
+              </span>
+            </div>
+            {answer.explanationHtml && (
+              <div className="space-y-1">
+                {answer.incorrectHtml && (
+                  <p className="body-medium !font-semibold surface-text-gray-normal">{t("correctExplanationTitle")}</p>
+                )}
+                <div
+                  className="body-large !font-normal surface-text-gray-normal leading-7 markdown-content"
+                  dangerouslySetInnerHTML={{ __html: answer.explanationHtml }}
+                />
+              </div>
+            )}
+            {answer.incorrectHtml && (
+              <div className="space-y-1">
+                {answer.explanationHtml && (
+                  <p className="body-medium !font-semibold surface-text-gray-normal">{t("incorrectExplanationTitle")}</p>
+                )}
+                <div
+                  className="body-large !font-normal surface-text-gray-normal leading-7 markdown-content"
+                  dangerouslySetInnerHTML={{ __html: answer.incorrectHtml }}
+                />
+              </div>
+            )}
+          </div>
+        </details>
       )}
       {revealed && (
         <div className="flex flex-wrap justify-end gap-2 -mb-2">
