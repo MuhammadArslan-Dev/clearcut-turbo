@@ -7,7 +7,6 @@ import CustomizableHeader from "@/components/customizable-header";
 import CustomBreadcrumbs from "@/components/breadcrumbs/custom-breadcrumbs";
 import JsonLd from "@clearcut/ui/json-ld";
 import { getBreadcrumbSchema } from "@/utils/google/get-breadcrumb-schema";
-import { getQuizSchema } from "@/utils/google/get-quiz-schema";
 import { notFound } from "next/navigation";
 import { permanentRedirect } from "@/i18n/navigation";
 import { AppLocale } from "@/types/components/language";
@@ -105,7 +104,6 @@ export default async function ChapterQuestionsPage({ params }: { params: Chapter
 
   const [loaded, examInfo, t] = await dataPromise;
   assertPageExists(page, loaded.total, loaded.ok);
-  const hindiPage = locale === "hi" && isHindiScopePage(loaded);
   const chapterLabel = chapterName(loaded.raw, locale, unFormatSlug(chapter_name ?? ""));
 
   // `state` is nullable on the backend (national exams like CTET have none).
@@ -133,19 +131,9 @@ export default async function ChapterQuestionsPage({ params }: { params: Chapter
     { name: chapterLabel, url: chapterUrl },
   ];
   const breadcrumbLd = getBreadcrumbSchema(breadcrumbItems);
-  // Structured data describes this page's questions, in the language the
-  // page shows, at this page's canonical URL (/hi only for a Hindi page).
-  const quizLd = getQuizSchema({
-    questions: loaded.raw,
-    name: `${unFormatSlug(chapter_name)} - ${unFormatSlug(subject_id)} ${examName.toUpperCase()} ${levelLabel(level_id ?? "")} Quiz`,
-    url: pagePath(`${localeOrigin(hindiPage ? "hi" : "en")}/${examName}/${canonical.level}/subject/${canonical.subject}/${chapter_name}`, page),
-    courseLang: hindiPage ? "hi" : "en",
-  });
-
   return (
     <>
       {breadcrumbLd && <JsonLd data={breadcrumbLd} />}
-      {quizLd && <JsonLd data={quizLd} id="quiz-ld" />}
 
       <MainContainer maxWidth="max-w-[900px]" padding="py-4" className="space-y-5" bgColor="bg-transparent">
         <CustomBreadcrumbs isShow={true} items={breadcrumbItems} />

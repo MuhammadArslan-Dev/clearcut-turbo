@@ -14,11 +14,9 @@ import { generateLocaleMetadata } from "@/lib/seo/generateLocaleMetadata";
 import { yearPageLabels, levelLabel } from "@/lib/seo/year-title";
 import { localeOrigin, pageCopy, questionBankSeo } from "./page-copy";
 import { ALLOWED_EXAMS } from "@/lib/exams";
-import { getQuizSchema } from "@/utils/google/get-quiz-schema";
 import { loadExamInfo, loadYears } from "@/lib/question-bank/load";
 import { toExamYear, type QuestionScope } from "@/lib/question-bank/scope";
 import { isHindiScopePage, loadScopePage } from "@/lib/question-bank/scope-page";
-import { pagePath } from "@/lib/question-bank/pagination";
 import QuestionBankView, { localePath } from "../question-bank-view";
 import { assertPageExists, metadataPage, pageSeo, resolvePageParam } from "./page-param";
 
@@ -85,7 +83,6 @@ export default async function YearQuestionsPage({ params }: { params: YearParams
   if (index && !findLevel(index, level_id)) notFound();
   if (years && !years.some((y) => y.instance_id?.toUpperCase() === examYear)) notFound();
   assertPageExists(page, loaded.total, loaded.ok);
-  const hindiPage = locale === "hi" && isHindiScopePage(loaded);
 
   // `state` is nullable on the backend (national exams like CTET have none).
   const examState = examInfo?.state;
@@ -105,14 +102,6 @@ export default async function YearQuestionsPage({ params }: { params: YearParams
     { name: unFormatSlug(examYear.toUpperCase()), url: `${homeUrl}${ownPath}` },
   ];
   const breadcrumbLd = getBreadcrumbSchema(breadcrumbItems);
-  // In the language the page shows, at its canonical URL (/hi only for a Hindi page).
-  const quizLd = getQuizSchema({
-    questions: loaded.raw,
-    name: `${examName} Exam ${levelLabel(level_id ?? "")} ${unFormatSlug(examYear.toUpperCase())} Quiz`,
-    url: pagePath(`${localeOrigin(hindiPage ? "hi" : "en")}${ownPath}`, page),
-    courseLang: hindiPage ? "hi" : "en",
-  });
-
   const chapterPaths = index
     ? canonicalChapterPathMap(index, loaded.cards.map((c) => c.chapterSlug ?? ""))
     : undefined;
@@ -120,7 +109,6 @@ export default async function YearQuestionsPage({ params }: { params: YearParams
   return (
     <div>
       {breadcrumbLd && <JsonLd data={breadcrumbLd} />}
-      {quizLd && <JsonLd data={quizLd} id="quiz-ld" />}
 
       <MainContainer maxWidth="max-w-[900px]" padding="py-4" className="space-y-5" bgColor="bg-transparent">
         <div className="px-4">

@@ -14,6 +14,7 @@
 import { createAuthFeature } from "@clearcut/auth/create-auth-feature";
 
 import api from "@/api/axios";
+import { QUESTION_AUTH_EVENT, QUESTION_PAGE_PATH_SEGMENTS, isQuestionPagePath } from "@/lib/question-bank/answer-gate";
 import { logAmplitudeEvent, setUserId } from "@/services/analytics";
 
 const API_BASE =
@@ -21,15 +22,7 @@ const API_BASE =
 const REDIRECT_BASE_URL =
   process.env.NEXT_PUBLIC_FRONTEND_URL || "https://app.clearcutoff.in";
 
-export const {
-  AuthProvider,
-  useAuth,
-  AuthModal,
-  useAuthStore,
-  useAuthModal,
-  InlineAuthFlow,
-  authApi,
-} = createAuthFeature({
+const feature = createAuthFeature({
   apiClient: api,
   apiBaseUrl: API_BASE,
   redirectBaseUrl: REDIRECT_BASE_URL,
@@ -42,5 +35,16 @@ export const {
   // in? bounce to the dashboard app" effect (meant for a customer browsing
   // blog content) fires on every admin page too, making the panel
   // unreachable for any logged-in staff member.
-  skipRedirectPathSegments: ["/admin"],
+  skipRedirectPathSegments: ["/admin", ...QUESTION_PAGE_PATH_SEGMENTS],
+  // Question pages (phase 188): answer + explanation need a login, and logging in there keeps the learner on the
+  // page so the result opens right after the OTP. `shouldStayOnPage` is checked when a login succeeds; the mount-time
+  // "already logged in" redirect skips these paths above. Every other blog page still goes to the dashboard.
+  shouldStayOnPage: isQuestionPagePath,
+  onAuthenticated: (result) => {
+    // the login modal is driven by the auth store screen: "register" is its closed state (same as after an OTP)
+    feature.useAuthStore.getState().setScreen("register");
+    window.dispatchEvent(new CustomEvent(QUESTION_AUTH_EVENT, { detail: result }));
+  },
 });
+
+export const { AuthProvider, useAuth, AuthModal, useAuthStore, useAuthModal, InlineAuthFlow, authApi } = feature;
