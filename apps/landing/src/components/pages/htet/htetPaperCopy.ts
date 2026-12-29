@@ -1,4 +1,5 @@
-import { htetPyqPaths, type L10n } from "@/lib/data/htetPapers";
+import { htetPyqPaths, pick, type L10n } from "@/lib/data/htetPapers";
+import type { Locale } from "@/lib/i18n/config";
 
 // Interface copy for the HTET hub / paper / answer-key / article pages (phase 185).
 // Page facts (dates, levels, subjects) live in lib/data/htetPapers.ts.
@@ -34,10 +35,17 @@ export const HTET_COPY = {
     ],
   },
   list: {
-    title: { en: "HTET previous year papers by level and year", hi: "HTET पिछले वर्षों के पेपर, लेवल और साल के अनुसार" },
-    description: {
-      en: "HTET previous year question papers and answer keys, level by level and year by year.",
-      hi: "HTET के पिछले वर्षों के प्रश्न पत्र और आंसर की, लेवल और साल के अनुसार।",
+    // Search title and description of the list pages. Each names its level (and year), so no two pages share a
+    // description and the part that tells them apart comes first, before Google cuts the title.
+    levelTitle: { en: "HTET {level} previous year papers", hi: "HTET {level} पिछले वर्षों के पेपर" },
+    levelDescription: {
+      en: "HTET {level} question papers for every year, with answer keys where they are available. Practise each paper as a timed mock test.",
+      hi: "HTET {level} के हर साल के प्रश्न पत्र, जहां उपलब्ध हैं वहां आंसर की के साथ। हर पेपर को टाइमर वाले मॉक टेस्ट की तरह हल करें।",
+    },
+    yearTitle: { en: "HTET {level} {year} previous year papers", hi: "HTET {level} {year} पिछले वर्षों के पेपर" },
+    yearDescription: {
+      en: "HTET {level} {year} question papers, subject by subject. Open each paper as a PDF and practise it as a timed mock test.",
+      hi: "HTET {level} {year} के प्रश्न पत्र, विषय के अनुसार। हर पेपर PDF में खोलें और टाइमर वाले मॉक टेस्ट की तरह हल करें।",
     },
     h1: { en: "HTET previous year papers", hi: "HTET पिछले वर्षों के पेपर" },
     intro: {
@@ -105,5 +113,16 @@ export const HTET_COPY = {
     papersLink: { en: "HTET previous year papers ›", hi: "HTET पिछले वर्षों के पेपर ›" },
   },
 } satisfies Record<string, unknown>;
+
+type LevelShort = L10n<string>;
+
+/** Search title and description of a papers list page: one level, optionally one year. */
+export function htetListMeta(l: Locale, level: LevelShort, year?: number | null) {
+  const fill = (text: string) => text.replace("{level}", pick(level, l)).replace("{year}", String(year ?? ""));
+  const copy = HTET_COPY.list;
+  return year
+    ? { title: fill(pick(copy.yearTitle, l)), description: fill(pick(copy.yearDescription, l)) }
+    : { title: fill(pick(copy.levelTitle, l)), description: fill(pick(copy.levelDescription, l)) };
+}
 
 export type { L10n };

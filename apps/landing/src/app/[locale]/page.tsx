@@ -17,7 +17,8 @@ const organizationSchema = {
   name: "Clear Cutoff",
   alternateName: "ClearCutoff",
   url: "https://clearcutoff.in",
-  logo: "https://www.clearcutoff.in/icons/Logo-512x512.png",
+  // The bare domain, not www: every www URL answers with a 301 to it.
+  logo: "https://clearcutoff.in/icons/Logo-512x512.png",
   description:
     "Clear Cutoff helps you crack teaching exams like CTET, HTET, UPTET, REET, and HPTET with focused courses, PYQs, notes, and test series.",
   // Google's own Organization example puts telephone/email directly on the

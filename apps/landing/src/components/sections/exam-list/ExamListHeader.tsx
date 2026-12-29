@@ -34,10 +34,12 @@ const COPY: Record<Locale, { eyebrow: string; heading: React.ReactNode; descript
   },
 };
 
-export default function ExamListHeader() {
+/** `as` is the page's heading element: "h1" on /teaching (its only page), "h2" if it is ever placed under another hero. */
+export default function ExamListHeader({ as = "h2" }: { as?: "h1" | "h2" }) {
   const t = COPY[useLocale()];
   return (
     <HeaderBlock
+      as={as}
       eyebrow={{ text: t.eyebrow }}
       heading={{ text: t.heading }}
       description={{ text: t.description }}

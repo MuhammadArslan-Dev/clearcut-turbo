@@ -21,11 +21,13 @@ export default async function ExamListSection({
   active = true,
   data,
   locale = defaultLocale,
+  headingAs = "h2",
 }: {
   data?: Exam;
   bgColor?: string;
   active?: boolean;
   locale?: Locale;
+  headingAs?: "h1" | "h2";
 }) {
   if (!active) return null;
 
@@ -33,7 +35,7 @@ export default async function ExamListSection({
     <div className={clsx(bgColor)} style={{ background: bgColor }}>
       <Section padding="py-ym-section md:py-yd-section px-3" maxWidth="max-w-[1200px]" sectionId="exam-list-section">
         <div className="flex flex-col gap-12">
-          <ExamListHeader />
+          <ExamListHeader as={headingAs} />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,350px))] justify-center gap-6">
             {STATIC_EXAMS.filter((item) => item.status === "Active").map((item: Exam, index) => (
               <CourseCard

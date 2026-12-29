@@ -4,7 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import HtetPapersListPage from "@/components/pages/htet/HtetPapersListPage";
 import HtetPaperPage from "@/components/pages/htet/HtetPaperPage";
-import { HTET_COPY } from "@/components/pages/htet/htetPaperCopy";
+import { htetListMeta } from "@/components/pages/htet/htetPaperCopy";
 import { getLevel, htetPyqPaths, isYear, pick, toSubject } from "@/lib/data/htetPapers";
 import { htetPaperPageMetadata } from "@/lib/seo/htet-pages";
 import { toLocale } from "@/lib/i18n/config";
@@ -48,8 +48,7 @@ export async function generateMetadata({ params }: { params: Params }) {
 
   if (page.kind === "list") {
     return htetPaperPageMetadata({
-      title: `${pick(HTET_COPY.list.title, l)} · ${pick(page.level.short, l)} ${page.year}`,
-      description: pick(HTET_COPY.list.description, l),
+      ...htetListMeta(l, page.level.short, page.year),
       path: htetPyqPaths.list(page.level.key, page.year),
       locale,
       keywords: [`HTET ${page.level.short.en} previous year paper`, "HTET previous year papers"],
@@ -58,8 +57,10 @@ export async function generateMetadata({ params }: { params: Params }) {
   }
 
   const name = `HTET ${pick(page.level.short, l)} ${pick(page.subject.name, l)} ${page.year}`;
+  // The title drops a bracketed note from the subject name ("All subjects (one paper)"): it only made the title longer.
+  const titleName = name.replace(/\s*\([^)]*\)/g, "");
   return htetPaperPageMetadata({
-    title: `${name} ${page.files.key ? "Question Paper & Answer Key PDF" : "Question Paper PDF"}`,
+    title: `${titleName} ${page.files.key ? "Question Paper & Answer Key PDF" : "Question Paper PDF"}`,
     description: `${name} ${page.files.key ? "question paper with answer key" : "question paper"} as a PDF. Practise it as a timed mock test.`,
     path: htetPyqPaths.paper(page.level.key, page.subject.slug, page.year),
     locale,

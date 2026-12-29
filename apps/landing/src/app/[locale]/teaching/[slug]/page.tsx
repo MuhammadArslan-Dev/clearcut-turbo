@@ -5,6 +5,7 @@ import { courses, getCourse, isCourseVariantSlug } from "@/lib/data/courses";
 import { getExamBySlug } from "@/lib/data/staticExams";
 import JsonLd from "@clearcut/ui/json-ld";
 import { generateSeoMetadata, SITE_URL } from "@/lib/seo/metadata";
+import { courseSchema } from "@/lib/seo/course-schema";
 import FloatingButton from "@/components/global/FloatingButton";
 import { toLocale, type Locale } from "@/lib/i18n/config";
 
@@ -171,21 +172,17 @@ export default async function Course({ params }: Props) {
         />
 
         {exam && (
+          <JsonLd data={courseSchema({ slug, name: exam.short_name, description: exam.name, image: exam.logo_url })} />
+        )}
+        {/* HTET level pages (htet-level-1-prt ...) have no exam record, so build the Course from the slug.
+            Paid-traffic variants are noindex and get none. */}
+        {!exam && course && !isCourseVariantSlug(slug) && (
           <JsonLd
-            data={{
-              "@context": "https://schema.org",
-              "@type": "Course",
-              name: exam.short_name,
-              description: exam.name,
-              url: `https://clearcutoff.in/teaching/${slug}`,
-              image: exam.logo_url,
-              provider: {
-                "@type": "Organization",
-                name: "Clear Cutoff",
-                url: "https://clearcutoff.in",
-                sameAs: "https://clearcutoff.in",
-              },
-            }}
+            data={courseSchema({
+              slug,
+              name: humanizeSlug(slug),
+              description: META_COPY[resolvedLocale].genericDescription(humanizeSlug(slug)),
+            })}
           />
         )}
 
