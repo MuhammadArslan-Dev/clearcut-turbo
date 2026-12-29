@@ -23,7 +23,7 @@ const REDIRECT_BASE_URL =
 const SITE_NAME = "Clear Cutoff";
 const DESCRIPTION =
   "Clear Cutoff helps you crack teaching exams like CTET, HTET, UPTET with focused courses and test series.";
-const OG_IMAGE = "https://www.clearcutoff.in/icons/og-image.png";
+const OG_IMAGE = "https://clearcutoff.in/icons/og-image.png";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
