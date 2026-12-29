@@ -1,21 +1,36 @@
 import { MetadataRoute } from "next";
 
+// Shared by "*" and the AI search group: a crawler that matches a named group
+// ignores "*" completely, so these must be repeated or the named bots would be
+// allowed into the onboarding flow and the API.
+const NOT_FOR_CRAWLERS = [
+  "/teaching/*/questions",  // onboarding flow — not indexable content
+  "/account-delete",        // utility page
+  "/api/",                  // API routes
+  // No "/_next/" (phase 125): it blocked /_next/static CSS/JS, so
+  // Google rendered every landing page without its styles/scripts.
+];
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
-        disallow: [
-          "/teaching/*/questions",  // onboarding flow — not indexable content
-          "/account-delete",        // utility page
-          "/api/",                  // API routes
-          // No "/_next/" (phase 125): it blocked /_next/static CSS/JS, so
-          // Google rendered every landing page without its styles/scripts.
-        ],
+        disallow: NOT_FOR_CRAWLERS,
       },
       {
-        // Block AI training crawlers that don't respect content usage terms
+        // AI SEARCH crawlers: they only fetch pages so ChatGPT search and
+        // Perplexity can cite and link them as sources (OpenAI and Perplexity
+        // both recommend allowing them). They do not train models. Allowed so
+        // public pages (HTET cutoff, age limit, PYQ pages) can be cited.
+        // Training crawlers stay blocked in the group below.
+        userAgent: ["OAI-SearchBot", "PerplexityBot"],
+        allow: "/",
+        disallow: NOT_FOR_CRAWLERS,
+      },
+      {
+        // Block AI training crawlers (and ChatGPT-User) that don't respect content usage terms
         // from the paid exam-prep content, but explicitly carve out
         // /tools/* — the free, no-login calculator/resizer tools deployed
         // separately under apps/tools — since those pages exist specifically
@@ -30,13 +45,11 @@ export default function robots(): MetadataRoute.Robots {
         // indexable by everyone else.
         userAgent: [
           "GPTBot",
-          "OAI-SearchBot",
           "ChatGPT-User",
           "CCBot",
           "Google-Extended",
           "anthropic-ai",
           "ClaudeBot",
-          "PerplexityBot",
           "Bytespider",
         ],
         allow: ["/tools/", "/hi/tools/", "/mr/tools/"],
@@ -52,6 +65,5 @@ export default function robots(): MetadataRoute.Robots {
       // per-language, per-section sitemaps under /tools, /hi/tools and /mr/tools — see apps/tools/SEO.md.
       "https://clearcutoff.in/sitemap-tools.xml",
     ],
-    host: "https://clearcutoff.in",
   };
 }

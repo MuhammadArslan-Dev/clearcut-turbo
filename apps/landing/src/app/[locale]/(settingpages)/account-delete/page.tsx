@@ -89,9 +89,9 @@ export default async function ContactUsPage({ params }: { params: Promise<{ loca
           margin="custom"
           className="px-6 md:px-[210px] py-[32px]"
         >
-          <p className="heading-large !font-semibold surface-text-gray-normal">
+          <h1 className="heading-large !font-semibold surface-text-gray-normal">
             {"Clear Cutoff – Account & Data Deletion Request"}
-          </p>
+          </h1>
           <div
             className=" body-medium font-normal custom"
             dangerouslySetInnerHTML={{ __html: data }}

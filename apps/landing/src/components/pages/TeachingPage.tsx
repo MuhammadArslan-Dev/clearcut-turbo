@@ -5,7 +5,8 @@ import { Locale, defaultLocale } from "@/lib/i18n/config";
 
 export default function TeachingPage({ locale = defaultLocale }: { locale?: Locale }) {
   const sections = [
-    { type: "examList", bgColor: "#ffffff" },
+    // /teaching has no hero, so the exam list heading is its one <h1>.
+    { type: "examList", bgColor: "#ffffff", headingAs: "h1" },
     { type: "courseLogoCarousal", bgColor: "#f5f7fb", showButton: false },
     { type: "comparison", bgColor: "#ffffff" },
   ] satisfies Section[];

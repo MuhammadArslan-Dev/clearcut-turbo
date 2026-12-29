@@ -65,6 +65,14 @@ describe("landing sitemap", () => {
     }
   });
 
+  // Google ignores both fields, so they would only be invented numbers.
+  it("has no changefreq or priority", () => {
+    for (const entry of entries) {
+      expect(entry, entry.url).not.toHaveProperty("changeFrequency");
+      expect(entry, entry.url).not.toHaveProperty("priority");
+    }
+  });
+
   // Phase 136: genuine <lastmod> or none — only the HTET pages have one.
   it("gives lastModified only to pages with a genuine content date", () => {
     for (const entry of entries) {

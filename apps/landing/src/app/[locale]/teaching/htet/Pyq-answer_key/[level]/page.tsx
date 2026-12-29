@@ -3,8 +3,8 @@ import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import HtetPapersListPage from "@/components/pages/htet/HtetPapersListPage";
-import { HTET_COPY } from "@/components/pages/htet/htetPaperCopy";
-import { getLevel, htetPyqPaths, pick } from "@/lib/data/htetPapers";
+import { htetListMeta } from "@/components/pages/htet/htetPaperCopy";
+import { getLevel, htetPyqPaths } from "@/lib/data/htetPapers";
 import { htetPaperPageMetadata } from "@/lib/seo/htet-pages";
 import { toLocale } from "@/lib/i18n/config";
 import { catalogYears, getHtetCatalog } from "@/lib/api/htetPyq";
@@ -21,9 +21,9 @@ export async function generateMetadata({ params }: { params: Params }) {
   const l = toLocale(locale);
   // With papers: the same page as its newest year, so Google gets that one URL. Without: "Coming soon", not indexed.
   const latest = catalogYears(await getHtetCatalog(), found.key)[0];
+  // The same title and description as the newest-year page it points to (its canonical).
   return htetPaperPageMetadata({
-    title: `${pick(HTET_COPY.list.title, l)} · ${pick(found.short, l)}`,
-    description: pick(HTET_COPY.list.description, l),
+    ...htetListMeta(l, found.short, latest),
     path: latest ? htetPyqPaths.list(found.key, latest) : htetPyqPaths.level(found.key),
     locale,
     keywords: [`HTET ${found.short.en} previous year paper`, "HTET previous year papers"],
