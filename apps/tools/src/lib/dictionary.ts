@@ -295,6 +295,10 @@ const DICTIONARY = {
           description: "Preview exactly how the stamped photo will look, then download it instantly in full quality.",
         },
       ],
+      answers: [
+        { title: "How do you add your name and date to a photo?", body: "Upload your photo, type your name and pick the date. The tool prints both in block letters on a white strip at the bottom. Nothing is uploaded, it all runs in your browser." },
+        { title: "Passport photo with name and date", body: "Use a passport-size photo. The name and date go on a white strip at the bottom, which takes up about a fifth of the image height." },
+      ],
       featuresTitle: "Name & date stamping, done right",
       featuresLead: "Create exam-ready photos with your name and date printed on them in seconds, no editing skills needed.",
       features: [
@@ -620,6 +624,10 @@ const DICTIONARY = {
           description: "स्टैम्प की गई फ़ोटो कैसी दिखेगी यह पहले देखें, फिर उसे तुरंत पूरी क्वालिटी में डाउनलोड करें।",
         },
       ],
+      answers: [
+        { title: "फ़ोटो में नाम और तारीख कैसे जोड़ें?", body: "अपनी फ़ोटो अपलोड करें, नाम टाइप करें और तारीख चुनें। टूल दोनों को फ़ोटो के नीचे सफ़ेद पट्टी पर ब्लॉक अक्षरों में प्रिंट कर देता है। कुछ भी अपलोड नहीं होता, सब आपके ब्राउज़र में चलता है।" },
+        { title: "नाम और तारीख वाली पासपोर्ट फ़ोटो", body: "पासपोर्ट-साइज़ फ़ोटो इस्तेमाल करें। नाम और तारीख नीचे एक सफ़ेद पट्टी पर आती है, जो इमेज की ऊँचाई का लगभग पाँचवाँ हिस्सा लेती है।" },
+      ],
       featuresTitle: "सही तरीके से नाम और तारीख स्टैम्पिंग",
       featuresLead: "सेकंडों में अपने नाम और तारीख के साथ परीक्षा के लिए तैयार फ़ोटो बनाएं, किसी एडिटिंग स्किल की ज़रूरत नहीं।",
       features: [
@@ -944,6 +952,10 @@ const DICTIONARY = {
           title: "3. डाउनलोड करा",
           description: "स्टँप केलेला फोटो नक्की कसा दिसेल ते पहा, मग तो तात्काळ पूर्ण क्वालिटीमध्ये डाउनलोड करा.",
         },
+      ],
+      answers: [
+        { title: "फोटोमध्ये नाव आणि तारीख कशी जोडायची?", body: "तुमचा फोटो अपलोड करा, नाव टाइप करा आणि तारीख निवडा. टूल दोन्ही फोटोच्या खाली पांढऱ्या पट्टीवर ब्लॉक अक्षरांत छापते. काहीही अपलोड होत नाही, सगळे तुमच्या ब्राउझरमध्येच चालते." },
+        { title: "नाव आणि तारीख असलेला पासपोर्ट फोटो", body: "पासपोर्ट-साइज फोटो वापरा. नाव आणि तारीख खाली एका पांढऱ्या पट्टीवर येते, जी इमेजच्या उंचीचा सुमारे पाचवा भाग घेते." },
       ],
       featuresTitle: "नाव आणि तारीख स्टँपिंग, अगदी योग्य पद्धतीने",
       featuresLead: "काही सेकंदांत तुमचे नाव आणि तारीख छापलेले परीक्षेसाठी तयार फोटो तयार करा, एडिटिंग कौशल्याची गरज नाही.",

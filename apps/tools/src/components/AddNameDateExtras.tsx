@@ -137,6 +137,15 @@ export default function AddNameDateExtras({ locale = "en" }: { locale?: Locale }
         </div>
       </div>
 
+      <div className="max-w-[720px] mx-auto text-center flex flex-col gap-10 mt-16 md:mt-20 px-2">
+        {t.answers.map(({ title, body }) => (
+          <div key={title} className="flex flex-col gap-3">
+            <h2 className="heading-large !font-bold text-text-gray-normal">{title}</h2>
+            <p className="body-medium text-text-gray-muted">{body}</p>
+          </div>
+        ))}
+      </div>
+
       <div className="max-w-[1080px] mx-auto text-center flex flex-col items-center gap-3 mt-16 md:mt-20 px-2">
         <h2 className="heading-large !font-bold text-text-gray-normal">{t.featuresTitle}</h2>
         <p className="body-medium text-text-gray-muted mb-6 max-w-[620px]">{t.featuresLead}</p>
