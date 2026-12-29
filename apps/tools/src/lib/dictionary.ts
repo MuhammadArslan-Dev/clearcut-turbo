@@ -174,6 +174,11 @@ const DICTIONARY = {
       lead: (shortName: string, fullName: string) =>
         `Resize and compress your photo or signature to the ${shortName} (${fullName}) application-form requirements. Processed right in your browser, nothing is ever uploaded.`,
       specsTitle: (shortName: string) => `${shortName} photo & signature specifications`,
+      specsTitleSize: (shortName: string) => `${shortName} photo and signature size in pixels and KB`,
+      specsAnswer: (shortName: string, photo: { w: number; h: number; min: number; max: number }, signature: { w: number; h: number; min: number; max: number }) =>
+        `The ${shortName} photo is ${photo.w} × ${photo.h} px and ${photo.min} to ${photo.max} KB. The signature is ${signature.w} × ${signature.h} px and ${signature.min} to ${signature.max} KB. Choose Photo or Signature above and the tool resizes and compresses the file to match.`,
+      nameDateNoteBefore: (shortName: string) => `${shortName} wants your name and date printed at the bottom of the photo. Resize it here, then use `,
+      nameDateNoteAfter: " to print them.",
       specDocument: "Document",
       specFileSize: "File size",
       specPhoto: "Photo",
@@ -294,6 +299,10 @@ const DICTIONARY = {
           title: "3. Download",
           description: "Preview exactly how the stamped photo will look, then download it instantly in full quality.",
         },
+      ],
+      answers: [
+        { title: "How do you add your name and date to a photo?", body: "Upload your photo, type your name and pick the date. The tool prints both in block letters on a white strip at the bottom. Nothing is uploaded, it all runs in your browser." },
+        { title: "Passport photo with name and date", body: "Use a passport-size photo. The name and date go on a white strip at the bottom, which takes up about a fifth of the image height." },
       ],
       featuresTitle: "Name & date stamping, done right",
       featuresLead: "Create exam-ready photos with your name and date printed on them in seconds, no editing skills needed.",
@@ -502,6 +511,11 @@ const DICTIONARY = {
       lead: (shortName: string, fullName: string) =>
         `अपनी फ़ोटो या हस्ताक्षर को ${shortName} (${fullName}) आवेदन-फॉर्म की आवश्यकताओं के अनुसार रिसाइज़ और कंप्रेस करें। आपके ब्राउज़र में ही प्रोसेस होता है, कभी अपलोड नहीं होता।`,
       specsTitle: (shortName: string) => `${shortName} फ़ोटो और हस्ताक्षर विनिर्देश`,
+      specsTitleSize: (shortName: string) => `${shortName} फ़ोटो और हस्ताक्षर का साइज़, पिक्सल और KB में`,
+      specsAnswer: (shortName: string, photo: { w: number; h: number; min: number; max: number }, signature: { w: number; h: number; min: number; max: number }) =>
+        `${shortName} की फ़ोटो ${photo.w} × ${photo.h} px और ${photo.min} से ${photo.max} KB की होती है। हस्ताक्षर ${signature.w} × ${signature.h} px और ${signature.min} से ${signature.max} KB का होता है। ऊपर फ़ोटो या हस्ताक्षर चुनें, टूल फ़ाइल को इसी साइज़ में रिसाइज़ और कंप्रेस कर देता है।`,
+      nameDateNoteBefore: (shortName: string) => `${shortName} में फ़ोटो के नीचे नाम और तारीख प्रिंट होना ज़रूरी है। फ़ोटो यहाँ रिसाइज़ करें, फिर `,
+      nameDateNoteAfter: " टूल से उन्हें प्रिंट करें।",
       specDocument: "दस्तावेज़",
       specFileSize: "फ़ाइल साइज़",
       specPhoto: "फ़ोटो",
@@ -619,6 +633,10 @@ const DICTIONARY = {
           title: "3. डाउनलोड करें",
           description: "स्टैम्प की गई फ़ोटो कैसी दिखेगी यह पहले देखें, फिर उसे तुरंत पूरी क्वालिटी में डाउनलोड करें।",
         },
+      ],
+      answers: [
+        { title: "फ़ोटो में नाम और तारीख कैसे जोड़ें?", body: "अपनी फ़ोटो अपलोड करें, नाम टाइप करें और तारीख चुनें। टूल दोनों को फ़ोटो के नीचे सफ़ेद पट्टी पर ब्लॉक अक्षरों में प्रिंट कर देता है। कुछ भी अपलोड नहीं होता, सब आपके ब्राउज़र में चलता है।" },
+        { title: "नाम और तारीख वाली पासपोर्ट फ़ोटो", body: "पासपोर्ट-साइज़ फ़ोटो इस्तेमाल करें। नाम और तारीख नीचे एक सफ़ेद पट्टी पर आती है, जो इमेज की ऊँचाई का लगभग पाँचवाँ हिस्सा लेती है।" },
       ],
       featuresTitle: "सही तरीके से नाम और तारीख स्टैम्पिंग",
       featuresLead: "सेकंडों में अपने नाम और तारीख के साथ परीक्षा के लिए तैयार फ़ोटो बनाएं, किसी एडिटिंग स्किल की ज़रूरत नहीं।",
@@ -827,6 +845,11 @@ const DICTIONARY = {
       lead: (shortName: string, fullName: string) =>
         `तुमचा फोटो किंवा स्वाक्षरी ${shortName} (${fullName}) अर्ज फॉर्मच्या आवश्यकतांनुसार रिसाइज आणि कंप्रेस करा. तुमच्या ब्राउझरमध्येच प्रोसेस होते, काहीही अपलोड होत नाही.`,
       specsTitle: (shortName: string) => `${shortName} फोटो आणि स्वाक्षरी तपशील`,
+      specsTitleSize: (shortName: string) => `${shortName} फोटो आणि स्वाक्षरीचा साइज, पिक्सेल आणि KB मध्ये`,
+      specsAnswer: (shortName: string, photo: { w: number; h: number; min: number; max: number }, signature: { w: number; h: number; min: number; max: number }) =>
+        `${shortName} चा फोटो ${photo.w} × ${photo.h} px आणि ${photo.min} ते ${photo.max} KB असतो. स्वाक्षरी ${signature.w} × ${signature.h} px आणि ${signature.min} ते ${signature.max} KB ची असते. वर फोटो किंवा स्वाक्षरी निवडा, टूल फाइल याच साइझमध्ये रिसाइझ आणि कॉम्प्रेस करते.`,
+      nameDateNoteBefore: (shortName: string) => `${shortName} मध्ये फोटोच्या खाली नाव आणि तारीख छापलेली असणे आवश्यक आहे. फोटो इथे रिसाइझ करा, मग `,
+      nameDateNoteAfter: " टूलने ती छापा.",
       specDocument: "कागदपत्र",
       specFileSize: "फाइल आकार",
       specPhoto: "फोटो",
@@ -944,6 +967,10 @@ const DICTIONARY = {
           title: "3. डाउनलोड करा",
           description: "स्टँप केलेला फोटो नक्की कसा दिसेल ते पहा, मग तो तात्काळ पूर्ण क्वालिटीमध्ये डाउनलोड करा.",
         },
+      ],
+      answers: [
+        { title: "फोटोमध्ये नाव आणि तारीख कशी जोडायची?", body: "तुमचा फोटो अपलोड करा, नाव टाइप करा आणि तारीख निवडा. टूल दोन्ही फोटोच्या खाली पांढऱ्या पट्टीवर ब्लॉक अक्षरांत छापते. काहीही अपलोड होत नाही, सगळे तुमच्या ब्राउझरमध्येच चालते." },
+        { title: "नाव आणि तारीख असलेला पासपोर्ट फोटो", body: "पासपोर्ट-साइज फोटो वापरा. नाव आणि तारीख खाली एका पांढऱ्या पट्टीवर येते, जी इमेजच्या उंचीचा सुमारे पाचवा भाग घेते." },
       ],
       featuresTitle: "नाव आणि तारीख स्टँपिंग, अगदी योग्य पद्धतीने",
       featuresLead: "काही सेकंदांत तुमचे नाव आणि तारीख छापलेले परीक्षेसाठी तयार फोटो तयार करा, एडिटिंग कौशल्याची गरज नाही.",

@@ -5,7 +5,7 @@ import AddNameDateExtras from "@/components/AddNameDateExtras";
 
 const TITLE = "Add Name & Date to Photo Online - Free Tool | Clear Cutoff";
 const DESCRIPTION =
-  "Stamp your name and date in block letters at the bottom of your passport photo, the format SSC, Railways, and other government exams require. Instant preview, processed entirely in your browser.";
+  "Add your name and date to a photo online, free. Block letters on a white strip at the bottom, the format SSC and Railways ask for. Runs in your browser.";
 
 export const metadata: Metadata = buildMetadata({
   locale: "en",

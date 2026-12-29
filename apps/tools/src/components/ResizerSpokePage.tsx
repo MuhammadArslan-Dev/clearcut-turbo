@@ -124,6 +124,26 @@ export default function ResizerSpokePage({
   const showProblems = showsUploadProblems(exam, locale);
   const coursePath = coursePathFor(exam.slug);
   const specTable = <SpecTable documents={exam.documents} noMinimumDocs={exam.noMinimumDocs} locale={locale} />;
+  // Direct answer above the spec table ("{Exam} photo and signature size in
+  // pixels and KB"): only when the exam is exactly Photo + Signature, both
+  // uploaded, both with a full min-max KB range. Anything else (live photo,
+  // thumb/declaration docs, "up to X KB" exams) keeps the plain heading.
+  const photoDoc = exam.documents.find((d) => d.type === "photo");
+  const signatureDoc = exam.documents.find((d) => d.type === "signature");
+  const photoSpec = photoDoc?.mode === "upload" ? photoDoc.spec : undefined;
+  const signatureSpec = signatureDoc?.mode === "upload" ? signatureDoc.spec : undefined;
+  const sizeAnswer =
+    !hasExtraDocs && photoSpec && signatureSpec && !exam.noMinimumDocs?.length
+      ? t.specsAnswer(
+          exam.shortName,
+          { w: photoSpec.widthPx, h: photoSpec.heightPx, min: photoSpec.minKB, max: photoSpec.maxKB },
+          { w: signatureSpec.widthPx, h: signatureSpec.heightPx, min: signatureSpec.minKB, max: signatureSpec.maxKB },
+        )
+      : null;
+  // Exams whose official photo rule prints the name and date on the photo
+  // link to the Add Name & Date tool (data comes from the backend's
+  // officialRequirements, so no exam is listed by hand here).
+  const wantsNameDate = /name\s*(and|&)\s*date/i.test(officialRequirements?.photo.generalRequirements ?? "");
   const faqItems: AccordionItem[] = spokeFaqs(exam, locale).map(
     (faq, i) => ({
       id: `faq-${i}`,
@@ -190,8 +210,15 @@ export default function ResizerSpokePage({
         {!showProblems && (
           <div className="mt-16 md:mt-20 flex flex-col items-center gap-4">
             <h2 className="heading-large !font-bold text-text-gray-normal text-center">
-              {hasExtraDocs ? t.specsTitleDocs(exam.shortName) : t.specsTitle(exam.shortName)}
+              {hasExtraDocs
+                ? t.specsTitleDocs(exam.shortName)
+                : sizeAnswer
+                  ? t.specsTitleSize(exam.shortName)
+                  : t.specsTitle(exam.shortName)}
             </h2>
+            {sizeAnswer && (
+              <p className="body-medium text-text-gray-muted text-center max-w-[620px]">{sizeAnswer}</p>
+            )}
             {specTable}
             {template && <VerifiedSourcesNote sources={verifiedSources(exam)} locale={locale} />}
           </div>
@@ -199,6 +226,18 @@ export default function ResizerSpokePage({
 
         {officialRequirements && (
           <OfficialRequirements shortName={exam.shortName} data={officialRequirements} locale={locale} />
+        )}
+
+        {wantsNameDate && (
+          <div className="mt-8 text-center max-w-[620px] mx-auto">
+            <Text as="p" variant="body-medium" color="gray-muted">
+              {t.nameDateNoteBefore(exam.shortName)}
+              <LocaleLink locale={locale} href="/add-name-date" className="text-brand font-semibold">
+                {getDict(locale).moreTools.items.addNameDate.label}
+              </LocaleLink>
+              {t.nameDateNoteAfter}
+            </Text>
+          </div>
         )}
 
         <div className="mt-16 md:mt-20 max-w-[720px] mx-auto">
