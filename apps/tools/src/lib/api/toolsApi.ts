@@ -37,6 +37,7 @@ interface ApiToolExamListItem {
   exam: ApiExamRef;
   category: ApiCategoryRef | null;
   popular_rank?: number | null;
+  is_placeholder?: boolean;
 }
 
 interface ApiSpec {
@@ -449,6 +450,8 @@ async function loadAgeEligibilityData(): Promise<AgeEligibilityData> {
       specialRelaxations: data.specialRelaxations ?? [],
       importantNotes: data.importantNotes ?? [],
       faqs: data.faqs ?? [],
+      // A missing flag counts as unverified.
+      isPlaceholder: detail.is_placeholder !== false,
     });
   }
 

@@ -90,6 +90,14 @@ export const AGE_CALC_STRINGS = {
       `Note: This calculation uses the notification month/year you selected above. Official notification dates may vary slightly each year. Always refer to the official ${examShortName} notification.`,
     ageLimitsTableTitle: "Category-wise Age Limits Table",
     ageLimitsTableSubtitle: (examShortName: string) => `Official age boundaries and relaxation rules for ${examShortName}.`,
+    ageLimitAnswerTitle: (examShortName: string) => `What is the age limit for ${examShortName}?`,
+    ageLimitAnswer: (examShortName: string, rows: { label: string; minAge: number; maxAge: number | null }[]) => {
+      const [first, ...rest] = rows;
+      const upTo = (r: { maxAge: number | null }) => (r.maxAge === null ? "no upper limit" : `up to ${r.maxAge}`);
+      const head = first.maxAge === null ? `${first.minAge} years and above` : `${first.minAge} to ${first.maxAge} years`;
+      const tail = !rest.length ? "" : rest.every((r) => r.maxAge === null) ? " There is no upper limit for the other categories either." : ` Upper age for the other categories: ${rest.map((r) => `${r.label} ${upTo(r)}`).join(", ")}.`;
+      return `The ${examShortName} age limit for ${first.label} is ${head}.${tail} Use the calculator above to check your exact age.`;
+    },
     tableCategory: "Category",
     tableMinAge: "Min Age",
     tableMaxAge: "Max Age",
@@ -215,6 +223,14 @@ export const AGE_CALC_STRINGS = {
       `नोट: यह गणना ऊपर आपके द्वारा चुने गए नोटिफिकेशन माह/वर्ष पर आधारित है। आधिकारिक नोटिफिकेशन तारीख हर साल थोड़ी बदल सकती है। हमेशा आधिकारिक ${examShortName} नोटिफिकेशन देखें।`,
     ageLimitsTableTitle: "श्रेणी-वार आयु सीमा तालिका",
     ageLimitsTableSubtitle: (examShortName: string) => `${examShortName} के लिए आधिकारिक आयु सीमाएं और छूट नियम।`,
+    ageLimitAnswerTitle: (examShortName: string) => `${examShortName} की आयु सीमा क्या है?`,
+    ageLimitAnswer: (examShortName: string, rows: { label: string; minAge: number; maxAge: number | null }[]) => {
+      const [first, ...rest] = rows;
+      const upTo = (r: { maxAge: number | null }) => (r.maxAge === null ? "कोई ऊपरी सीमा नहीं" : `अधिकतम ${r.maxAge}`);
+      const head = first.maxAge === null ? `${first.minAge} वर्ष या उससे अधिक` : `${first.minAge} से ${first.maxAge} वर्ष`;
+      const tail = !rest.length ? "" : rest.every((r) => r.maxAge === null) ? " बाकी श्रेणियों के लिए भी कोई ऊपरी सीमा नहीं है।" : ` बाकी श्रेणियों की अधिकतम आयु: ${rest.map((r) => `${r.label} ${upTo(r)}`).join(", ")}।`;
+      return `${examShortName} की आयु सीमा ${first.label} के लिए ${head} है।${tail} अपनी सही उम्र ऊपर के कैलकुलेटर से जांचें।`;
+    },
     tableCategory: "श्रेणी",
     tableMinAge: "न्यूनतम आयु",
     tableMaxAge: "अधिकतम आयु",
@@ -337,6 +353,14 @@ export const AGE_CALC_STRINGS = {
       `टीप: ही गणना तुम्ही वर निवडलेल्या अधिसूचना महिना/वर्षावर आधारित आहे. अधिकृत अधिसूचना तारीख दरवर्षी थोडी बदलू शकते. नेहमी अधिकृत ${examShortName} अधिसूचना पहा.`,
     ageLimitsTableTitle: "श्रेणीनुसार वयोमर्यादा तक्ता",
     ageLimitsTableSubtitle: (examShortName: string) => `${examShortName} साठी अधिकृत वयोमर्यादा आणि सवलत नियम.`,
+    ageLimitAnswerTitle: (examShortName: string) => `${examShortName} ची वयोमर्यादा किती आहे?`,
+    ageLimitAnswer: (examShortName: string, rows: { label: string; minAge: number; maxAge: number | null }[]) => {
+      const [first, ...rest] = rows;
+      const upTo = (r: { maxAge: number | null }) => (r.maxAge === null ? "कमाल मर्यादा नाही" : `कमाल ${r.maxAge}`);
+      const head = first.maxAge === null ? `${first.minAge} वर्षे किंवा त्याहून अधिक` : `${first.minAge} ते ${first.maxAge} वर्षे`;
+      const tail = !rest.length ? "" : rest.every((r) => r.maxAge === null) ? " इतर श्रेणींसाठीही कमाल मर्यादा नाही." : ` इतर श्रेणींसाठी कमाल वय: ${rest.map((r) => `${r.label} ${upTo(r)}`).join(", ")}.`;
+      return `${examShortName} ची वयोमर्यादा ${first.label} साठी ${head} आहे.${tail} तुमचे अचूक वय वरील कॅल्क्युलेटरने तपासा.`;
+    },
     tableCategory: "श्रेणी",
     tableMinAge: "किमान वय",
     tableMaxAge: "कमाल वय",

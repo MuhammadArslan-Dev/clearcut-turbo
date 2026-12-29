@@ -54,6 +54,8 @@ export type AgeEligibilityExam = {
   specialRelaxations: string[];
   importantNotes: string[];
   faqs: { q: string; a: string }[];
+  /** Backend is_placeholder: template-generated limits, not verified against the notification. */
+  isPlaceholder: boolean;
 };
 
 export type AgeEligibilityData = {

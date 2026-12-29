@@ -38,6 +38,12 @@ export default function AgeEligibilityPage({
     content: faq.a,
   }));
 
+  // The direct answer repeats the table's figures as a statement, so it is
+  // shown only for exams whose limits the backend marks as verified.
+  const lead = exam.categories.find((c) => c.key === "general") ?? exam.categories[0];
+  const answerRows =
+    !exam.isPlaceholder && lead ? [lead, ...exam.categories.filter((c) => c !== lead)] : null;
+
   return (
     <>
       <SiteHeader locale={locale} tool="age-eligibility-calculator" />
@@ -60,10 +66,10 @@ export default function AgeEligibilityPage({
         {/* Category-wise Age Limits Table */}
         <section className="mt-16">
           <Text as="h2" variant="heading-large" weight="bold" color="gray-normal">
-            {t.ageLimitsTableTitle}
+            {answerRows ? t.ageLimitAnswerTitle(exam.shortName) : t.ageLimitsTableTitle}
           </Text>
           <Text as="p" variant="body-medium" color="gray-muted" className="mt-1 mb-4">
-            {t.ageLimitsTableSubtitle(exam.shortName)}
+            {answerRows ? t.ageLimitAnswer(exam.shortName, answerRows) : t.ageLimitsTableSubtitle(exam.shortName)}
           </Text>
 
           <div className="overflow-x-auto rounded-2xl border border-[var(--color-border-gray-subtle)]">
