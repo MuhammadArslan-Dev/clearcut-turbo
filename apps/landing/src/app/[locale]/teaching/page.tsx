@@ -6,7 +6,7 @@ import FloatingButton from "@/components/global/FloatingButton";
 import FooterWrap from "@/components/layout/FooterWrap";
 import JsonLd from "@clearcut/ui/json-ld";
 import { STATIC_EXAMS } from "@/lib/data/staticExams";
-import { toLocale } from "@/lib/i18n/config";
+import { toLocale, type Locale } from "@/lib/i18n/config";
 
 const breadcrumbSchema = {
   "@context": "https://schema.org",
@@ -62,13 +62,31 @@ function getCourseListSchema() {
 
 // /hi and /mr render a fully translated course list, so each locale is its
 // own canonical (not a duplicate of the English page).
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  return generateSeoMetadata({
+const META_COPY: Record<Locale, { title: string; description: string }> = {
+  en: {
     title: "All Teaching Exam Courses | Clear Cutoff",
-    locale: toLocale(locale),
     description:
       "Explore all teaching exam courses on Clear Cutoff — HTET, CTET, UPTET, REET, HPTET and more. Course content, test series, PYQs, and video lectures for every state TET exam.",
+  },
+  hi: {
+    title: "सभी टीचिंग एग्ज़ाम कोर्स | Clear Cutoff",
+    description:
+      "Clear Cutoff पर सभी टीचिंग एग्ज़ाम के कोर्स देखें: HTET, CTET, UPTET, REET, HPTET और अन्य। हर राज्य के TET के लिए कोर्स कंटेंट, टेस्ट सीरीज़, PYQs और वीडियो लेक्चर।",
+  },
+  mr: {
+    title: "सर्व टीचिंग परीक्षा कोर्सेस | Clear Cutoff",
+    description:
+      "Clear Cutoff वर सर्व टीचिंग परीक्षांचे कोर्सेस पहा: HTET, CTET, UPTET, REET, HPTET आणि इतर. प्रत्येक राज्याच्या TET साठी कोर्स कंटेंट, टेस्ट सिरीज, PYQs आणि व्हिडिओ लेक्चर्स.",
+  },
+};
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const copy = META_COPY[toLocale(locale)];
+  return generateSeoMetadata({
+    title: copy.title,
+    locale: toLocale(locale),
+    description: copy.description,
     url: "/teaching",
     keywords: [
       "CTET course",

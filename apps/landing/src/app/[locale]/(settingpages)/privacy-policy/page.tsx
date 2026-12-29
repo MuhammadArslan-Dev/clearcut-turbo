@@ -93,7 +93,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "https://www.clearcutoff.in/icons/og-image.png",
+        url: "https://clearcutoff.in/icons/og-image.png",
         width: 1200,
         height: 630,
         alt: "Clear Cutoff — Privacy Policy",

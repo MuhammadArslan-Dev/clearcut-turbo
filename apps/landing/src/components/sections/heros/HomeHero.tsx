@@ -67,7 +67,8 @@ export default function HomeHero({
             alt="User Image with pen and paper"
             width={320}
             height={320}
-           priority
+            priority
+            fetchPriority="high"
             sizes="(max-width: 768px) 80vw, 320px"
           />
         </div>

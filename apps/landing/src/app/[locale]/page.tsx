@@ -4,7 +4,7 @@ import LandingPage from "@/components/pages/LandingPage";
 import FloatingButton from "@/components/global/FloatingButton";
 import FooterWrap from "@/components/layout/FooterWrap";
 import { generateSeoMetadata } from "@/lib/seo/metadata";
-import { toLocale } from "@/lib/i18n/config";
+import { toLocale, type Locale } from "@/lib/i18n/config";
 import JsonLd from "@clearcut/ui/json-ld";
 
 // ── Make this page fully static + cacheable ──
@@ -106,12 +106,32 @@ const items = [
   { label: "faqs", href: "#faqs", id: "faqs-section" },
 ];
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  return generateSeoMetadata({
+// The page is fully translated on /hi and /mr and self-canonical there, so its title and description are too
+// (they used to be English on every locale).
+const META_COPY: Record<Locale, { title: string; description: string }> = {
+  en: {
     title: "Clear Cutoff — Crack HTET, CTET, UPTET & More",
     description:
       "Clear Cutoff helps you crack CTET, HTET, UPTET, REET, and HPTET with video lectures, PYQs, revision notes, and full-length test series — plus a refund guarantee.",
+  },
+  hi: {
+    title: "Clear Cutoff: HTET, CTET, UPTET और अन्य परीक्षाओं की तैयारी",
+    description:
+      "Clear Cutoff के साथ CTET, HTET, UPTET, REET और HPTET की तैयारी करें। वीडियो लेक्चर, पिछले वर्षों के पेपर, रिवीजन नोट्स और फुल-लेंथ टेस्ट सीरीज़, साथ में रिफंड गारंटी।",
+  },
+  mr: {
+    title: "Clear Cutoff: HTET, CTET, UPTET आणि इतर परीक्षांची तयारी",
+    description:
+      "Clear Cutoff सोबत CTET, HTET, UPTET, REET आणि HPTET ची तयारी करा. व्हिडिओ लेक्चर्स, मागील वर्षांचे पेपर, उजळणी नोट्स आणि फुल-लेंथ टेस्ट सिरीज, तसेच रिफंड गॅरंटी.",
+  },
+};
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const copy = META_COPY[toLocale(locale)];
+  return generateSeoMetadata({
+    title: copy.title,
+    description: copy.description,
     keywords: ["CTET", "HTET", "UPTET", "REET", "HPTET", "teaching exam preparation", "Clear Cutoff"],
     url: "/",
     locale: toLocale(locale),
