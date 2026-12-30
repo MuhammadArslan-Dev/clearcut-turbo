@@ -218,7 +218,14 @@
     }
   },
 
+  "examNotAttempted": {
+    "optionEn": "Not attempted",
+    "optionHi": "उत्तर नहीं देना चाहते",
+    "optionMr": "उत्तर द्यायचे नाही"
+  },
+
   "examSubmission": {
+    "blankDeduction": "{count, plural, one {# question is blank, marks will be deducted.} other {# questions are blank, marks will be deducted.}}",
     "title": "Are you sure you want to submit?",
     "description": "You can submit now or review questions. Answers are auto-saved.",
     "answeredProgress": "You have answered {answered} of {total} questions.",
@@ -273,7 +280,9 @@
     "legend": {
       "correct": "Correct",
       "incorrect": "Incorrect",
-      "skipped": "Skipped"
+      "skipped": "Skipped",
+      "notAttempted": "Not attempted",
+      "blank": "Blank"
     },
     "buttons": {
       "continueSeries": "Continue Test Series",

@@ -43,6 +43,7 @@ import { NibNote } from "@clearcut/motion/test/mini-test";
 import { SubmitOverlay } from "@/components/features/test-motion/SubmitOverlay";
 import { useMotionLang } from "@/components/features/test-motion/TestStartIntro";
 import { useExamSubmitStore } from "../store/useExamSubmitStore";
+import { toNotAttemptedLang, withNotAttemptedOption } from "../notAttempted";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateCutoffMeterQueries } from "@/components/features/preparation/hooks/useProgressCapabilities";
 
@@ -63,6 +64,7 @@ export default function MainContent({ examId }: { examId: string }) {
   const router = useRouter();
   const goToReport = useExamFinishNavigation();
   const tMotion = useTranslations("modals.examMotion");
+  const tNotAttempted = useTranslations("modals.examNotAttempted");
   const motionLang = useMotionLang();
   const submitPhase = useExamSubmitStore((s) => s.phase);
   const submitDone = useExamSubmitStore((s) => s.done);
@@ -226,6 +228,18 @@ export default function MainContent({ examId }: { examId: string }) {
   const question = ctx.currentQuestion;
   const section = ctx.currentSection;
   const translation = ctx.translation;
+
+  // CC-210: some exams (HSSC) add a fixed 5th row "Not attempted" after the question's own options. It comes from
+  // the exam setting, never from question data, and is worded in the language the question is shown in.
+  const notAttemptedLang = toNotAttemptedLang(translation?.locale ?? language);
+  const notAttemptedLabel = tNotAttempted(
+    notAttemptedLang === "hi" ? "optionHi" : notAttemptedLang === "mr" ? "optionMr" : "optionEn",
+  );
+  const shownOptions = withNotAttemptedOption(
+    translation?.options ?? [],
+    !!exam?.settings?.not_attempted_option,
+    notAttemptedLabel,
+  );
   const selectedOption = question?.user_option ?? null;
 
   // ===============================
@@ -545,8 +559,8 @@ export default function MainContent({ examId }: { examId: string }) {
                 </div>
               )}
 
-              <OptionsGrid options={translation?.options ?? []} breakpoint="lg" className="gap-3">
-                {translation?.options?.map((opt: any, index: number) => {
+              <OptionsGrid options={shownOptions} breakpoint="lg" className="gap-2">
+                {shownOptions.map((opt: any, index: number) => {
                   const value = String(index);
                   const isSelected = draftAnswer === value;
 
@@ -560,7 +574,7 @@ export default function MainContent({ examId }: { examId: string }) {
                       }}
                       mainContainer={{
                         borderwidth: 2,
-                        padding: "14px 16px",
+                        padding: "8px 12px",
                         bgcolor: isSelected ? "!bg-brand/9" : "",
                         bordercolor: isSelected ? "!border-brand" : "",
                       }}

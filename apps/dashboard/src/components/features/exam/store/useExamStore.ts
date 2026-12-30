@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 
 import { Exam, AttemptQuestion } from "../types/exam";
 import { pickTranslationLocale } from "@/utils/text/contentLocale";
+import { isNotAttemptedLocal } from "../notAttempted";
 
 /**
  * The server stores a saved answer as "1".."4" (the exam page sends index + 1), while the exam screen
@@ -46,6 +47,8 @@ interface SectionStats {
   review: number;
   visited: number;
   notVisited: number;
+  /** Questions where the learner picked the 5th option "Not attempted" (CC-210); a subset of `answered`. */
+  notAttempted: number;
 }
 
 // ===============================
@@ -417,6 +420,7 @@ export const useExamStore = create<ExamStore>()(
           review: 0,
           visited: 0,
           notVisited: 0,
+          notAttempted: 0,
         };
 
         if (!exam?.sections[sectionIndex]) return stats;
@@ -443,6 +447,7 @@ export const useExamStore = create<ExamStore>()(
           review: 0,
           visited: 0,
           notVisited: 0,
+          notAttempted: 0,
         };
 
         if (!exam) return stats;
@@ -454,7 +459,10 @@ export const useExamStore = create<ExamStore>()(
             if (q.visited) stats.visited++;
             else stats.notVisited++;
 
+            // A picked 5th option ("Not attempted", local index 4) counts as answered here, so the learner can
+            // move on and the navigator shows it as done; the result counts it separately.
             if (q.user_option) stats.answered++;
+            if (isNotAttemptedLocal(q.user_option)) stats.notAttempted++;
             if (q.marked_for_review) stats.review++;
           });
         });

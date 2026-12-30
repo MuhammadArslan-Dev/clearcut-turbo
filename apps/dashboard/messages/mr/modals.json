@@ -219,7 +219,14 @@
     }
   },
 
+  "examNotAttempted": {
+    "optionEn": "Not attempted",
+    "optionHi": "उत्तर नहीं देना चाहते",
+    "optionMr": "उत्तर द्यायचे नाही"
+  },
+
   "examSubmission": {
+    "blankDeduction": "{count} प्रश्न रिकामे आहेत, गुण वजा केले जातील.",
     "title": "तुम्हाला खरंच सबमिट करायचे आहे का?",
     "description": "तुम्ही आत्ता सबमिट करू शकता किंवा प्रश्न रिव्ह्यू करू शकता. उत्तरे ऑटो-सेव्ह होत आहेत.",
     "answeredProgress": "तुम्ही {total} पैकी {answered} प्रश्नांची उत्तरे दिली आहेत.",
@@ -274,7 +281,9 @@
     "legend": {
       "correct": "बरोबर",
       "incorrect": "चुकीचे",
-      "skipped": "सोडलेले"
+      "skipped": "सोडलेले",
+      "notAttempted": "उत्तर द्यायचे नाही",
+      "blank": "रिकामे"
     },
     "buttons": {
       "continueSeries": "टेस्ट सिरीज सुरू ठेवा",

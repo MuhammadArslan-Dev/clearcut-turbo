@@ -87,7 +87,14 @@
     }
   },
 
+  "examNotAttempted": {
+    "optionEn": "Not attempted",
+    "optionHi": "उत्तर नहीं देना चाहते",
+    "optionMr": "उत्तर द्यायचे नाही"
+  },
+
   "examSubmission": {
+    "blankDeduction": "{count} प्रश्न खाली हैं, अंक काटे जाएंगे।",
     "title": "क्या आप सच में सबमिट करना चाहते हैं?",
     "description": "आप अभी सबमिट कर सकते हैं या प्रश्न रिव्यू कर सकते हैं। आपके उत्तर ऑटो-सेव हो रहे हैं।",
     "answeredProgress": "आपने {total} में से {answered} प्रश्न अटेम्प्ट किए हैं।",
@@ -142,7 +149,9 @@
     "legend": {
       "correct": "सही",
       "incorrect": "गलत",
-      "skipped": "छोड़े गए"
+      "skipped": "छोड़े गए",
+      "notAttempted": "उत्तर नहीं देना चाहते",
+      "blank": "खाली"
     },
     "buttons": {
       "continueSeries": "टेस्ट सीरीज़ जारी रखें",

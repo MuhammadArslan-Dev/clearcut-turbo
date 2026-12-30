@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { CircleCheck, CircleMinus, CircleX, Clock, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleMinus, CircleX, Clock, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { NibMascot } from "@clearcut/motion/nibbu";
 import type { ResultData } from "@clearcut/motion/test/flow";
@@ -14,7 +14,8 @@ import Text from "@clearcut/ui/text";
  * scrolling on a laptop; on a phone the tiles go 2 x 2.
  */
 type Props = {
-  data: ResultData;
+  /** `notAttempted` (CC-210) is set only for an exam with the 5th option; then `skipped` is shown as "Blank". */
+  data: ResultData & { notAttempted?: number };
   /** Test-type badge text ("Sectional test"). */
   label: string;
   /** Whole test duration in minutes, for "24 min of 30 min". */
@@ -41,7 +42,10 @@ function ReportSummary({ data, label, totalMinutes }: Props) {
     y2: 100 + 92 * Math.sin(angle),
   };
 
-  const totalQ = data.correct + data.wrong + data.skipped;
+  const hasNotAttempted = data.notAttempted !== undefined;
+  const notAttempted = data.notAttempted ?? 0;
+  const blankLabel = hasNotAttempted ? t("legend.blank") : t("legend.skipped");
+  const totalQ = data.correct + data.wrong + data.skipped + notAttempted;
   const pct = (n: number) => (totalQ > 0 ? Math.round((n / totalQ) * 100) : 0);
   const minutes = data.timeTakenSec !== undefined ? Math.max(0, Math.round(data.timeTakenSec / 60)) : null;
 
@@ -100,10 +104,13 @@ function ReportSummary({ data, label, totalMinutes }: Props) {
       </div>
 
       {/* Stat tiles */}
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+      <div className={`grid grid-cols-2 gap-2 md:gap-3 ${hasNotAttempted ? "md:grid-cols-5" : "md:grid-cols-4"}`}>
         <Tile tone="success" icon={<CircleCheck size={18} aria-hidden="true" />} value={String(data.correct)} label={t("legend.correct")} />
         <Tile tone="danger" icon={<CircleX size={18} aria-hidden="true" />} value={String(data.wrong)} label={t("legend.incorrect")} />
-        <Tile tone="gray" icon={<CircleMinus size={18} aria-hidden="true" />} value={String(data.skipped)} label={t("legend.skipped")} />
+        <Tile tone="gray" icon={<CircleMinus size={18} aria-hidden="true" />} value={String(data.skipped)} label={blankLabel} />
+        {hasNotAttempted && (
+          <Tile tone="warning" icon={<CircleDashed size={18} aria-hidden="true" />} value={String(notAttempted)} label={t("legend.notAttempted")} />
+        )}
         {minutes !== null && (
           <Tile
             tone="blue"
@@ -124,11 +131,15 @@ function ReportSummary({ data, label, totalMinutes }: Props) {
             <Seg n={data.correct} total={totalQ} color="bg-[var(--icon-positive-subtle)]" text={`${pct(data.correct)}%`} />
             <Seg n={data.wrong} total={totalQ} color="bg-[var(--icon-negative-normal)]" text={`${pct(data.wrong)}%`} />
             <Seg n={data.skipped} total={totalQ} color="bg-[var(--icon-gray-disabled)]" text={`${pct(data.skipped)}%`} />
+            <Seg n={notAttempted} total={totalQ} color="bg-[var(--icon-notice-subtle)]" text={`${pct(notAttempted)}%`} />
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
             <Legend color="bg-[var(--icon-positive-subtle)]" text={`${t("legend.correct")}: ${pct(data.correct)}% (${data.correct})`} />
             <Legend color="bg-[var(--icon-negative-normal)]" text={`${t("legend.incorrect")}: ${pct(data.wrong)}% (${data.wrong})`} />
-            <Legend color="bg-[var(--icon-gray-disabled)]" text={`${t("legend.skipped")}: ${pct(data.skipped)}% (${data.skipped})`} />
+            <Legend color="bg-[var(--icon-gray-disabled)]" text={`${blankLabel}: ${pct(data.skipped)}% (${data.skipped})`} />
+            {hasNotAttempted && (
+              <Legend color="bg-[var(--icon-notice-subtle)]" text={`${t("legend.notAttempted")}: ${pct(notAttempted)}% (${notAttempted})`} />
+            )}
           </div>
         </div>
       )}
@@ -163,12 +174,13 @@ function ReportSummary({ data, label, totalMinutes }: Props) {
   );
 }
 
-type Tone = "success" | "danger" | "gray" | "blue";
+type Tone = "success" | "danger" | "gray" | "blue" | "warning";
 const TONE: Record<Tone, { box: string; fg: string }> = {
   success: { box: "bg-[var(--color-success-bg-soft)]", fg: "text-[var(--icon-positive-normal)]" },
   danger: { box: "bg-[var(--color-danger-bg-soft)]", fg: "text-[var(--icon-negative-normal)]" },
   gray: { box: "bg-[var(--color-gray-bg-soft)]", fg: "text-surface-gray-normal" },
   blue: { box: "bg-[var(--color-primary-bg-soft)]", fg: "text-brand" },
+  warning: { box: "bg-[color-mix(in_srgb,var(--icon-notice-subtle)_12%,white)]", fg: "text-[var(--icon-notice-normal)]" },
 };
 
 const Tile = ({ tone, icon, value, label }: { tone: Tone; icon: React.ReactNode; value: string; label: string }) => (

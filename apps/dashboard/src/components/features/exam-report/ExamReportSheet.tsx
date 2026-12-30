@@ -31,6 +31,7 @@ import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChi
 import { DrawerSheet } from "../Sheets/DrawerSheet";
 import { useBackHandler } from "@/hooks/Global/useBackHandler";
 import ReportSummary from "./ReportSummary";
+import { isNotAttemptedServer } from "../exam/notAttempted";
 import TestHabits from "./TestHabits";
 import { useTranslations } from "next-intl";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
@@ -134,7 +135,7 @@ export default function ExamReportSheet() {
   // have none of these, so they keep the old count view without a cutoff.
   const resultKind = exam?.type === "chapter" ? "chapter" : exam?.type === "sectional" ? "sectional" : "full";
   const scored = result?.max_marks != null;
-  const resultData = useMemo<ResultData | null>(() => {
+  const resultData = useMemo<(ResultData & { notAttempted?: number }) | null>(() => {
     const total = Number(result?.total_questions ?? 0);
     if (!exam || !total) return null;
     const used = Number(exam.time_used_seconds);
@@ -161,7 +162,10 @@ export default function ExamReportSheet() {
       cutoff: scored && result.cutoff != null ? Number(result.cutoff) : null,
       correct: Number(result?.correct ?? 0),
       wrong: Number(result?.wrong ?? 0),
+      // `unanswered` is Blank (nothing marked). Exams with the 5th option also report `not_attempted` (CC-210); for
+      // every other exam it stays undefined so the screen looks exactly as before.
       skipped: Number(result?.unanswered ?? 0),
+      notAttempted: exam?.settings?.not_attempted_option || Number(result?.not_attempted ?? 0) > 0 ? Number(result?.not_attempted ?? 0) : undefined,
       timeTakenSec,
       sections: bySection,
     };
@@ -499,12 +503,19 @@ const QuestionItem = React.memo(function QuestionItem({
                 className="!text-white !bg-[var(--icon-positive-subtle)] !border-[var(--icon-positive-subtle)] body-small !font-semibold"
                 label={t("legend.correct")}
               />
-            ) : data?.user_option !== null && data?.user_option !== undefined && Number(data?.is_correct) === 0 ? (
+            ) : data?.user_option !== null && data?.user_option !== undefined && data?.is_correct !== null && data?.is_correct !== undefined && Number(data?.is_correct) === 0 ? (
               <StatusChip
                 variant="outline"
                 tone="success"
                 className="!text-white !bg-[var(--icon-negative-normal)] !border-[var(--icon-negative-normal)] body-small !font-semibold"
                 label={t("legend.incorrect")}
+              />
+            ) : isNotAttemptedServer(data?.user_option) ? (
+              <StatusChip
+                variant="outline"
+                tone="success"
+                className="!text-white !bg-[var(--icon-notice-normal)] !border-[var(--icon-notice-normal)] body-small !font-semibold"
+                label={t("legend.notAttempted")}
               />
             ) : (
               <StatusChip
@@ -556,7 +567,7 @@ const QuestionItem = React.memo(function QuestionItem({
                     index={i}
                     value={opt}
                     correctOption={translation?.correct_option != null ? Number(translation.correct_option) - 1 : -1}
-                    userOption={data?.user_option !== null && data?.user_option !== undefined ? Number(data.user_option) - 1 : null}
+                    userOption={data?.user_option !== null && data?.user_option !== undefined && !isNotAttemptedServer(data.user_option) ? Number(data.user_option) - 1 : null}
                     isQuestionAnswered={data?.is_correct !== null && data?.is_correct !== undefined}
                   />
                 ))}
