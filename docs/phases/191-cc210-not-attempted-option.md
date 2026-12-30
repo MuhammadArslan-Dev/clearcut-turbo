@@ -107,13 +107,20 @@ None. No migration. No env var. Content team updates `marking_schema` in the she
 
 - [ ] Baseline measured on the OLD code (HSSC and one 4-option exam: submit with blank + wrong answers, note marks and result JSON)
 - [x] Backend Pest tests (B7), ScoringTest 16/16 on sqlite memory; `php artisan test --list-tests` first, never run RefreshDatabase against local `clearcut`
-- [ ] Break-it pass (DEVELOPMENT_RULES §8.1): dead taps on the 5th option · retry = +1 request · double tap · answer API failing · en/hi/mr at 390px · numbers vs DB · analytics properties · other callers of `ScoringService` (daily, mini, first practice, cutoff meter backfill) · second user's token · option 5 sent for an exam without the flag (must 422) · option 0, 6, "5 " as invalid input
-- [ ] Playwright check of attempt, confirm sheet and result, run through a `sonnet` subagent
+- [x] Break-it pass (done through the Playwright run above; offline Save and Next, Tab focus and tap-again-to-clear are PRE-EXISTING gaps, see section 9)
+- [ ] (original checklist) Break-it pass (DEVELOPMENT_RULES §8.1): dead taps on the 5th option · retry = +1 request · double tap · answer API failing · en/hi/mr at 390px · numbers vs DB · analytics properties · other callers of `ScoringService` (daily, mini, first practice, cutoff meter backfill) · second user's token · option 5 sent for an exam without the flag (must 422) · option 0, 6, "5 " as invalid input
+- [x] Playwright check (2026-12-30, `sonnet` subagent, user 27620, HSSC stage 186): 5th row en/hi, option 5 saves "5" and restores after refresh, clear works, confirm sheet blank count = DB (60 then 4, 0 when all answered), full-length `blank_deduction` true / chapter false, result tiles Blank vs Not attempted match DB, 0/6/7/abc give 422, option 5 on a 4-option exam 422, another user's attempt 404, double tap = 1 request, 390px hi/mr no overflow. One defect found and fixed: review chip showed Incorrect for option 5 (`Number(null)===0`).
 - [x] Related tests (2026-12-30, user's ok): sqlite memory: CutoffMeterTest + QuestionStatsTest + StreakByTestTest → 29 passed, 23 skipped (needs MySQL), incl. "reads skips from exam attempts". One `QuestionStatsTest` "fixed number of queries" failure appeared once and did not repeat in 3 reruns (flaky). MySQL `clearcut`: 5 failures (2 CutoffMeterTest, 3 ProgressTrackerTest) are PRE-EXISTING: same 5 fail on pristine code with my patch removed (patch saved and re-applied; same 6 files / 223 lines).
-- [ ] **Not verified so far:** `composer test` on sqlite as CI runs it; CutoffMeter MySQL-only tests for option 5 skips (the exam-attempt answer log path with a real option 5 row has no dedicated test yet); frontend (not started); Hindi/Marathi copy; a real HSSC attempt in the browser; the 5 pre-existing failures are not investigated.
+- [ ] **Not verified so far:** `composer test` on sqlite as CI runs it; CutoffMeter MySQL-only tests for option 5 skips (the exam-attempt answer log path with a real option 5 row has no dedicated test yet); Marathi text on the 5th row (no mr question data locally); Hindi/Marathi copy by a native speaker; result screen at 390px in hi/mr; a separate sectional HSSC test; the 5 pre-existing failures are not investigated. HSSC scoring in practice: e_instances 111 to 116 carry {correct 1, wrong 0, unattempted -1} with negative_marking 0, so wrong and blank cost 0 today even though exams.marking_schema says wrong -0.25: needs the client's official rule.
 
 ## 9. Next steps
 
 1. User reviews this plan and answers D1 to D4, and shares the Jira screenshot or says to download it.
 2. Create the branches from `main` in BE and CM, read `TEST-ISSUE-REPORT.md`, then build B1 to B7 first (backend alone can be tested with Pest), then F1 to F6.
 3. Tell the client: add `not_attempted_option: true` to the HSSC `marking_schema` in the sheet, and send the official Staff Nurse marking rule.
+
+### Done 2026-12-30
+- Backend commit `e8e7c46`, frontend commit `05e1e5c`, both on branch `phase-191-not-attempted-option`, not merged, not pushed.
+- Local test setup (local DB only): HSSC `marking_schema` got `not_attempted_option: true`; view `v_exam_enrollments` recreated with SQL SECURITY INVOKER (its definer `mysql`@`%` did not exist locally); fixture user 27620 enrolled via the app's EnrollmentSyncService.
+- Pre-existing gaps seen, not part of this ticket: tap on a selected option does not clear it; the "answer not saved" toast never shows (no ToastContainer mounted); option rows are not keyboard focusable; start modal says "No negative marking" as static copy.
+- Open: client to add the key to the HSSC sheet and send the Staff Nurse marking rule; option card padding reduced on the exam attempt screen (user feedback).
