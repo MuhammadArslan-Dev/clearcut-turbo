@@ -17,8 +17,7 @@ import QuestionExplanation from "./QuestionExplanation";
 
 import { motion } from "framer-motion";
 import Text from "@clearcut/ui/text";
-import { trackReportOpened, trackReportTab } from "@/lib/analytics/testFunnel";
-import TabSwitchInExamReport from "./TabSwitchInExamReport";
+import { trackReportOpened } from "@/lib/analytics/testFunnel";
 import SectionSwitchInExamReport from "./SectionSwitchInExamReport";
 import Image from "next/image";
 import clsx from "clsx";
@@ -31,49 +30,19 @@ import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChi
 import { DrawerSheet } from "../Sheets/DrawerSheet";
 import { useBackHandler } from "@/hooks/Global/useBackHandler";
 import ReportSummary from "./ReportSummary";
-import { isNotAttemptedServer } from "../exam/notAttempted";
-import TestHabits from "./TestHabits";
+import { isNotAttemptedServer, NOT_ATTEMPTED_LOCAL_INDEX, toNotAttemptedLang, withNotAttemptedOption } from "../exam/notAttempted";
 import { useTranslations } from "next-intl";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
 import OptionCard from "./OptionCard";
 import type { ResultData } from "@clearcut/motion/test/flow";
-import type { TestScoring } from "@/lib/api/scoring";
 
 export default function ExamReportSheet() {
   const { isOpen, examId, closeModal, stack } = useExamModalStore();
-  const [activeTab, setActiveTab] = useState("summary");
   const [language, setLanguage] = useState("hi");
   const isMobile = useIsMobile();
   const t = useTranslations("modals.performanceReport");
   const tMotion = useTranslations("modals.examMotion");
-
-  const tabNames = useMemo(() => {
-    return [
-      {
-        id: "summary",
-        label: (
-          <div className="flex flex-col">
-            <span className="heading-small ">{t("tabs.summary")}</span>
-            <span className="body-xsmall !font-normal">
-              {t("tabs.summarySubtitle")}
-            </span>
-          </div>
-        ),
-      },
-      {
-        id: "analysis",
-        label: (
-          <div className="flex flex-col">
-            <span className="heading-small ">{t("tabs.analysis")}</span>
-            <span className="body-xsmall !font-normal">
-              {t("tabs.analysisSubtitle")}
-            </span>
-          </div>
-        ),
-      },
-    ];
-  }, [t]);
 
   const { isLoading, isError } = useGetExamReport({
     examId: examId!,
@@ -90,9 +59,6 @@ export default function ExamReportSheet() {
     // once per opening
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reportOpen, examId, reportExamLoaded]);
-  useEffect(() => {
-    if (reportOpen && examId != null) trackReportTab(String(examId), activeTab);
-  }, [reportOpen, activeTab, examId]);
 
   const result = useMemo(() => exam?.result || {}, [exam]);
 
@@ -103,9 +69,6 @@ export default function ExamReportSheet() {
     [currentSection],
   );
 
-
-  // Every section's questions in paper order: the habits look at the whole test, not the section on screen.
-  const allQuestions = useMemo(() => sections.flatMap((s: any) => s.questions ?? []), [sections]);
 
   const hasMultipleTranslations = useMemo(
     () => questions.some((q: any) => (q?.question?.translations?.length ?? 0) > 1),
@@ -127,7 +90,7 @@ export default function ExamReportSheet() {
 
   // The footer slides away with the scroll and comes back by the same amount; the header stays and the tabs are sticky
   // under it (user request 2026-12-12).
-  const bars = useScrollHideBars(isOpen && active === "exam-report" && !isLoading, `${activeTab}:${sectionIndex}`);
+  const bars = useScrollHideBars(isOpen && active === "exam-report" && !isLoading, `${sectionIndex}`);
 
   // Data for the Summary tab (ReportSummary, redesign 2026-12-11). Chapter test = the "topic"
   // result, sectional + full = the "full" result (per-section marks). Marks, max marks, cutoff and section marks come
@@ -141,21 +104,6 @@ export default function ExamReportSheet() {
     const used = Number(exam.time_used_seconds);
     const minutes = Number(result?.time);
     const timeTakenSec = used > 0 ? used : minutes > 0 ? Math.round(minutes * 60) : undefined;
-    const serverSections: TestScoring["sections"] = Array.isArray(result?.sections) ? result.sections : [];
-    const bySection =
-      resultKind !== "chapter" && sections.length > 1
-        ? sections.map((s: { section_id?: number; section?: { id?: number; name?: string }; questions?: { is_correct?: unknown }[] }) => {
-            const id = Number(s.section_id ?? s.section?.id);
-            const fromServer = scored ? serverSections.find((x) => Number(x.section_id) === id) : undefined;
-            return fromServer
-              ? { name: s.section?.name ?? "", score: Number(fromServer.marks), max: Number(fromServer.max_marks) }
-              : {
-                  name: s.section?.name ?? "",
-                  score: (s.questions ?? []).filter((q) => Number(q?.is_correct) === 1).length,
-                  max: (s.questions ?? []).length,
-                };
-          })
-        : undefined;
     return {
       score: scored ? Number(result.marks) : Number(result?.correct ?? 0),
       maxScore: scored ? Number(result.max_marks) : total,
@@ -167,9 +115,8 @@ export default function ExamReportSheet() {
       skipped: Number(result?.unanswered ?? 0),
       notAttempted: exam?.settings?.not_attempted_option || Number(result?.not_attempted ?? 0) > 0 ? Number(result?.not_attempted ?? 0) : undefined,
       timeTakenSec,
-      sections: bySection,
     };
-  }, [exam, result, sections, resultKind, scored]);
+  }, [exam, result, resultKind, scored]);
 
   // Moved below every hook in this component (see git history/blame if this
   // looks odd) — an early return here BEFORE the hooks that used to follow
@@ -247,56 +194,38 @@ export default function ExamReportSheet() {
                 }}
               >
                 <div aria-hidden="true" className="shrink-0" style={{ height: "var(--hdr-h, 0px)", marginBottom: "-0.5rem" }} />
-                {/* Summary / Analysis tabs (+ section switch) stay frozen right under the header while the list scrolls. */}
-                <div className="sticky z-[5] flex flex-col bg-white" style={{ top: "var(--hdr-h, 0px)" }}>
-                  <div className="px-3 ">
-                    <TabSwitchInExamReport
-                      list={tabNames!}
-                      activeTab={activeTab}
-                      onChange={setActiveTab}
+                {/* One scroll: the summary first, the question-by-question analysis right below it (no tabs). */}
+                {resultData && (
+                  <>
+                    <ReportSummary
+                      data={resultData}
+                      label={tMotion(resultKind)}
+                      totalMinutes={Number(exam?.total_duration_seconds) > 0 ? Number(exam?.total_duration_seconds) / 60 : null}
                     />
+                  </>
+                )}
+
+                <div className="w-full flex flex-col bg-white">
+                  <div className="px-4 pt-1 pb-2 md:px-6">
+                    <span className="heading-small">{t("tabs.analysis")}</span>
                   </div>
-
-                  {activeTab === "analysis" && sections.length > 1 ? (
-                    <SectionSwitchInExamReport />
-                  ) : (
-                    <div className="w-full h-1 bg-[var(--color-brand-dark)]" />
-                  )}
-                </div>
-                <div className="w-full"></div>
-                <div>
-                  {activeTab === "summary" && (
-                    resultData && (
-                      <>
-                        <ReportSummary
-                          data={resultData}
-                          label={tMotion(resultKind)}
-                          totalMinutes={Number(exam?.total_duration_seconds) > 0 ? Number(exam?.total_duration_seconds) / 60 : null}
-                        />
-                        <div className="px-4 pb-4 md:px-6">
-                          <TestHabits questions={allQuestions} />
-                        </div>
-                      </>
-                    )
-                  )}
-
-                  {activeTab === "analysis" && (
-                    <div className="w-full flex flex-col gap-3 bg-white">
-                      {/* Question list */}
-                      <div className="flex flex-col gap-2">
-                        {questions?.map((q: any, index: number) => (
-                          <QuestionItem
-                            key={q.id}
-                            language={language}
-                            index={index}
-                            total={questions.length || 0}
-                            data={q}
-                            onStartLearning={() => { }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* The section switch sticks under the header only while the analysis is on screen. */}
+                  <div className="sticky z-[5] flex flex-col bg-white" style={{ top: "var(--hdr-h, 0px)" }}>
+                    {sections.length > 1 ? <SectionSwitchInExamReport /> : <div className="w-full h-1 bg-[var(--color-brand-dark)]" />}
+                  </div>
+                  <div className="flex flex-col gap-2 pt-2">
+                    {questions?.map((q: any, index: number) => (
+                      <QuestionItem
+                        key={q.id}
+                        language={language}
+                        index={index}
+                        total={questions.length || 0}
+                        data={q}
+                        notAttemptedOption={!!exam?.settings?.not_attempted_option}
+                        onStartLearning={() => { }}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -397,15 +326,19 @@ const QuestionItem = React.memo(function QuestionItem({
   data,
   onStartLearning,
   language,
+  notAttemptedOption,
 }: {
   index: number;
   total: number;
   data: AttemptQuestion;
   onStartLearning: () => void;
   language: string;
+  /** Exam-level switch (CC-210): add the fixed 5th "Not attempted" row under the options. */
+  notAttemptedOption: boolean;
 }) {
   const t2 = useTranslations("");
   const t = useTranslations("modals.performanceReport");
+  const tNotAttempted = useTranslations("modals.examNotAttempted");
 
   const [isOpen, setIsOpen] = useState(() => index === 0);
   const [isExplanation, setIsExplanation] = useState(false);
@@ -435,6 +368,14 @@ const QuestionItem = React.memo(function QuestionItem({
         ? question?.translations.find((t: any) => t.locale === lang)
         : question?.translations[0],
     [data, lang, currentSection],
+  );
+
+  // The 5th row reads in the language of the question text being shown (same rule as the attempt screen).
+  const notAttemptedLang = toNotAttemptedLang(translation?.locale ?? lang);
+  const shownOptions = withNotAttemptedOption(
+    translation?.options ?? [],
+    notAttemptedOption,
+    notAttemptedLang === "hi" ? tNotAttempted("optionHi") : notAttemptedLang === "mr" ? tNotAttempted("optionMr") : tNotAttempted("optionEn"),
   );
   return (
     <div className={clsx("flex flex-col  w-full justify-between gap-2")}>
@@ -560,8 +501,8 @@ const QuestionItem = React.memo(function QuestionItem({
               {/* Options — tapping one opens the answer + explanation, the
                   same panel as the button below (CC-102 dead taps; same
                   rule as CC-105's PreviousModal/ExamInstanceModal). */}
-              <OptionsGrid options={translation?.options ?? []} breakpoint="md" className="gap-3" onClick={() => setIsExplanation(true)}>
-                {translation?.options.map((opt: any, i: number) => (
+              <OptionsGrid options={shownOptions} breakpoint="md" className="gap-3" onClick={() => setIsExplanation(true)}>
+                {shownOptions.map((opt: any, i: number) => (
                   <OptionCard
                     key={i}
                     index={i}
@@ -569,6 +510,7 @@ const QuestionItem = React.memo(function QuestionItem({
                     correctOption={translation?.correct_option != null ? Number(translation.correct_option) - 1 : -1}
                     userOption={data?.user_option !== null && data?.user_option !== undefined && !isNotAttemptedServer(data.user_option) ? Number(data.user_option) - 1 : null}
                     isQuestionAnswered={data?.is_correct !== null && data?.is_correct !== undefined}
+                    selected={i === NOT_ATTEMPTED_LOCAL_INDEX && isNotAttemptedServer(data?.user_option)}
                   />
                 ))}
               </OptionsGrid>

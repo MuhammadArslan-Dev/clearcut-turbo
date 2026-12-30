@@ -2,12 +2,14 @@ import * as React from "react";
 import { Card } from "./card";
 import Text from "./text";
 
-export type OptionCardState = "neutral" | "correct" | "wrong";
+export type OptionCardState = "neutral" | "correct" | "wrong" | "selected";
 
 const FRAME: Record<OptionCardState, { borderColor?: string; bgColor?: string }> = {
   neutral: {},
   correct: { borderColor: "var(--color-option-correct-border)", bgColor: "var(--color-option-correct-bg)" },
   wrong: { borderColor: "var(--color-option-wrong-border)", bgColor: "var(--color-option-wrong-bg)" },
+  /** A pick that is neither right nor wrong, e.g. the exam-level "Not attempted" option. */
+  selected: { borderColor: "var(--icon-notice-normal)" },
 };
 
 /**

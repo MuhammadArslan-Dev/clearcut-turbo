@@ -124,3 +124,8 @@ None. No migration. No env var. Content team updates `marking_schema` in the she
 - Local test setup (local DB only): HSSC `marking_schema` got `not_attempted_option: true`; view `v_exam_enrollments` recreated with SQL SECURITY INVOKER (its definer `mysql`@`%` did not exist locally); fixture user 27620 enrolled via the app's EnrollmentSyncService.
 - Pre-existing gaps seen, not part of this ticket: tap on a selected option does not clear it; the "answer not saved" toast never shows (no ToastContainer mounted); option rows are not keyboard focusable; start modal says "No negative marking" as static copy.
 - Open: client to add the key to the HSSC sheet and send the Staff Nurse marking rule; option card padding reduced on the exam attempt screen (user feedback).
+
+### Report layout (2026-12-30, user feedback)
+- Performance Report: Analysis shows the 5th "Not attempted" row (amber border when picked, new `selected` state in `@clearcut/ui/option-card`, additive).
+- Summary and Analysis tabs removed: one scroll, summary first, then the "Analysis" heading and the question list (section pills stick under the header while the list is on screen). The "Tab Viewed" report event went with the tabs. "Marks by section" and "Your test habits" removed (`TestHabits.tsx` now unused, left in place).
+- Browser check (sonnet subagent): en 1280px, hi/mr 390px, HSSC full-length and chapter, HTET control: all pass. Open question, not from this change: the General Awareness section shows the Hindi section's questions (empty section falls back to the previous list).
