@@ -107,11 +107,21 @@ export interface AttemptSection {
 // EXAM
 // ===============================
 
+/** Exam-level answer rules sent with the attempt (CC-210). Missing on older responses = both off. */
+export interface ExamSettings {
+  /** Show the 5th option "Not attempted". */
+  not_attempted_option: boolean;
+  /** Blank questions cost marks (full length test, negative blank rule): drives the pre-submit warning only. */
+  blank_deduction: boolean;
+}
+
 export interface Exam {
   id: number;
   uuid: string;
 
   type?: string;
+
+  settings?: ExamSettings;
 
   status: string;
 

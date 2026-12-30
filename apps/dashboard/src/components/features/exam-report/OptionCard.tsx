@@ -16,12 +16,15 @@ const OptionCard = React.memo(function OptionCard({
   correctOption,
   userOption,
   isQuestionAnswered,
+  selected = false,
 }: {
   index: number;
   value: any;
   correctOption: number;
   userOption: number | null;
   isQuestionAnswered: boolean;
+  /** The learner picked this row, but it is not a right/wrong answer (the 5th "Not attempted" row). */
+  selected?: boolean;
 }) {
   const label = String.fromCharCode(65 + index);
 
@@ -33,7 +36,7 @@ const OptionCard = React.memo(function OptionCard({
     index !== correctOption;
 
   return (
-    <SharedOptionCard label={label} state={isCorrect ? "correct" : isWrongSelected ? "wrong" : "neutral"}>
+    <SharedOptionCard label={label} state={isCorrect ? "correct" : isWrongSelected ? "wrong" : selected ? "selected" : "neutral"}>
       <MathRender content={value.text}>
         {/* ReactMarkdown wraps its output in its own <p> by default —
             "as=p" here would nest a <p> inside a <p>, an invalid-HTML

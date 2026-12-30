@@ -41,6 +41,10 @@ export default function ExamEndConfirmationSheet() {
   const Container = useMemo(() => (isMobile ? BottomSheet : Modal), [isMobile]);
 
   const { answered, total, review, notVisited } = getStats();
+  // CC-210: a blank question (nothing picked) costs marks on a full length test with a negative blank rule.
+  // Picking "Not attempted" counts as answered above, so it is never part of this number.
+  const blank = Math.max(0, total - answered);
+  const showBlankWarning = !!exam?.settings?.blank_deduction && blank > 0;
 
   const handleClose = useCallback(() => {
     closeModal("end-exam");
@@ -127,6 +131,12 @@ export default function ExamEndConfirmationSheet() {
               <Row tone="warning" icon={<TriangleAlert size={18} aria-hidden="true" />} text={t("markedForReview", { count: review })} />
             </div>
           </div>
+
+          {showBlankWarning && (
+            <div className="px-5 pb-5" data-testid="blank-deduction-warning" role="alert">
+              <Row tone="danger" icon={<CircleAlert size={18} aria-hidden="true" />} text={t("blankDeduction", { count: blank })} />
+            </div>
+          )}
 
           {/* Actions: Continue first (safe default), Submit second; stacked on phones, side by side from md */}
           <div className="border-t border-gray-100 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
