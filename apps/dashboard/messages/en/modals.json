@@ -241,6 +241,7 @@
 
   "performanceReport": {
     "title": "Performance Report",
+    "analysisTitle": "Analysis Report",
     "tabs": {
       "summary": "Summary",
       "summarySubtitle": "Score and graphs",
@@ -297,7 +298,8 @@
       "emptyAll": "There are no questions in this section.",
       "emptyCorrect": "You didn't answer any question correctly in this test.",
       "emptyIncorrect": "No incorrect answers — nothing to review here.",
-      "emptySkipped": "You attempted every question, so nothing was skipped."
+      "emptySkipped": "You attempted every question, so nothing was skipped.",
+      "emptyNotAttempted": "You didn't pick Not attempted on any question."
     },
     "badges": {
       "reviewed": "Reviewed"

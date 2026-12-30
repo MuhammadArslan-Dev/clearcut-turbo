@@ -1,5 +1,5 @@
 import { OptionsGrid } from "@clearcut/ui/options-grid";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useExamModalStore } from "../exam/store/useExamModalStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { Modal } from "@/components/features/Sheets/Modal";
@@ -14,6 +14,7 @@ import {
   StarBadge,
 } from "@/components/ui/icons";
 import QuestionExplanation from "./QuestionExplanation";
+import WarningCirleIcon from "@/components/ui/icons/warning-circle-icon";
 
 import { motion } from "framer-motion";
 import Text from "@clearcut/ui/text";
@@ -37,9 +38,30 @@ import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStor
 import OptionCard from "./OptionCard";
 import type { ResultData } from "@clearcut/motion/test/flow";
 
+type QuestionFilter = "all" | "correct" | "incorrect" | "skipped" | "notAttempted";
+
+// One bucket per question. Option 5 ("Not attempted", CC-210) has is_correct null, so it never counts as incorrect.
+function questionKind(q: any): Exclude<QuestionFilter, "all"> {
+  if (Number(q?.is_correct) === 1 && q?.is_correct !== null) return "correct";
+  if (isNotAttemptedServer(q?.user_option)) return "notAttempted";
+  if (q?.user_option !== null && q?.user_option !== undefined && q?.is_correct !== null && q?.is_correct !== undefined) return "incorrect";
+  return "skipped";
+}
+
 export default function ExamReportSheet() {
   const { isOpen, examId, closeModal, stack } = useExamModalStore();
   const [language, setLanguage] = useState("hi");
+  const [questionFilter, setQuestionFilter] = useState<QuestionFilter>("all");
+  // Set when a filter with zero questions is tapped; clears itself after a moment.
+  const [emptyFilterNotice, setEmptyFilterNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!emptyFilterNotice) return;
+    const timer = setTimeout(() => setEmptyFilterNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [emptyFilterNotice]);
+  // Header title: "Performance Report" until the Analysis part reaches the header, then "Analysis".
+  const [atAnalysis, setAtAnalysis] = useState(false);
+  const analysisRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
   const t = useTranslations("modals.performanceReport");
   const tMotion = useTranslations("modals.examMotion");
@@ -70,6 +92,32 @@ export default function ExamReportSheet() {
   );
 
 
+  // Filter chips (restored 2026-12-30): All / Correct / Incorrect / Skipped, plus "Not attempted" on exams with the 5th option.
+  const notAttemptedOn = !!exam?.settings?.not_attempted_option;
+  const filterKeys = useMemo<QuestionFilter[]>(
+    () => (notAttemptedOn ? ["all", "correct", "incorrect", "skipped", "notAttempted"] : ["all", "correct", "incorrect", "skipped"]),
+    [notAttemptedOn],
+  );
+  const filterCounts = useMemo(() => {
+    const counts: Record<QuestionFilter, number> = { all: questions.length, correct: 0, incorrect: 0, skipped: 0, notAttempted: 0 };
+    questions.forEach((q: any) => {
+      const kind = questionKind(q);
+      if (kind) counts[kind] += 1;
+    });
+    return counts;
+  }, [questions]);
+  const filteredQuestions = useMemo(
+    () => (questionFilter === "all" ? questions : questions.filter((q: any) => questionKind(q) === questionFilter)),
+    [questions, questionFilter],
+  );
+  const emptyMessages: Record<QuestionFilter, string> = {
+    all: t("filters.emptyAll"),
+    correct: t("filters.emptyCorrect"),
+    incorrect: t("filters.emptyIncorrect"),
+    skipped: t("filters.emptySkipped"),
+    notAttempted: t("filters.emptyNotAttempted"),
+  };
+
   const hasMultipleTranslations = useMemo(
     () => questions.some((q: any) => (q?.question?.translations?.length ?? 0) > 1),
     [questions],
@@ -91,6 +139,14 @@ export default function ExamReportSheet() {
   // The footer slides away with the scroll and comes back by the same amount; the header stays and the tabs are sticky
   // under it (user request 2026-12-12).
   const bars = useScrollHideBars(isOpen && active === "exam-report" && !isLoading, `${sectionIndex}`);
+  const { onScroll: barsOnScroll, headerRef: barsHeaderRef } = bars;
+  const handleBodyScroll = useCallback(() => {
+    barsOnScroll();
+    const el = analysisRef.current;
+    const header = barsHeaderRef.current;
+    if (!el || !header) return;
+    setAtAnalysis(el.getBoundingClientRect().top <= header.getBoundingClientRect().bottom + 1);
+  }, [barsOnScroll, barsHeaderRef]);
 
   // Data for the Summary tab (ReportSummary, redesign 2026-12-11). Chapter test = the "topic"
   // result, sectional + full = the "full" result (per-section marks). Marks, max marks, cutoff and section marks come
@@ -161,7 +217,7 @@ export default function ExamReportSheet() {
                   <div className="w-full flex items-center justify-between">
                     <div className="flex gap-5" >
                       <Text variant="heading-medium" weight="semibold">
-                        {t("title")}
+                        {atAnalysis ? t("analysisTitle") : t("title")}
                       </Text>
                       {hasMultipleTranslations && (
                         <button
@@ -185,7 +241,7 @@ export default function ExamReportSheet() {
               {/* main content: scrolls under the header / footer overlays (padding = their measured height) */}
               <div
                 ref={bars.bodyRef}
-                onScroll={bars.onScroll}
+                onScroll={handleBodyScroll}
                 className="h-full overflow-y-auto md:h-auto md:min-h-[20dvh] md:max-h-[calc(73dvh+var(--hdr-h,0px)+var(--ftr-h,0px))] flex flex-col gap-2"
                 style={{
                   // The header height is reserved by the spacer below (not by padding: a sticky child's `top` is then
@@ -205,21 +261,73 @@ export default function ExamReportSheet() {
                   </>
                 )}
 
-                <div className="w-full flex flex-col bg-white">
+                <div ref={analysisRef} className="w-full flex flex-col bg-white">
                   <div className="px-4 pt-1 pb-2 md:px-6">
-                    <span className="heading-small">{t("tabs.analysis")}</span>
+                    <span className="heading-small !font-bold">{t("tabs.analysis")}</span>
                   </div>
-                  {/* The section switch sticks under the header only while the analysis is on screen. */}
+                  {/* Filter chips + section switch stick under the header while the analysis is on screen. */}
                   <div className="sticky z-[5] flex flex-col bg-white" style={{ top: "var(--hdr-h, 0px)" }}>
+                  <div className="px-3 pb-2 flex flex-col gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {filterKeys.map((f) => {
+                        const count = filterCounts[f];
+                        const isEmpty = count === 0;
+                        const isActive = questionFilter === f;
+                        return (
+                          <button
+                            key={f}
+                            type="button"
+                            aria-disabled={isEmpty}
+                            aria-pressed={isActive}
+                            title={isEmpty ? emptyMessages[f] : undefined}
+                            onClick={() => {
+                              if (isEmpty) {
+                                setEmptyFilterNotice(emptyMessages[f]);
+                                return;
+                              }
+                              setEmptyFilterNotice(null);
+                              setQuestionFilter(f);
+                            }}
+                            className={clsx(
+                              "px-3 py-1 cursor-pointer rounded-full body-small !font-bold transition-colors",
+                              isEmpty
+                                ? "text-gray-400 border-2 border-gray-200 bg-gray-50"
+                                : isActive
+                                  ? "border-2 border-blue-400 text-[var(--color-brand-dark)] bg-blue-100"
+                                  : "text-gray-500 border-2 border-gray-300",
+                            )}
+                          >
+                            {f === "all" ? t("filters.all") : t(`legend.${f}`)} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <AnimatePresence>
+                      {emptyFilterNotice && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.2 }}
+                          className="flex items-center gap-1.5 rounded-md bg-[#006bd1]/8 px-2.5 py-1.5"
+                        >
+                          <WarningCirleIcon size={16} />
+                          <Text as="p" variant="body-small" weight="normal" color="gray-muted">
+                            {emptyFilterNotice}
+                          </Text>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                     {sections.length > 1 ? <SectionSwitchInExamReport /> : <div className="w-full h-1 bg-[var(--color-brand-dark)]" />}
                   </div>
                   <div className="flex flex-col gap-2 pt-2">
-                    {questions?.map((q: any, index: number) => (
+                    {filteredQuestions.map((q: any, index: number) => (
                       <QuestionItem
                         key={q.id}
                         language={language}
                         index={index}
-                        total={questions.length || 0}
+                        total={filteredQuestions.length || 0}
                         data={q}
                         notAttemptedOption={!!exam?.settings?.not_attempted_option}
                         onStartLearning={() => { }}
