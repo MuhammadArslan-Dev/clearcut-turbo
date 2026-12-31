@@ -21,6 +21,8 @@ import { ALLOWED_EXAMS } from "@/lib/exams";
 import { unFormatSlug } from "@/utils/slugify";
 import { seoDescription, seoTitle } from "@/lib/seo/seo-text";
 import { siteConfig } from "@/lib/metadata";
+import JsonLd from "@clearcut/ui/json-ld";
+import { ORGANIZATION_SCHEMA } from "@clearcut/ui/organization-schema";
 
 // Absolute base URL used for canonical/OG URLs and JSON-LD ids.
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || siteConfig.url).replace(
@@ -221,11 +223,7 @@ export default async function BlogArticlePage({ params }: Params) {
       "@type": authorName ? "Person" : "Organization",
       name: authorName || siteConfig.name,
     },
-    publisher: {
-      "@type": "Organization",
-      name: siteConfig.name,
-      logo: { "@type": "ImageObject", url: siteConfig.ogImage },
-    },
+    publisher: ORGANIZATION_SCHEMA,
     about: examLabel,
   };
 
@@ -258,14 +256,8 @@ export default async function BlogArticlePage({ params }: Params) {
 
   return (
     <MainContainer padding="py-8" maxWidth="max-w-[1400px]" bgColor="bg-[#f8fafc]">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(blogPostingLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
-      />
+      <JsonLd data={blogPostingLd} />
+      <JsonLd data={breadcrumbLd} />
       <div className="grid grid-cols-1 gap-10 px-4 lg:grid-cols-[260px_minmax(0,1fr)_100px]">
 
           {/* Contents (sticky). Entries are extracted from the article's H2/H3

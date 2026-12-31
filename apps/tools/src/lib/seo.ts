@@ -7,6 +7,7 @@
 // See apps/tools/SEO.md for the rules this encodes and how to maintain it.
 
 import type { Metadata } from "next";
+import { ORGANIZATION_SCHEMA } from "@clearcut/ui/organization-schema";
 
 export const SITE_ORIGIN = "https://clearcutoff.in";
 export const SITE_NAME = "Clear Cutoff";
@@ -97,12 +98,8 @@ export function nameFromTitle(title: string): string {
 // aggregateRating/review (there are no real ratings to report; inventing
 // them would violate Google's structured-data guidelines).
 
-const ORGANIZATION = {
-  "@type": "Organization",
-  name: SITE_NAME,
-  url: SITE_ORIGIN,
-  logo: { "@type": "ImageObject", url: `${SITE_ORIGIN}${TOOLS_BASE}/web-app-manifest-512x512.png` },
-};
+// Same entity as landing and blog (one @id), not a tools-only copy.
+const ORGANIZATION = ORGANIZATION_SCHEMA;
 
 const CRUMB_LABELS: Record<SeoLocale, { home: string; tools: string }> = {
   en: { home: "Home", tools: "Free Tools" },

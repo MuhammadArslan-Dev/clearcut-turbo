@@ -43,10 +43,12 @@ function getCourseListSchema() {
         "@type": "Course",
         url: `https://clearcutoff.in/teaching/${COURSE_PAGE_SLUG[exam.short_name]}`,
         name: exam.name,
-        description: exam.name,
+        // Own sentence, not a copy of `name`: Google shows about 60 characters of the description.
+        description: `${exam.name} (${exam.short_name}) preparation: video lectures, previous year questions, notes and test series.`,
         provider: {
           "@type": "Organization",
           name: "Clear Cutoff",
+          url: "https://clearcutoff.in",
           sameAs: "https://clearcutoff.in",
         },
       },
