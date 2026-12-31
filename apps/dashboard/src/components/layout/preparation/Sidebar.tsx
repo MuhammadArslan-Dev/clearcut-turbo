@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, cancelFrame, frame, motion, useReducedMotion } from "framer-motion";
 import { PREP_TOUR } from "@/components/features/preparation/components/startGuideIds";
 import React, { useEffect, useMemo, useRef, useCallback, useState } from "react";
 
@@ -88,6 +88,11 @@ export default function Sidebar() {
   const t = useTranslations();
   const flow = useFlowNavigation();
   const isMobile = useIsMobile();
+  // Sub-topics slide open/closed; people who ask the OS for less motion get the instant version.
+  const reduceMotion = useReducedMotion();
+  const subTopicsTransition = reduceMotion
+    ? { duration: 0 }
+    : { height: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const }, opacity: { duration: 0.2 } };
   // Bottom switch more than half revealed → Index button shows only its icon.
   const indexCompact = useTopbarVisibilityStore((st) => bottomReveal(st) > 0.5);
   const [expandedTopics, setExpandedTopics] = React.useState<
@@ -450,6 +455,31 @@ export default function Sidebar() {
   }, [selectedTopic, chapters]);
 
   const toggleTopic = (topicId: number) => {
+    // Another list closing ABOVE the tapped card used to slide the card (and the page) up, even off
+    // the screen. For the length of the animation, keep the tapped card at the same place on screen
+    // by scrolling the list by exactly how far the card would have moved.
+    const nav = topicContainerRef.current;
+    const card = nav?.querySelector<HTMLElement>(`[data-topic-id="${topicId}"]`);
+    if (nav && card) {
+      const startTop = card.getBoundingClientRect().top;
+      // The window starts at the FIRST frame after the tap, not at the tap: on a slow phone the render of
+      // the new list can block the thread for half a second, and a clock started at the tap had already
+      // run out by then, so the card was never held in place.
+      let startedAt = 0;
+      // Runs in framer-motion's own frame loop AFTER it has written this frame's list height
+      // (postRender), so the correction and the height change reach the screen together. A plain
+      // requestAnimationFrame ran one frame behind and let the card dip by a whole frame of motion.
+      const pin = () => {
+        const now = performance.now();
+        if (!startedAt) startedAt = now;
+        if (!card.isConnected || now - startedAt > 450) {
+          cancelFrame(pin);
+          return;
+        }
+        nav.scrollTop += card.getBoundingClientRect().top - startTop;
+      };
+      frame.postRender(pin, true);
+    }
     setExpandedTopics((prev) => {
       const isCurrentlyOpen = prev[topicId];
 
@@ -528,7 +558,7 @@ export default function Sidebar() {
         {/* Topics list */}
         <nav
           ref={topicContainerRef}
-          className="h-full md:h-[calc(100%-10px)] flex-1 py-4 pb-44 overflow-y-auto "
+          className="h-full md:h-[calc(100%-10px)] flex-1 py-4 pb-44 overflow-y-auto [overflow-anchor:none]"
         >
           {/* Tapping the summary did nothing (CC-83); it now opens the
               chapter index, same as the Index button. */}
@@ -707,10 +737,11 @@ export default function Sidebar() {
                       const topicName = getLocalizedName(topic, contentLocale);
 
                       return (
-                        <div key={topic.id} className="space-y-2">
+                        <div key={topic.id}>
                           {/* 🔹 Parent Topic Card */}
                           <div
                             ref={isActive ? activeTopicRef : null}
+                            data-topic-id={topic.id}
                             data-tour={topic.id === firstFreeTopicId ? PREP_TOUR.firstTopic : undefined}
                             className={topic.id === firstFreeTopicId ? "relative" : undefined}
                           >
@@ -862,8 +893,19 @@ export default function Sidebar() {
                           </div>
 
                           {/* 🔽 Children (only when expanded) */}
+                          <AnimatePresence initial={false}>
                           {hasChildren && isExpanded && (
-                            <div className="pl-6 flex gap-4">
+                            <motion.div
+                              key="children"
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: "auto", opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={subTopicsTransition}
+                              // The 8px gap above the list lives inside it (pt-2), so it grows and shrinks
+                              // with the height instead of snapping in and out.
+                              className="overflow-hidden"
+                            >
+                            <div className="pl-6 pt-2 flex gap-4">
                               <div
                                 ref={activeTopicRef}
                                 className=" w-0.5 bg-brand"
@@ -977,7 +1019,9 @@ export default function Sidebar() {
                                 })}
                               </div>
                             </div>
+                            </motion.div>
                           )}
+                          </AnimatePresence>
                         </div>
                       );
                     })}
