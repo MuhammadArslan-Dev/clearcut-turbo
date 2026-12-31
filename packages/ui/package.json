@@ -15,6 +15,7 @@
     "./chip": "./src/chip.tsx",
     "./input": "./src/input.tsx",
     "./json-ld": "./src/json-ld.tsx",
+    "./organization-schema": "./src/organization-schema.ts",
     "./link": "./src/link.tsx",
     "./links-list": "./src/links-list.tsx",
     "./main-input": "./src/main-input.tsx",

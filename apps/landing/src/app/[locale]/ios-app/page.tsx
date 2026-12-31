@@ -50,7 +50,7 @@ const softwareAppSchema = {
   "@type": "MobileApplication",
   name: "Clear Cutoff",
   operatingSystem: "iOS",
-  applicationCategory: "EducationApplication",
+  applicationCategory: "EducationalApplication",
   // No `offers` while the app is not in the App Store ("Coming soon"): the markup must match what the page says.
   // Add `offers: { "@type": "Offer", price: "0", priceCurrency: "INR" }` back at launch.
 };

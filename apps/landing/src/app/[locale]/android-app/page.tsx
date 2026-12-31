@@ -50,7 +50,7 @@ const softwareAppSchema = {
   "@type": "MobileApplication",
   name: "Clear Cutoff",
   operatingSystem: "Android",
-  applicationCategory: "EducationApplication",
+  applicationCategory: "EducationalApplication",
   offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
 };
 

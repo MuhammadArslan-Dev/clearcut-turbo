@@ -6,6 +6,7 @@ import FooterWrap from "@/components/layout/FooterWrap";
 import { generateSeoMetadata } from "@/lib/seo/metadata";
 import { toLocale, type Locale } from "@/lib/i18n/config";
 import JsonLd from "@clearcut/ui/json-ld";
+import { ORGANIZATION_ID, ORGANIZATION_SCHEMA } from "@clearcut/ui/organization-schema";
 
 // ── Make this page fully static + cacheable ──
 export const dynamic = "force-static";
@@ -14,11 +15,13 @@ export const revalidate = 3600; // rebuild at most once per hour
 const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "EducationalOrganization",
+  // Same @id as the publisher in blog and tools, so Google sees one organization.
+  "@id": ORGANIZATION_ID,
   name: "Clear Cutoff",
   alternateName: "ClearCutoff",
   url: "https://clearcutoff.in",
   // The bare domain, not www: every www URL answers with a 301 to it.
-  logo: "https://clearcutoff.in/icons/Logo-512x512.png",
+  logo: ORGANIZATION_SCHEMA.logo.url,
   description:
     "Clear Cutoff helps you crack teaching exams like CTET, HTET, UPTET, REET, and HPTET with focused courses, PYQs, notes, and test series.",
   // Google's own Organization example puts telephone/email directly on the
@@ -47,11 +50,7 @@ const organizationSchema = {
     contactType: "customer service",
     availableLanguage: ["English", "Hindi", "Marathi"],
   },
-  sameAs: [
-    "https://www.instagram.com/clearcutoff_teaching/",
-    "https://www.facebook.com/people/Clear-Cutoff-Teaching/61573525911878",
-    "https://www.linkedin.com/company/clear-cutoff",
-  ],
+  sameAs: [...ORGANIZATION_SCHEMA.sameAs],
 };
 
 const webSiteSchema = {

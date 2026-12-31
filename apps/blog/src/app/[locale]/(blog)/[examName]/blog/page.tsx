@@ -10,6 +10,7 @@ import { blogListingRobots, examBlogBreadcrumbs } from "@/lib/blog/exam-blog-seo
 import { ALLOWED_EXAMS } from "@/lib/exams";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/lib/metadata";
+import JsonLd from "@clearcut/ui/json-ld";
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || siteConfig.url).replace(
   /\/$/,
@@ -121,10 +122,7 @@ export default async function ExamBlogListingPage({ params }: Params) {
 
   return (
     <div>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
-      />
+      <JsonLd data={breadcrumbLd} />
       {/* Hero */}
       <div className="border-b border-slate-200 bg-white">
         <MainContainer padding="py-12" maxWidth="max-w-[1100px]" bgColor="">
