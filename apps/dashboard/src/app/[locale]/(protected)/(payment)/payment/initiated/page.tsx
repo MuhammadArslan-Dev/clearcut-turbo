@@ -38,7 +38,7 @@ import { getMetaGeoData, type MetaGeoData } from "@clearcut/utils/meta-geo";
 import { recordCheckoutInitiated, recordCourseCustomization, webhookPaymentInitiate } from "@/lib/api/auth";
 import { sentryApiClient } from "@/lib/sentry/sentry-api-client";
 import { logger } from "@/lib/sentry/sentry-logger";
-import { isApiError } from "@/lib/api/api-error";
+import { isApiError, parseApiErrorBody } from "@/lib/api/api-error";
 import { LevelTranslation } from "@/lib/api/onboarding";
 import {
   createSubscription,
@@ -756,14 +756,13 @@ export default function InitiatedPage() {
         // log every occurrence as a generic api_error; genuinely unexpected
         // failures still fall through to the same logging below.
         if (isApiError(err) && err.status === 400) {
-          let existingSubscription: { status?: string } | undefined;
-          try {
-            existingSubscription = err.responseBody
-              ? JSON.parse(err.responseBody)?.subscription
-              : undefined;
-          } catch {
-            // responseBody wasn't JSON — fall through to generic handling.
-          }
+          // Full body, not err.responseBody: that is cut at 1000 characters for
+          // Sentry and the duplicate-subscribe body (a whole subscription row)
+          // is longer, so it used to fail to parse and land in logger.error
+          // below (CC-215, CLEARCUTOFF-NEXTJS-APP-BD).
+          const existingSubscription = parseApiErrorBody(err)?.subscription as
+            | { status?: string }
+            | undefined;
 
           // SubscriptionController::create blocks a new subscribe for ANY of
           // authenticated/active/paused (not just active) — handling only

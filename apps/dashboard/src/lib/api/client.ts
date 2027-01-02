@@ -154,6 +154,7 @@ export async function apiFetch<T>(
       endpoint,
       url,
       responseBody: text ? truncateBody(text) : undefined,
+      rawBody: text || undefined,
     });
   }
 

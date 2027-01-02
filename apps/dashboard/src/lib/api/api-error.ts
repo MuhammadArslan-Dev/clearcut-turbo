@@ -18,6 +18,14 @@ export class ApiError extends Error {
   readonly url: string;
   /** Response body, truncated — enough to read, small enough to send. */
   readonly responseBody?: string;
+  /**
+   * The full, untruncated response body. Read it (via `parseApiErrorBody`) when
+   * the code needs to act on the body; `responseBody` is cut at 1000 characters
+   * for Sentry and a cut JSON body no longer parses (CC-215: a duplicate-subscribe
+   * 400 carries the whole subscription row, over 1000 characters). Never send it
+   * to Sentry: `toContext()` leaves it out.
+   */
+  readonly rawBody?: string;
   /** Set when the request failed at the network level (server unreachable). */
   readonly isNetworkError: boolean;
 
@@ -27,6 +35,7 @@ export class ApiError extends Error {
     endpoint: string;
     url: string;
     responseBody?: string;
+    rawBody?: string;
     isNetworkError?: boolean;
     cause?: unknown;
   }) {
@@ -41,6 +50,7 @@ export class ApiError extends Error {
     this.endpoint = init.endpoint;
     this.url = init.url;
     this.responseBody = init.responseBody;
+    this.rawBody = init.rawBody ?? init.responseBody;
     this.isNetworkError = init.isNetworkError ?? false;
 
     // Without this, `instanceof ApiError` breaks once TS downlevels the class.
@@ -96,13 +106,25 @@ export function truncateBody(body: string, max = 1000): string {
   return body.length > max ? `${body.slice(0, max)}… (truncated)` : body;
 }
 
-/** The backend's machine-readable `error_code` (CC-87) from a failed request, if any. */
-export function apiErrorCode(err: unknown): string | null {
-  if (!(err instanceof ApiError) || !err.responseBody) return null;
+/**
+ * The failed response's JSON body, parsed from the full (untruncated) text.
+ * Null when there is no body or it is not JSON (e.g. an HTML error page).
+ * Use this, not `JSON.parse(err.responseBody)`, for any body that can be long.
+ */
+export function parseApiErrorBody(err: unknown): Record<string, unknown> | null {
+  if (!(err instanceof ApiError)) return null;
+  const text = err.rawBody ?? err.responseBody;
+  if (!text) return null;
   try {
-    const code = JSON.parse(err.responseBody)?.error_code;
-    return typeof code === "string" ? code : null;
+    const parsed: unknown = JSON.parse(text);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
   } catch {
     return null;
   }
+}
+
+/** The backend's machine-readable `error_code` (CC-87) from a failed request, if any. */
+export function apiErrorCode(err: unknown): string | null {
+  const code = parseApiErrorBody(err)?.error_code;
+  return typeof code === "string" ? code : null;
 }
