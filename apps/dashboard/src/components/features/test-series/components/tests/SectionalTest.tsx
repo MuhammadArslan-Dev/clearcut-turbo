@@ -1,6 +1,6 @@
 import { Button } from "@clearcut/ui/button";
 import TopicComingSoon from "@/components/features/preparation/components/TopicComingSoon";
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import TestCard from "../cards/TestCard";
 import Text from "@clearcut/ui/text";
 import SectionHeaderCard from "@/components/ui/cards/preparation/chapter-list/SectionHeaderCard";
@@ -11,8 +11,7 @@ import { useTestSeriesModalStore } from "../../store/useTestSeriesModalStore";
 import { useTestListDataStore } from "../../store/useTestListDataStore";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
 import { useSectionalTestHook } from "../../hooks/useSectionalTestHook";
-import { Skeleton } from "@/components/ui/skeleton";
-import { LockIcon } from "@/components/ui/icons";
+import { ChevronIcon, LockIcon } from "@/components/ui/icons";
 import useLanguageSwitch from "@/hooks/useLanguageSwitch";
 import { ChangePaperButton } from "./FullTest";
 import CounterCard from "@/components/ui/cards/CounterCard";
@@ -26,6 +25,15 @@ import { useFreeCredits } from "@/components/features/free-credits/useFreeCredit
 
 import { getLocalizedName } from "@/components/features/preparation/util/getLocalizedName";
 import { courseLanguageToLocale } from "@/utils/text/contentLocale";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import AnimatedCollapse from "@/components/ui/AnimatedCollapse";
+import ChapterTestDesktop, {
+  ChapterUpNextCard,
+  pendingUpNext,
+  scrollToChapter,
+  TestListSkeleton,
+  type UpNextView,
+} from "./ChapterTestDesktop";
 
 interface SectionalTestProps {
   courseId?: string | number;
@@ -38,6 +46,10 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
   const t = useTranslations();
   const cardT = useTranslations("testListContent");
   const flow = useFlowNavigation();
+  const isMobile = useIsMobile();
+  // Phone layout: open/closed choices the learner made, by section id. With no choice, only the first
+  // section is open.
+  const [openChoice, setOpenChoice] = useState<Record<string, boolean>>({});
 
   const { course: courseData } = useGetCurrentCourseStore();
   // Reward animation nudges free/trial users on tests they can already
@@ -135,6 +147,19 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
     return null;
   }, [sections]);
 
+  const pendingNext = pendingUpNext(recommendedTest ? { test: recommendedTest.test, chapter: recommendedTest.section } : null);
+  const nextSectionId = pendingNext?.chapter.id ?? null;
+  // What the Up next card shows (phones and desktop).
+  const upNextView: UpNextView | null = pendingNext
+    ? {
+        groupId: pendingNext.chapter.id,
+        title: `${getLocalizedName(pendingNext.chapter, contentLocale)}, ${cardT("testCard.sectionalTitle", { number: pendingNext.test.test_number })}`,
+        questions: pendingNext.test.number_of_questions,
+        minutes: Math.round(pendingNext.test.total_time / 60),
+        resume: !pendingNext.test.locked && !!pendingNext.test.resume_attempt_uuid,
+      }
+    : null;
+
   /* ================= STORE DATA ================= */
 
   useEffect(() => {
@@ -166,7 +191,7 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
   /* ================= ACTION HANDLERS ================= */
 
   const handleStartTest = useCallback(
-    (test: SectionalTestItem, section: SectionalSection) => {
+    (test: SectionalTestItem, section: SectionalSection, track = true) => {
       open("pre-test-confirmation", {
         test: {
           ...test,
@@ -181,13 +206,32 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
         sectionId: section.id,
       });
 
-      trackEvent("Test Card Clicked", {
-        test_id: test.id.toString(),
-        test_name: "Sectional Test " + test.test_number,
-        test_status: test.is_mandatory ? "mandatory" : "optional",
-      });
+      if (track) {
+        trackEvent("Test Card Clicked", {
+          test_id: test.id.toString(),
+          test_name: "Sectional Test " + test.test_number,
+          test_status: test.is_mandatory ? "mandatory" : "optional",
+        });
+      }
     },
     [open, contentLocale],
+  );
+
+  // "Up next" card: same three outcomes as a card's own button (locked -> paywall, unfinished attempt ->
+  // resume, else the pre-test sheet). No "Test Card Clicked": the sidebar never sent it for this entry point.
+  const handleUpNext = useCallback(
+    (test: SectionalTestItem, section: SectionalSection) => {
+      if (test.locked) {
+        openPaywall("test-locked-modal", courseData?.exam!, "sectional_test_card_clicked", courseData, LOCK_META);
+        return;
+      }
+      if (test.resume_attempt_uuid) {
+        flow.push(`/exam/${test.resume_attempt_uuid}`);
+        return;
+      }
+      handleStartTest(test, section, false);
+    },
+    [openPaywall, courseData, flow, handleStartTest],
   );
 
   /* ================= DEEP LINK: START THE NAMED TEST ================= */
@@ -241,7 +285,7 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
   /* ================= RENDER CARD ================= */
 
   const renderTestCard = useCallback(
-    (test: SectionalTestItem, section: SectionalSection) => {
+    (test: SectionalTestItem, section: SectionalSection, tile = false) => {
       const isCompleted = test.is_attempted;
       const isLocked = !!test.locked;
       // Left without End (phase 171): the card offers Resume on that attempt instead of a fresh start.
@@ -256,9 +300,39 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
       return (
         <TestCard
           key={test.id}
+          layout={tile ? "compact" : "row"}
+          highlight={tile && isRecommended}
+          // Required tests get a light blue tile, extra practice stays grey.
+          tileBgClassName={test.is_mandatory ? "bg-[var(--color-primary-subtle)]" : undefined}
+          badge={
+            !tile ? undefined : isRecommended ? (
+              <StatusChip
+                variant="filled"
+                tone="info"
+                label={cardT("chapterPage.nextBadge")}
+                className="!bg-brand !text-white"
+              />
+            ) : (
+              <StatusChip
+                variant="soft"
+                tone={test.is_mandatory ? "info" : "neutral"}
+                className="h-5 body-small !font-normal"
+                label={cardT(test.is_mandatory ? "testCard.mustAttempt" : "testCard.extraPractice")}
+              />
+            )
+          }
           title={cardT("testCard.sectionalTitle", { number: test.test_number })}
           chip={
-            (!isCompleted || resumeUuid) && (
+            tile ? (
+              resumeUuid ? (
+                <StatusChip
+                  variant="outline"
+                  tone="info"
+                  className="h-5 !text-brand !bg-brand/9 body-small !font-normal"
+                  label={cardT("sectionalTestAttempts.inProgress")}
+                />
+              ) : undefined
+            ) : (!isCompleted || resumeUuid) && (
               <StatusChip
                 variant="outline"
                 tone="info"
@@ -314,7 +388,9 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
           }}
           startTest={{
             text: resumeUuid ? cardT("sectionalTestAttempts.resume") : cardT("testCard.startTest"),
-            isShow: !isLocked,
+            // Tile: a finished test shows score + View report instead of a second Start button; only an
+            // unfinished attempt keeps its Resume button.
+            isShow: !isLocked && (!tile || !isCompleted || !!resumeUuid),
             variant: isRecommended || resumeUuid ? "solid" : "outlined",
             onClick: () =>
               isLocked
@@ -341,7 +417,7 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
                   )
                 : handleViewHistory(test, section),
           }}
-          announcement={isRecommended ? cardT("testCard.nextRecommended") : undefined}
+          announcement={!tile && isRecommended ? cardT("testCard.nextRecommended") : undefined}
           // CC-104 (user 2026-10-23): a locked test says which plan has it,
           // with this exam's monthly price.
           note={
@@ -380,11 +456,42 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
 
   /* ================= UI ================= */
 
+  if (!isMobile) {
+    return (
+      <ChapterTestDesktop
+        groups={sections.filter((s) => s.tests.length > 0)}
+        groupName={(s) => getLocalizedName(s, contentLocale)}
+        listTitle={cardT("chapterPage.yourSections")}
+        upNextView={upNextView}
+        onUpNext={() => pendingNext && handleUpNext(pendingNext.test, pendingNext.chapter)}
+        showFreeCredits={showCreditChip}
+        renderTestCard={(test, section) => renderTestCard(test, section, true)}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
+      {/* ── Up next + ring (same card as desktop; replaces the old progress box on phones) ── */}
+      <div className="px-3">
+        <ChapterUpNextCard
+          view={upNextView}
+          done={sections.reduce((n, s) => n + s.tests.filter((x) => x.is_attempted).length, 0)}
+          total={sections.reduce((n, s) => n + s.tests.length, 0)}
+          onStart={() => pendingNext && handleUpNext(pendingNext.test, pendingNext.chapter)}
+          onLocate={(id) => {
+            setOpenChoice((prev) => ({ ...prev, [String(id)]: true }));
+            scrollToChapter(id, "section");
+          }}
+        />
+      </div>
+
       {sections.map((section, sectionIndex) => {
         const mandatoryTests = section.tests.filter((t) => t.is_mandatory);
         const optionalTests = section.tests.filter((t) => !t.is_mandatory);
+        const isFolded = !(openChoice[String(section.id)] ?? sectionIndex === 0);
+        const toggleFolded = () =>
+          setOpenChoice((prev) => ({ ...prev, [String(section.id)]: isFolded }));
 
         return (
           <React.Fragment key={section.id}>
@@ -417,14 +524,40 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
                     </Text>
                   </div>
                 }
-                title={getLocalizedName(section, contentLocale)}
+                title={
+                  <span className="flex items-center gap-2">
+                    {getLocalizedName(section, contentLocale)}
+                    {section.id === nextSectionId && (
+                      <StatusChip
+                        variant="filled"
+                        tone="info"
+                        label={cardT("chapterPage.nextBadge")}
+                        className="!bg-brand !text-white"
+                      />
+                    )}
+                  </span>
+                }
                 cursor="cursor-pointer"
-                // Looked tappable but did nothing (CC-104 dead taps): brings
-                // this section's tests into view.
-                onClick={() =>
-                  document
-                    .getElementById(`test-series-section-${section.id}`)
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                // Looked tappable but did nothing (CC-104 dead taps). It now folds or opens this section.
+                onClick={toggleFolded}
+                trailingIcon={
+                  <button
+                    type="button"
+                    aria-expanded={!isFolded}
+                    aria-controls={`test-series-section-tests-${section.id}`}
+                    aria-label={getLocalizedName(section, contentLocale)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleFolded();
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-full"
+                  >
+                    <span
+                      className={`flex transition-transform duration-300 motion-reduce:transition-none ${isFolded ? "" : "rotate-180"}`}
+                    >
+                      <ChevronIcon size={20} variant="down" color="var(--icon-gray-normal)" />
+                    </span>
+                  </button>
                 }
                 titleClassName="!heading-small !font-semibold text-surface-gray-normal"
                 breadcrumbClassName="body-medium !font-normal text-surface-gray-muted"
@@ -433,17 +566,19 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
                 containerClassName="px-4 py-3 sticky top-0 md:top-2 z-10"
               />
 
-              <div className="space-y-2">
-                <div className="grid xl:grid-cols-2 px-3 py-3 md:rounded-md gap-y-3 gap-x-8 bg-brand/12">
-                  {mandatoryTests.map((test) => renderTestCard(test, section))}
-                </div>
-
-                {optionalTests.length > 0 && (
-                  <div className="grid xl:grid-cols-2 px-3 gap-y-3 gap-x-8">
-                    {optionalTests.map((test) => renderTestCard(test, section))}
+              <AnimatedCollapse open={!isFolded} id={`test-series-section-tests-${section.id}`}>
+                <div className="space-y-2">
+                  <div className="grid xl:grid-cols-2 px-3 py-3 md:rounded-md gap-y-3 gap-x-8 bg-brand/12">
+                    {mandatoryTests.map((test) => renderTestCard(test, section))}
                   </div>
-                )}
-              </div>
+
+                  {optionalTests.length > 0 && (
+                    <div className="grid xl:grid-cols-2 px-3 gap-y-3 gap-x-8">
+                      {optionalTests.map((test) => renderTestCard(test, section))}
+                    </div>
+                  )}
+                </div>
+              </AnimatedCollapse>
             </div>
           </React.Fragment>
         );
@@ -458,17 +593,4 @@ export default React.memo(function SectionalTest({ courseId }: SectionalTestProp
 
 /* ================= SKELETON ================= */
 
-const SectionalTestSkeleton = () => (
-  <div className="flex flex-col gap-5 animate-pulse px-4">
-    {[1, 2].map((section) => (
-      <div key={section} className="space-y-4">
-        <Skeleton className="h-12 rounded-md" />
-        <div className="grid xl:grid-cols-2 gap-4">
-          {[1, 2].map((item) => (
-            <Skeleton key={item} className="h-24 rounded-md" />
-          ))}
-        </div>
-      </div>
-    ))}
-  </div>
-);
+const SectionalTestSkeleton = () => <TestListSkeleton />;

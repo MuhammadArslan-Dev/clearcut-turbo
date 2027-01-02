@@ -16,7 +16,6 @@ import { Button } from "@clearcut/ui/button";
 import { useTestSeriesModalStore } from "../../store/useTestSeriesModalStore";
 import { useTestListDataStore } from "../../store/useTestListDataStore";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
-import { Skeleton } from "@/components/ui/skeleton";
 import StatusChip from "@/components/ui/cards/preparation/chapter-list/StatusChip";
 import { CircleIcon } from "@/components/ui/icons";
 import { highlightTextUtil } from "@/utils/text/highlightTextUtil";
@@ -35,6 +34,8 @@ import FreeCreditChip from "@/components/features/free-credits/FreeCreditChip";
 import { useFreeCredits } from "@/components/features/free-credits/useFreeCredits";
 import { trackEvent } from "@/lib/analytics/browser";
 import { toContentLocale } from "@/utils/text/contentLocale";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import ChapterTestDesktop, { ChapterUpNextCard, TestListSkeleton, type UpNextView } from "./ChapterTestDesktop";
 
 interface FullTestProps {
   courseId?: string | number;
@@ -47,6 +48,7 @@ export default function FullTest({ courseId }: FullTestProps) {
   const t = useTranslations();
   const cardT = useTranslations("testListContent");
   const flow = useFlowNavigation();
+  const isMobile = useIsMobile();
 
   const { get, set } = useQueryParams();
   const testType = get("testType");
@@ -183,6 +185,43 @@ export default function FullTest({ courseId }: FullTestProps) {
     [mandatoryTests, paper?.id, isTestAttempted],
   );
 
+  /* ======================= UP NEXT (phase 194) ======================= */
+
+  const recommendedResumeUuid: string | null =
+    recommendedTest?.test && !(recommendedTest.test as any).locked
+      ? (resumeAttempts.find((a: any) => a.test_id === recommendedTest.test.id && a.paper_id === paper?.id)?.uuid ??
+        null)
+      : null;
+  // Only while there is something left to do (or an attempt to resume).
+  const upNextPending =
+    recommendedTest?.test &&
+    (!isTestAttempted(recommendedTest.test.id, paper?.id) || !!recommendedResumeUuid)
+      ? recommendedTest.test
+      : null;
+  const upNextView: UpNextView | null = upNextPending
+    ? {
+        groupId: null,
+        title: cardT("testCard.fullLengthTitle", { number: (upNextPending as any).order }),
+        questions: 150,
+        minutes: 150,
+        resume: !!recommendedResumeUuid,
+      }
+    : null;
+  const startUpNext = () => {
+    if (!upNextPending) return;
+    if ((upNextPending as any).locked) {
+      openPaywall("test-locked-modal", courseData?.exam!, "full_test_card_clicked", courseData, LOCK_META);
+    } else if (recommendedResumeUuid) {
+      flow.push(`/exam/${recommendedResumeUuid}`);
+    } else {
+      open("pre-test-confirmation", { test: upNextPending });
+    }
+  };
+  const doneTests = useMemo(
+    () => tests.filter((t) => isTestAttempted(t.id, paper?.id)).length,
+    [tests, paper?.id, isTestAttempted],
+  );
+
   /* ======================= STORE DATA ======================= */
 
   useEffect(() => {
@@ -244,7 +283,7 @@ export default function FullTest({ courseId }: FullTestProps) {
   /* ======================= CARD RENDER ======================= */
 
   const renderTestCard = useCallback(
-    (test: any) => {
+    (test: any, tile = false) => {
       const isCompleted = isTestAttempted(test.id, paper?.id);
       const isMandatory = test.st_status === "mandatory";
       const isLocked = !!test.locked;
@@ -256,11 +295,41 @@ export default function FullTest({ courseId }: FullTestProps) {
       return (
         <TestCard
           key={test.id}
+          layout={tile ? "compact" : "row"}
+          highlight={tile && isRecommended}
+          // Required tests get a light blue tile, extra practice stays grey.
+          tileBgClassName={isMandatory ? "bg-[var(--color-primary-subtle)]" : undefined}
+          badge={
+            !tile ? undefined : isRecommended ? (
+              <StatusChip
+                variant="filled"
+                tone="info"
+                label={cardT("chapterPage.nextBadge")}
+                className="!bg-brand !text-white"
+              />
+            ) : (
+              <StatusChip
+                variant="soft"
+                tone={isMandatory ? "info" : "neutral"}
+                className="h-5 body-small !font-normal"
+                label={cardT(isMandatory ? "testCard.mustAttempt" : "testCard.extraPractice")}
+              />
+            )
+          }
           title={cardT("testCard.fullLengthTitle", {
             number: test.order,
           })}
           chip={
-            (!isCompleted || resumeUuid) && (
+            tile ? (
+              resumeUuid ? (
+                <StatusChip
+                  variant="outline"
+                  tone="info"
+                  className="h-5 !text-brand !bg-brand/9 body-small !font-normal"
+                  label={cardT("sectionalTestAttempts.inProgress")}
+                />
+              ) : undefined
+            ) : (!isCompleted || resumeUuid) && (
               <StatusChip
                 variant="outline"
                 tone="info"
@@ -322,7 +391,9 @@ export default function FullTest({ courseId }: FullTestProps) {
           }}
           startTest={{
             text: resumeUuid ? cardT("sectionalTestAttempts.resume") : cardT("testCard.startTest"),
-            isShow: !isLocked,
+            // Tile: a finished test shows score + View report instead of a second Start button; only an
+            // unfinished attempt keeps its Resume button.
+            isShow: !isLocked && (!tile || !isCompleted || !!resumeUuid),
             variant: isRecommended || resumeUuid ? "solid" : "outlined",
             onClick: () =>
               isLocked
@@ -385,19 +456,42 @@ export default function FullTest({ courseId }: FullTestProps) {
 
   /* ======================= UI ======================= */
 
+  if (!isMobile) {
+    return (
+      <ChapterTestDesktop
+        groups={[]}
+        groupName={() => ""}
+        listTitle={cardT("chapterPage.yourPapers")}
+        upNextView={upNextView}
+        onUpNext={startUpNext}
+        showFreeCredits={showCreditChip}
+        renderTestCard={() => null}
+        flat={{
+          tiles: [...mandatoryTests, ...optionalTests].map((test) => renderTestCard(test, true)),
+          done: doneTests,
+          total: tests.length,
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
+      {/* ── Up next + ring (same card as desktop; replaces the old progress box on phones) ── */}
+      <div className="px-3">
+        <ChapterUpNextCard view={upNextView} done={doneTests} total={tests.length} onStart={startUpNext} />
+      </div>
       <div className="h-0.5 bg-gray-200" />
       <div className="flex flex-col gap-2">
        
 
         <div className="space-y-2">
           <div className="grid xl:grid-cols-2 px-3 py-3 md:rounded-md gap-y-3 gap-x-8 bg-brand/12">
-            {mandatoryTests.map(renderTestCard)}
+            {mandatoryTests.map((test) => renderTestCard(test))}
           </div>
 
           <div className="grid xl:grid-cols-2 px-3 gap-y-3 gap-x-8">
-            {optionalTests.map(renderTestCard)}
+            {optionalTests.map((test) => renderTestCard(test))}
           </div>
         </div>
 
@@ -441,8 +535,8 @@ export const ChangePaperButton = () => {
   return (
     // w-fit (not max-w-[400px]): "Current Paper : <long paper name>" plus the
     // button is wider than 400px, and the pill overflowed the bordered card.
-    <div className="hidden 2md:flex w-fit max-w-full items-center px-4 py-3 md:rounded-xl md:border md:border-brand bg-white">
-      <div className="flex items-center gap-3 bg-[var(--color-primary-subtle)] rounded-md px-4 py-3">
+    <div className="hidden 2md:flex w-fit max-w-full items-center p-2 md:rounded-lg md:border md:border-brand bg-white">
+      <div className="flex items-center gap-3 bg-[var(--color-primary-subtle)] rounded px-4 py-2">
         <Text
           as="span"
           variant="body-large"
@@ -460,7 +554,7 @@ export const ChangePaperButton = () => {
         <Button
           size="sm"
           variant="outlined"
-          sx={{ borderRadius: "50px" }}
+          sx={{ borderRadius: "8px" }}
           onClick={() => open("change-paper-modal")}
         >
           <div className="flex items-center gap-2">
@@ -478,22 +572,4 @@ export const ChangePaperButton = () => {
 /*                               SKELETON UI                                  */
 /* -------------------------------------------------------------------------- */
 
-const FullTestSkeleton = () => {
-  return (
-    <div className="flex flex-col gap-4 animate-pulse px-4">
-      {/* Header */}
-      <Skeleton className="h-12 rounded-md" />
-
-      {/* Cards */}
-      <div className="space-y-4">
-        {[1, 2].map((row) => (
-          <div key={row} className="grid xl:grid-cols-2 gap-4">
-            {[1, 2, 3, 4].map((item) => (
-              <Skeleton key={item} className="h-24 rounded-md" />
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
+const FullTestSkeleton = () => <TestListSkeleton grouped={false} />;

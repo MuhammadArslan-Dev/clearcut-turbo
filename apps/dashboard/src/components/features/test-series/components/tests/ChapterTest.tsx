@@ -2,7 +2,7 @@
 
 import TopicComingSoon from "@/components/features/preparation/components/TopicComingSoon";
 import { Button } from "@clearcut/ui/button";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import TestCard from "../cards/TestCard";
 import Text from "@clearcut/ui/text";
 import SectionHeaderCard from "@/components/ui/cards/preparation/chapter-list/SectionHeaderCard";
@@ -18,9 +18,9 @@ import {
   ChapterItem,
 } from "@/lib/tests/getExam";
 import { chapterTestExplicitPaperId, chapterTestQueryOptions } from "./chapterTestQuery";
-import { Skeleton } from "@/components/ui/skeleton";
-import { LockIcon } from "@/components/ui/icons";
+import { ChevronIcon, LockIcon } from "@/components/ui/icons";
 import { ChangePaperButton } from "./FullTest";
+import AnimatedCollapse from "@/components/ui/AnimatedCollapse";
 import CounterCard from "@/components/ui/cards/CounterCard";
 import { getPriceForVariant } from "@/lib/payment/examPriceOverrides";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
@@ -37,6 +37,15 @@ import { getLocalizedName } from "@/components/features/preparation/util/getLoca
 import { courseLanguageToLocale } from "@/utils/text/contentLocale";
 import { useSlowLoad } from "@/hooks/useSlowLoad";
 import SlowLoadNotice from "@/components/ui/SlowLoadNotice";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import ChapterTestDesktop, {
+  CHAPTER_TEST_MINUTES,
+  ChapterUpNextCard,
+  pendingUpNext,
+  scrollToChapter,
+  TestListSkeleton,
+  type UpNextView,
+} from "./ChapterTestDesktop";
 
 interface ChapterTestProps {
   courseId?: string | number;
@@ -49,6 +58,8 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
   const t = useTranslations();
   const cardT = useTranslations("testListContent");
   const flow = useFlowNavigation();
+  // Desktop (md and up) gets the grid layout of phase 193; phones keep the original list below.
+  const isMobile = useIsMobile();
 
   const { course: courseData } = useGetCurrentCourseStore();
   // Reward animation nudges free/trial users on tests they can already
@@ -71,7 +82,11 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
     selectedSectionId,
     setSelectedSectionId,
   } = useTestListDataStore();
-  const { set: setQueryParam } = useQueryParams();
+  const { set: setQueryParam, get: getQueryParam } = useQueryParams();
+  // The effects below must not list the query helpers as dependencies: they change identity on every URL
+  // write, which is the loop the comment further down describes. A ref keeps them current without that.
+  const queryRef = useRef({ set: setQueryParam, get: getQueryParam });
+  queryRef.current = { set: setQueryParam, get: getQueryParam };
 
   /* ================= QUERY ================= */
 
@@ -155,14 +170,33 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
   }, [isLoading, error, data, sections.length, setQueryParam]);
 
   // Auto-select first section once sections load
+  // A subject named in the URL (?subject=<id>, written below) wins over the first one, so a reload or a
+  // shared link opens the same subject.
   useEffect(() => {
     if (sections.length > 0 && !selectedSectionId) {
-      setSelectedSectionId(sections[0].id);
+      const fromUrl = queryRef.current.get("subject");
+      const wanted = fromUrl
+        ? sections.find((s) => subjectSlug(s) === fromUrl || String(s.id) === fromUrl)
+        : undefined;
+      setSelectedSectionId((wanted ?? sections[0]).id);
     }
   }, [sections, selectedSectionId, setSelectedSectionId]);
 
+  // Keep the chosen subject in the URL. router.replace (the hook's default), so the browser history gets no
+  // extra entries. Skipped when the URL already says the same thing, so it cannot loop.
+  const selectedSlug = selectedSection ? subjectSlug(selectedSection) : null;
+  useEffect(() => {
+    if (!selectedSlug) return;
+    if (queryRef.current.get("subject") !== selectedSlug) {
+      queryRef.current.set({ subject: selectedSlug }, { replace: true });
+    }
+  }, [selectedSlug]);
+
   // The tapped subject tab, shown as active until its list has rendered.
   const [pendingSectionTab, setPendingSectionTab] = useState<string | null>(null);
+  // Phone layout: open/closed choices the learner made, by chapter id. With no choice, only the first
+  // chapter of the subject is open.
+  const [openChoice, setOpenChoice] = useState<Record<string, boolean>>({});
 
   const sectionItems = useMemo<TabItem[]>(
     () =>
@@ -195,6 +229,19 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
     }
     return null;
   }, [selectedSection]);
+
+  const pendingNext = pendingUpNext(sectionRecommendedTest);
+  const nextChapterId = pendingNext?.chapter.id ?? null;
+  // What the Up next card shows (phones and desktop).
+  const upNextView: UpNextView | null = pendingNext
+    ? {
+        groupId: pendingNext.chapter.id,
+        title: `${getLocalizedName(pendingNext.chapter, contentLocale)}, ${cardT("testCard.chapterTitle", { number: pendingNext.test.test_number })}`,
+        questions: pendingNext.test.number_of_questions,
+        minutes: CHAPTER_TEST_MINUTES,
+        resume: !pendingNext.test.locked && !!pendingNext.test.resume_attempt_uuid,
+      }
+    : null;
 
   const sectionTotalChapters = useMemo(
     () => selectedSection?.chapters.length ?? 0,
@@ -248,7 +295,7 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
   /* ================= ACTION HANDLERS ================= */
 
   const handleStartTest = useCallback(
-    (test: SectionalTestItem, chapter: ChapterItem) => {
+    (test: SectionalTestItem, chapter: ChapterItem, track = true) => {
       open("pre-test-confirmation", {
         test: {
           ...test,
@@ -263,13 +310,33 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
         } as any,
         sectionId: chapter.id,
       });
-      trackEvent("Test Card Clicked", {
-        test_id: test.id.toString(),
-        test_name: "Chapter Test " + test.test_number,
-        test_status: test.is_mandatory ? "mandatory" : "optional",
-      });
+      if (track) {
+        trackEvent("Test Card Clicked", {
+          test_id: test.id.toString(),
+          test_name: "Chapter Test " + test.test_number,
+          test_status: test.is_mandatory ? "mandatory" : "optional",
+        });
+      }
     },
     [open, selectedSection, contentLocale],
+  );
+
+  // "Up next" card (desktop): same three outcomes as the old sidebar's Recommended Next and the card's own
+  // button: locked -> paywall, unfinished attempt -> resume, else the pre-test sheet. No "Test Card Clicked":
+  // the sidebar never sent it for this entry point either.
+  const handleUpNext = useCallback(
+    (test: SectionalTestItem, chapter: ChapterItem) => {
+      if (test.locked) {
+        openPaywall("test-locked-modal", courseData?.exam!, "full_test_card_clicked", courseData, LOCK_META);
+        return;
+      }
+      if (test.resume_attempt_uuid) {
+        flow.push(`/exam/${test.resume_attempt_uuid}`);
+        return;
+      }
+      handleStartTest(test, chapter, false);
+    },
+    [openPaywall, courseData, flow, handleStartTest],
   );
 
   const handleViewHistory = useCallback(
@@ -303,7 +370,7 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
   /* ================= RENDER TEST CARD ================= */
 
   const renderTestCard = useCallback(
-    (test: SectionalTestItem, chapter: ChapterItem) => {
+    (test: SectionalTestItem, chapter: ChapterItem, tile = false) => {
       const isCompleted = test.is_attempted;
       const isLocked = !!test.locked;
       // Left without End (phase 171): the card offers Resume on that attempt instead of a fresh start.
@@ -311,14 +378,47 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
       const isRecommended =
         sectionRecommendedTest?.test.id === test.id &&
         sectionRecommendedTest?.chapter.id === chapter.id;
-      const durationMin = Math.round(10);
+      const durationMin = CHAPTER_TEST_MINUTES;
 
       return (
         <TestCard
           key={test.id}
+          layout={tile ? "compact" : "row"}
+          highlight={tile && isRecommended}
+          // Required tests get a light blue tile, extra practice stays grey.
+          tileBgClassName={test.is_mandatory ? "bg-[var(--color-primary-subtle)]" : undefined}
+          badge={
+            !tile ? undefined : isRecommended ? (
+              <StatusChip
+                variant="filled"
+                tone="info"
+                label={cardT("chapterPage.nextBadge")}
+                className="!bg-brand !text-white"
+              />
+            ) : (
+              // Same slot as "Next": every tile says whether it is required or extra practice, so the tiles
+              // keep one height and the learner can tell them apart at a glance.
+              <StatusChip
+                variant="soft"
+                // Required tests get a light blue chip, extra practice stays grey.
+                tone={test.is_mandatory ? "info" : "neutral"}
+                className="h-5 body-small !font-normal"
+                label={cardT(test.is_mandatory ? "testCard.mustAttempt" : "testCard.extraPractice")}
+              />
+            )
+          }
           title={cardT("testCard.chapterTitle", { number: test.test_number })}
           chip={
-            (!isCompleted || resumeUuid) && (
+            tile ? (
+              resumeUuid ? (
+                <StatusChip
+                  variant="outline"
+                  tone="info"
+                  className="h-5 !text-brand !bg-brand/9 body-small !font-normal"
+                  label={cardT("sectionalTestAttempts.inProgress")}
+                />
+              ) : undefined
+            ) : (!isCompleted || resumeUuid) && (
               <StatusChip
                 variant="outline"
                 tone="info"
@@ -375,7 +475,9 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
           }}
           startTest={{
             text: resumeUuid ? cardT("sectionalTestAttempts.resume") : cardT("testCard.startTest"),
-            isShow: !isLocked,
+            // Tile: a finished test shows score + View report instead of a second Start button (a re-attempt
+            // is offered inside the attempt history); only an unfinished attempt keeps its Resume button.
+            isShow: !isLocked && (!tile || !isCompleted || !!resumeUuid),
             variant: isRecommended || resumeUuid ? "solid" : "outlined",
             onClick: () =>
               isLocked
@@ -402,7 +504,7 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
                   )
                 : handleViewHistory(test, chapter),
           }}
-          announcement={isRecommended ? cardT("testCard.nextRecommendedChapter") : undefined}
+          announcement={!tile && isRecommended ? cardT("testCard.nextRecommendedChapter") : undefined}
           // CC-104 (user 2026-10-23): a locked test says which plan has it,
           // with this exam's monthly price.
           note={
@@ -458,30 +560,68 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
 
   /* ================= UI ================= */
 
+  // CC-104: rendering the new subject's chapter list kept the main thread busy before anything moved, so
+  // the tapped tab looked dead for seconds on slow phones. Move the tab now, swap the list right after
+  // that frame has painted.
+  const changeSectionTab = (id: string) => {
+    const section = sections.find((s) => String(s.id) === id);
+    if (!section) return;
+    setPendingSectionTab(id);
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        setSelectedSectionId(section.id);
+        setPendingSectionTab(null);
+      }, 0),
+    );
+  };
+
+  if (!isMobile) {
+    return (
+      <ChapterTestDesktop
+        sectionItems={sectionItems}
+        activeTab={pendingSectionTab ?? selectedSection?.id?.toString() ?? null}
+        onTabChange={changeSectionTab}
+        selectedSectionId={selectedSectionId}
+        subjectName={selectedSection ? getLocalizedName(selectedSection, contentLocale) : ""}
+        groups={activeChapters}
+        groupName={(c) => getLocalizedName(c, contentLocale)}
+        listTitle={cardT("chapterPage.yourChapters")}
+        upNextView={upNextView}
+        onUpNext={() => pendingNext && handleUpNext(pendingNext.test, pendingNext.chapter)}
+        showFreeCredits={showCreditChip}
+        renderTestCard={(test, chapter) => renderTestCard(test, chapter, true)}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4 md:pb-16">
 
+      {/* ── Up next + ring (same card as desktop; replaces the old progress box on phones) ── */}
+      {activeChapters.length > 0 && (
+        <div className="px-3">
+          <ChapterUpNextCard
+            view={upNextView}
+            subjectName={selectedSection ? getLocalizedName(selectedSection, contentLocale) : ""}
+            done={activeChapters.reduce((n, c) => n + c.tests.filter((x) => x.is_attempted).length, 0)}
+            total={activeChapters.reduce((n, c) => n + c.tests.length, 0)}
+            onStart={() => pendingNext && handleUpNext(pendingNext.test, pendingNext.chapter)}
+            onLocate={(id) => {
+              setOpenChoice((prev) => ({ ...prev, [String(id)]: true }));
+              scrollToChapter(id);
+            }}
+          />
+        </div>
+      )}
+
       {/* ── Section Tabs ── */}
-      <div className="sticky top-0 z-20 w-full flex justify-center bg-white">
+      <div className="sticky top-0 z-20 w-full border-b border-gray-200 bg-white px-1">
         <SectionSwitchUI
+          appearance="underline"
           layoutId="chapter-test-section-tab"
           items={sectionItems}
           active={pendingSectionTab ?? selectedSection?.id?.toString() ?? null}
-          changeSection={(id) => {
-            const section = sections.find((s) => String(s.id) === id);
-            if (!section) return;
-            // CC-104: rendering the new subject's chapter list kept the main
-            // thread busy before anything moved, so the tapped tab looked
-            // dead for seconds on slow phones. Move the tab now, swap the
-            // list right after that frame has painted.
-            setPendingSectionTab(id);
-            requestAnimationFrame(() =>
-              setTimeout(() => {
-                setSelectedSectionId(section.id);
-                setPendingSectionTab(null);
-              }, 0),
-            );
-          }}
+          changeSection={changeSectionTab}
         />
       </div>
 
@@ -493,6 +633,9 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
           {activeChapters.map((chapter, chapterIndex) => {
             const mandatoryTests = chapter.tests.filter((t) => t.is_mandatory);
             const optionalTests = chapter.tests.filter((t) => !t.is_mandatory);
+            const isFolded = !(openChoice[String(chapter.id)] ?? chapterIndex === 0);
+            const toggleFolded = (id: string) =>
+              setOpenChoice((prev) => ({ ...prev, [id]: isFolded }));
 
             return (
               <React.Fragment key={chapter.id}>
@@ -500,7 +643,7 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
 
                 <div id={`test-series-chapter-${chapter.id}`} className="flex flex-col gap-2 scroll-mt-28">
                   <SectionHeaderCard
-                    trailingIcon={<div className="cursor-pointer">
+                    trailingIcon={<div className="flex cursor-pointer items-center gap-2">
                       <CounterCard
                         width="w-[100px]"
                         height="h-8"
@@ -518,6 +661,23 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
                           </div>
                         }
                       />
+                      <button
+                        type="button"
+                        aria-expanded={!isFolded}
+                        aria-controls={`test-series-chapter-tests-${chapter.id}`}
+                        aria-label={getLocalizedName(chapter, contentLocale)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFolded(String(chapter.id));
+                        }}
+                        className="flex h-8 w-8 items-center justify-center rounded-full"
+                      >
+                        <span
+                          className={`flex transition-transform duration-300 motion-reduce:transition-none ${isFolded ? "" : "rotate-180"}`}
+                        >
+                          <ChevronIcon size={20} variant="down" color="var(--icon-gray-normal)" />
+                        </span>
+                      </button>
                     </div>}
                     breadcrumb={
                       <div className="flex gap-1">
@@ -540,16 +700,23 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
                         </Text>
                       </div>
                     }
-                    title={getLocalizedName(chapter, contentLocale)}
-                    cursor="cursor-pointer"
-                    // The header and its "N Tests" pill looked tappable but did
-                    // nothing (CC-104: ~755 dead taps). They now bring this
-                    // section's tests into view.
-                    onClick={() =>
-                      document
-                        .getElementById(`test-series-chapter-${chapter.id}`)
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    title={
+                      <span className="flex items-center gap-2">
+                        {getLocalizedName(chapter, contentLocale)}
+                        {chapter.id === nextChapterId && (
+                          <StatusChip
+                            variant="filled"
+                            tone="info"
+                            label={cardT("chapterPage.nextBadge")}
+                            className="!bg-brand !text-white"
+                          />
+                        )}
+                      </span>
                     }
+                    cursor="cursor-pointer"
+                    // The header looked tappable but did nothing (CC-104: ~755 dead taps). It now folds or
+                    // opens this chapter's tests.
+                    onClick={() => toggleFolded(String(chapter.id))}
                     titleClassName="!heading-small !font-semibold text-surface-gray-normal"
                     breadcrumbClassName="body-medium !font-normal text-surface-gray-muted"
                     radiusClassName="md:rounded-md"
@@ -557,6 +724,7 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
                     containerClassName="px-4 py-3 sticky top-[44px] md:top-[46px] z-10"
                   />
 
+                  <AnimatedCollapse open={!isFolded} id={`test-series-chapter-tests-${chapter.id}`}>
                   <div className="space-y-2">
                     {mandatoryTests.length > 0 && (
                       <div className="grid xl:grid-cols-2 px-3 py-3 md:rounded-md gap-y-3 gap-x-8 bg-brand/12">
@@ -570,6 +738,7 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
                       </div>
                     )}
                   </div>
+                  </AnimatedCollapse>
                 </div>
               </React.Fragment>
             );
@@ -586,22 +755,14 @@ export default React.memo(function ChapterTest({ courseId }: ChapterTestProps) {
 
 /* ================= SKELETON ================= */
 
-const ChapterTestSkeleton = () => (
-  <div className="flex flex-col gap-3 animate-pulse px-3">
-    <div className="flex gap-2 py-2">
-      {[1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-8 w-28 rounded-full" />
-      ))}
-    </div>
-    {[1, 2].map((i) => (
-      <div key={i} className="space-y-3">
-        <Skeleton className="h-12 rounded-md" />
-        <div className="grid xl:grid-cols-2 gap-3">
-          {[1, 2].map((j) => (
-            <Skeleton key={j} className="h-24 rounded-md" />
-          ))}
-        </div>
-      </div>
-    ))}
-  </div>
-);
+/** Readable URL value for a subject: its English name, e.g. "General Awareness" -> "general-awareness". */
+function subjectSlug(section: { id: number; name: string }): string {
+  return (
+    section.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || String(section.id)
+  );
+}
+
+const ChapterTestSkeleton = () => <TestListSkeleton tabs />;

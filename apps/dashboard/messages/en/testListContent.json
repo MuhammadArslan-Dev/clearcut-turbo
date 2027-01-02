@@ -116,5 +116,20 @@
     "nextRecommended": "Next recommended sectional test",
     "nextRecommendedChapter": "Next recommended chapter test",
     "includedInPlan": "Included in the ₹{price} plan"
+  },
+
+  "chapterPage": {
+    "upNext": "Up next",
+    "questionsCount": "{count} questions",
+    "minutesCount": "{time} minutes",
+    "done": "Done",
+    "groupMeta": "{questions} questions, {minutes} min, {done} of {total} done",
+    "nextBadge": "Next",
+    "allDone": "You have finished every test in this subject",
+    "upNextHint": "Do the Must attempt tests first. Extra practice can wait.",
+    "yourChapters": "Your chapters",
+    "yourSections": "Your sections",
+    "yourPapers": "Your papers",
+    "ofDone": "{done} of {total} done"
   }
 }

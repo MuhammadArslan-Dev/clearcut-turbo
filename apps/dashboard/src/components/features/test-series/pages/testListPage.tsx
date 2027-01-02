@@ -6,7 +6,6 @@ import Text from "@clearcut/ui/text";
 import { useTranslations } from "next-intl";
 import TestCard from "../components/cards/TestCard";
 import { Button } from "@clearcut/ui/button";
-import ProgressCard from "../components/cards/ProgressCard";
 import { useTestSeriesModalStore } from "../store/useTestSeriesModalStore";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
 import { takeExamReportIntent } from "@/components/features/test-series/util/examReportIntent";
@@ -48,7 +47,7 @@ export default function TestListPage({ courseId }: { courseId?: string }) {
   const showReport = get("showReport");
   const examId = get("examId");
 
-  const { progressData, paper, defaultPaperIdByEndpoint } = useTestListDataStore();
+  const { paper, defaultPaperIdByEndpoint } = useTestListDataStore();
   const queryClient = useQueryClient();
 
   // What to render. TestSeriesShell writes testType=chapter-tests into the URL
@@ -122,18 +121,13 @@ export default function TestListPage({ courseId }: { courseId?: string }) {
 
   return (
     <div className="min-h-full">
-      <MainContainer maxWidth="max-w-[950px]" padding="py-4 md:py-8">
+      <MainContainer
+        maxWidth="max-w-[950px] md:max-w-[1200px]"
+        padding="py-4 md:py-8 md:px-6"
+      >
         <div className="flex flex-col gap-3">
-          <div className="flex gap-1 px-3 md:hidden items-center justify-center">
-            <ProgressCard
-              title={progressData?.title!}
-              total={progressData?.total!}
-              completed={progressData?.completed!}
-              containerClasses="bg-white w-full"
-              message={t("progress.attemptMessage")}
-            />
-          </div>
-          <div className="flex gap-2 items-center justify-center px-3">
+          {/* Every tab shows its own Up next + ring card instead of the old progress box (phases 193, 194). */}
+          <div className="flex gap-2 items-center justify-center px-3 md:hidden">
             <div>
               <WarningCircleIcon color="var(--icon-gray-muted)" />
             </div>

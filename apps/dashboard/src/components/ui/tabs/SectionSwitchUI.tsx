@@ -13,6 +13,12 @@ type Props = {
    * case (1–2 items), where a left-aligned short bar looks unfinished.
    */
   fillWidth?: boolean;
+  /**
+   * "bar" (default) = the dark blue bar with a white active tab, as every existing screen.
+   * "underline" = light tabs on the page background with a brand underline under the active one
+   * (Chapter Tests desktop, phase 193).
+   */
+  appearance?: "bar" | "underline";
 };
 
 export default function SectionSwitchUI({
@@ -21,7 +27,31 @@ export default function SectionSwitchUI({
   active,
   changeSection,
   fillWidth = false,
+  appearance = "bar",
 }: Props) {
+  if (appearance === "underline") {
+    return (
+      <TabSwitch
+        layoutScopeId={layoutId ?? "section-tab"}
+        scrollable
+        variant="underline"
+        items={items}
+        value={active?.toString() ?? null}
+        onChange={(id) => changeSection(id)}
+        tabFontSize="body-large"
+        tabFontWeight="!font-normal"
+        activeTabFontWeight="!font-semibold"
+        activeTextColor="text-brand border-b-[3px] border-brand"
+        inactiveTextColor="text-surface-gray-subtle border-b-[3px] border-transparent"
+        activeTabBg="bg-transparent"
+        tabRadius="rounded-none"
+        tabPaddingX="px-4"
+        tabPaddingY="py-3 md:py-2"
+        className="w-full gap-2"
+      />
+    );
+  }
+
   return (
     <TabSwitch
       layoutScopeId={layoutId ?? "section-tab"}

@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { useQueryParams } from "@/hooks/useQueryParams/useQueryParam";
 import { useGetCurrentCourseStore } from "@/store/course/useGetCurrentCourseStore";
@@ -13,7 +14,7 @@ import { openCreditsInfo } from "./openCreditsInfo";
  * dots, "3 of 5 free tests left" and a "Get unlimited tests" link. Nothing for users outside the
  * treatment or at 0 left (the lock screen takes over). The sidebar itself is desktop-only.
  */
-export default function FreeCreditsSidebarCard() {
+export default function FreeCreditsSidebarCard({ divider = true }: { /** false = no bottom padding/line, for use inside a card that has its own frame (Chapter Tests page). */ divider?: boolean } = {}) {
   const t = useTranslations("freeCredits");
   const { get } = useQueryParams();
   const course = useGetCurrentCourseStore((s) => s.course);
@@ -21,7 +22,7 @@ export default function FreeCreditsSidebarCard() {
   const { credits } = useFreeCredits(examShort, { skip: course?.status === "active" });
   if (!credits.active || credits.limit <= 0) return null;
   return (
-    <section className="flex flex-col gap-1.5 pb-3" data-testid="free-credits-sidebar-card">
+    <section className={clsx("flex flex-col gap-1.5", divider && "pb-3")} data-testid="free-credits-sidebar-card">
       <h6 className="heading-small !font-semibold text-surface-gray-normal">{t("sidebar.title")}</h6>
       <FreeCreditDots limit={credits.limit} remaining={credits.remaining} />
       <p className="body-medium text-surface-gray-normal">
@@ -36,7 +37,7 @@ export default function FreeCreditsSidebarCard() {
       >
         {t("sidebar.link")}
       </button>
-      <div className="mt-2 h-px w-full bg-gray-200" aria-hidden="true" />
+      {divider && <div className="mt-2 h-px w-full bg-gray-200" aria-hidden="true" />}
     </section>
   );
 }

@@ -117,5 +117,20 @@
     "nextRecommended": "नेक्स्ट रिकमेंडेड सेक्शनल टेस्ट",
     "nextRecommendedChapter": "नेक्स्ट रिकमेंडेड चैप्टर टेस्ट",
     "includedInPlan": "₹{price} प्लान में शामिल"
+  },
+
+  "chapterPage": {
+    "upNext": "अगला टेस्ट",
+    "questionsCount": "{count} प्रश्न",
+    "minutesCount": "{time} मिनट",
+    "done": "पूरे",
+    "groupMeta": "{questions} प्रश्न, {minutes} मिनट, {total} में से {done} पूरे",
+    "nextBadge": "अगला",
+    "allDone": "इस विषय के सभी टेस्ट पूरे हो गए हैं",
+    "upNextHint": "पहले मस्ट अटेम्प्ट टेस्ट दें। एक्स्ट्रा प्रैक्टिस बाद में कर सकते हैं।",
+    "yourChapters": "आपके चैप्टर",
+    "yourSections": "आपके सेक्शन",
+    "yourPapers": "आपके पेपर",
+    "ofDone": "{total} में से {done} पूरे"
   }
 }

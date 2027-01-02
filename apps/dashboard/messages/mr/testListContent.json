@@ -117,5 +117,20 @@
     "nextRecommended": "पुढे शिफारस केलेली सेक्शनल टेस्ट",
     "nextRecommendedChapter": "पुढे शिफारस केलेली प्रकरण टेस्ट",
     "includedInPlan": "₹{price} प्लॅनमध्ये समाविष्ट"
+  },
+
+  "chapterPage": {
+    "upNext": "पुढील टेस्ट",
+    "questionsCount": "{count} प्रश्न",
+    "minutesCount": "{time} मिनिटे",
+    "done": "पूर्ण",
+    "groupMeta": "{questions} प्रश्न, {minutes} मिनिटे, {total} पैकी {done} पूर्ण",
+    "nextBadge": "पुढील",
+    "allDone": "या विषयातील सर्व टेस्ट पूर्ण झाल्या आहेत",
+    "upNextHint": "आधी आवश्यक टेस्ट द्या. अतिरिक्त सराव नंतर करता येईल.",
+    "yourChapters": "तुमचे चॅप्टर",
+    "yourSections": "तुमचे सेक्शन",
+    "yourPapers": "तुमचे पेपर",
+    "ofDone": "{total} पैकी {done} पूर्ण"
   }
 }

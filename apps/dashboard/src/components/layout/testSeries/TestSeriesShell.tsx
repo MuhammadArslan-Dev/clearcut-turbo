@@ -52,6 +52,12 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
 
    useStreakTracker({ intervalMinutes: 1 });
 
+  // Chapter, Sectional and Full-length carry their own "Up next" card and ring in the page (phases 193, 194),
+  // so the left panel is not rendered on any of them. An absent testType is chapter-tests.
+  const hideSidebar = ["chapter-tests", "sectional-tests", "full-length-papers"].includes(
+    get("testType") ?? "chapter-tests",
+  );
+
   const { isOpen, stack, reset, open } = useTestSeriesModalStore();
   const { indexSections } = useTestListDataStore();
   const t = useTranslations("");
@@ -104,7 +110,7 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
 
       {/* Main column */}
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
+        {!hideSidebar && <Sidebar />}
 
         {/* Only this part scrolls */}
         <main ref={mainRef} className="flex-1 overflow-y-auto pb-24 md:pb-0">
